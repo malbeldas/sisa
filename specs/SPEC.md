@@ -1,0 +1,162 @@
+# Spec — SISA tienda web
+
+> **Estado:** borrador (pendiente de revisión de Maxi y respuestas del cliente)
+> **Última actualización:** 2026-12-01
+> **Autor:** Maxi Albeldas (redacción asistida por Claude)
+> **Nivel de spec:** `mini`, aprobado por Maxi el 25/11/2026. El proyecto completo es de nivel light, pero el plazo (unas 12 h hasta el 15/12) obliga a cubrir solo el alcance mínimo. Ver Apéndice.
+
+---
+
+> **Cómo leer este documento.**
+> Cada dato lleva su origen: **[Maxi dd/mm]** = decidido por Maxi; **[Guía]** = guía de marca de SISA del 24/11/2026; **[A validar: Maxi]** o **[A validar: cliente]** = propuesta todavía no confirmada.
+> Las propuestas marcadas "a validar" no se implementan hasta tener respuesta. La lista completa de preguntas está en §9.
+>
+> **Regla operativa:** ningún PR de un área afectada se mergea mientras su pregunta en §9 siga abierta.
+
+---
+
+## 1. Qué es esto
+
+Tienda web propia de SISA, la marca de ropa femenina de Cintia y Sabrina (Villa del Parque, Buenos Aires), que revende prendas de proveedores [Guía]. La clienta ve el catálogo, arma el carrito, elige envío por código postal o retiro, y paga con Mercado Pago. El pedido queda en una planilla de Google y las dueñas reciben un mail de aviso. No es una plataforma de varios vendedores: hay dos vendedoras, que son las dueñas, y una sola bandeja de pedidos [Maxi 24/11].
+
+**Fechas:** ambiente de pruebas el 15/12/2026, usado por las dueñas con pagos de prueba; en uso desde el 1/1/2027 [Maxi 24/11].
+
+---
+
+## 2. Quién lo usa y para qué
+
+| Actor | Para qué |
+|---|---|
+| Clienta | Ve prendas, elige talle, calcula el envío con su código postal, compra sin crear cuenta y paga con Mercado Pago |
+| Dueñas (Cintia y Sabrina) | Cargan prendas, precios y stock en la planilla; reciben el mail de pedido nuevo; ven los pedidos en la planilla |
+| Sistema (Apps Script) | Valida stock y precio, crea el pedido y el pago, confirma el pago cuando vuelve de Mercado Pago, descuenta stock y avisa por mail |
+
+---
+
+## 3. Datos que persiste
+
+Todo vive en una planilla de Google por ambiente (pruebas y producción). Las pestañas se diseñan como tablas de base de datos para que una migración futura sea barata [PRD, riesgos de la opción A].
+
+- `productos` (id, nombre, categoría, descripción, precio, fotos: lista de URLs, activo: sí | no)
+- `variantes` (id, producto_id, talle: S | M | L, color, stock) — las prendas vienen generalmente en S, M y L [Cliente 01/12]. **[A validar: cliente]** si una misma prenda viene en varios colores; si no, `color` queda en `productos` y la ficha no muestra selector de color.
+- `zonas_envio` (cp_desde, cp_hasta, zona: CABA | GBA, método: moto, precio) — solo moto para CABA y Gran Buenos Aires; el retiro es gratis y el correo es para el interior [Cliente 01/12]. Precios: **[A validar: cliente]**; referencia de Amelí al 30/11: moto CABA AR$ 12.000.
+- `pedidos` (id, fecha, estado: pendiente_pago | pagado | rechazado | cancelado, nombre, email, teléfono, dni, método_envío, dirección, cp, zona, precio_envío, subtotal, total, mp_preference_id, mp_payment_id)
+- `items_pedido` (pedido_id, variante_id, nombre_snapshot, talle, color, precio_unitario_snapshot, cantidad)
+- `config` (clave, valor): mail de aviso a las dueñas (sisa.tiendaweb@gmail.com [Cliente 01/12]), WhatsApp de SISA, textos de cambios y arrepentimiento, Instagram.
+
+Las credenciales de Mercado Pago **no** van en la planilla: van en las propiedades del script (ver §7).
+
+---
+
+## 4. Endpoints / acciones del sistema
+
+Un único Web App de Apps Script por ambiente, con acciones por parámetro `action`. El sitio estático lo llama con `fetch`.
+
+- `GET ?action=catalogo` → devuelve productos activos con variantes y stock (sin costos ni datos internos).
+- `GET ?action=envio&cp=XXXX` → devuelve las opciones y precios para ese CP: retiro en Villa del Parque (gratis, listo en 24/48 h hábiles, de lunes a viernes [Cliente 01/12]); moto si el CP está en `zonas_envio`; Correo Argentino a domicilio o a sucursal para el resto. Nunca "a confirmar". Cómo se calcula el correo para el 15/12: ver §9, decisión de Maxi.
+- `POST ?action=pedido` → recibe datos de la clienta, ítems y envío; vuelve a calcular precios y envío del lado del servidor, verifica stock con `LockService`, guarda el pedido como `pendiente_pago`, crea la preferencia de Mercado Pago y devuelve el link de pago.
+- `POST ?action=webhook_mp` → recibe la notificación de Mercado Pago, consulta el pago a la API de Mercado Pago (no confía en el cuerpo de la notificación), marca el pedido `pagado` o `rechazado`, descuenta stock si se pagó y manda el mail a las dueñas.
+- `GET ?action=estado&id=XXX` → la página "Pedido confirmado" consulta si el pago ya se acreditó.
+
+Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Checkout, Pedido confirmado / pago rechazado, Cambios y devoluciones, Botón de arrepentimiento, Envíos, Nosotras. Diseño en Figma Make ("SISA Foundations y Home") con las guías de `/mnt/project-files/sisa/diseno/guidelines/`.
+
+---
+
+## 5. Qué NO hace este sistema (para el 15/12)
+
+- No tiene cuentas de clientas ni login: se compra como invitada [Maxi 25/11, alcance mínimo].
+- No es multi-vendedor: sin alta de vendedoras, comisiones ni catálogos separados [Maxi 24/11].
+- No tiene panel propio: los pedidos se ven en la planilla. El panel con estados queda para después del 1/1 [Maxi 25/11].
+- No manda mails a la clienta: Mercado Pago manda su comprobante. Mails propios a la clienta quedan para después. El aviso de "pedido listo para retirar" lo mandan las dueñas por WhatsApp, a mano [Cliente 01/12].
+- No cotiza en línea con Correo Argentino ni Andreani: el correo usa precio fijo de la tabla [Maxi 25/11].
+- No acepta efectivo al retirar ni pagos fuera de Mercado Pago. Dentro de Mercado Pago se aceptan dinero en cuenta o transferencia, débito y crédito [Cliente 01/12].
+- No pide seña: sin pago no hay compra; se paga el total al comprar [Maxi 27/11].
+- No tiene cupones, reseñas, cuotas destacadas, envío gratis por monto, buscador avanzado ni contadores de urgencia.
+- No sincroniza stock con Facebook Marketplace: si una prenda se vende ahí, las dueñas la bajan a mano en la planilla [Maxi 27/11].
+- No emite facturas **[A validar: cliente]** si están inscriptas o se van a inscribir.
+- No muestra fotos con modelo hechas con IA: por ahora, fotos de proveedores [Maxi 24/11].
+
+---
+
+## 6. Stack
+
+- **Frontend:** HTML, CSS y JavaScript sin build, en GitHub Pages [Maxi 24/11, opción A].
+- **Backend:** Google Apps Script (Web App) [Maxi 24/11].
+- **Base de datos:** planilla de Google, una por ambiente [Maxi 24/11].
+- **Auth:** ninguna para clientas. Las dueñas editan la planilla con su cuenta de Google.
+- **Pagos:** Mercado Pago Checkout Pro; credenciales de prueba en el ambiente de pruebas [Maxi 24/11].
+- **Email:** `MailApp` de Apps Script. Por ahora la planilla y el script son de la cuenta de Google de Maxi [Maxi 27/11]; antes de producción conviene pasarlos a una cuenta de SISA.
+- **Hosting y dominio:** propuesta: GitHub Pages y `.com.ar` en NIC Argentina con DNS en Cloudflare. **[A validar: cliente]** hosting, nombre y titular del dominio [Maxi 27/11].
+- **Repo:** organización nueva en la cuenta personal de Maxi (malbeldas), con `base/` de malbeldas/prompts (guardas y `revisor-riesgo`) desde el día 1 [Maxi 24/11 y 27/11]. **[A validar: Maxi]** nombre de la organización y del repo.
+- **Tests:** `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra, como en catalogo-web [Maxi 27/11].
+
+---
+
+## 7. Reglas hard del proyecto
+
+1. **El servidor es la única fuente de precio, envío y stock.** El Apps Script recalcula todo al crear el pedido; lo que manda el navegador solo indica qué se eligió.
+2. **El stock se descuenta con `LockService` y solo cuando Mercado Pago confirma el pago,** consultando el pago a la API. Un pedido sin pago no reserva stock [Maxi 27/11].
+3. **Secretos fuera del repo y de la planilla:** el access token de Mercado Pago va en las propiedades del script. Las contraseñas de la página 10 de la guía de marca nunca se copian a ningún archivo.
+4. **Datos de clientas** (nombre, email, teléfono, DNI, dirección) nunca en URLs, logs ni en la consola del navegador.
+5. **Riesgo R2 con `revisor-riesgo` obligatorio antes del merge** en: carrito, checkout, pago, precios, stock, cálculo de envío, datos de clientas y secretos [Maxi 24/11].
+
+---
+
+## 8. Riesgos conocidos
+
+- **Plazo:** 4 h por semana dan unas 12 h hasta el 15/12 [Maxi 24/11]. Cualquier pregunta del cliente que llegue tarde (pagos, envíos, variantes) frena el checkout.
+- **Apps Script:** tarda más que un servidor propio y tiene cuotas diarias; aceptable con el volumen esperado al inicio. Si los pedidos crecen, se migra a Next.js + Supabase (opción B, descartada por plazo).
+- **Precios de envío sin presupuesto real:** las referencias del PRD varían hasta 4 veces entre tiendas y mensajerías punto a punto. Sin presupuestos, la tabla de zonas no puede salir a producción.
+- **Stock doble con Marketplace:** si se vende la misma prenda en los dos canales a la vez, una de las dos ventas falla y hay que devolver el dinero.
+- **Cambios y arrepentimiento son cosas distintas.** La política de cambios de SISA es de 5 días con envíos a cargo de la clienta [Cliente 01/12]. El arrepentimiento por compra a distancia es otro derecho: según la Ley 24.240 art. 34, son 10 días corridos desde que la clienta recibe la prenda, y Tiendanube indica que el costo de devolución lo paga el vendedor. El botón hoy lo regula la Disposición 954/2025, que derogó la Resolución 424/2020: tiene que estar visible desde la primera pantalla, llamarse "Botón de arrepentimiento", no pedir registro, y SISA debe mandar un código de la solicitud dentro de las 24 h. Conviene que un profesional revise los dos textos antes del 1/1.
+- **Webhook de Mercado Pago en Apps Script:** Apps Script no permite leer cabeceras, así que no se puede validar la firma `x-signature`. Se mitiga consultando siempre el pago a la API de Mercado Pago antes de marcarlo pagado.
+
+---
+
+## 9. Pendientes / preguntas abiertas
+
+### Resueltas el 27/11 (Maxi)
+- Planilla, script y mail de aviso: cuenta de Google de Maxi por ahora.
+- Repo: organización nueva en la cuenta personal de Maxi.
+- Tests: `node:test` + Playwright.
+- Stock: se descuenta solo cuando se confirma el pago.
+- Cliente: no hay seña, se paga todo al comprar; tienen permiso del proveedor para usar sus fotos; si una prenda se vende en Marketplace, la bajan ellas de la planilla.
+
+### Resueltas el 01/12 (cliente, vía Maxi)
+- Talles: generalmente S, M y L.
+- Pago: Mercado Pago (transferencia, débito y crédito); sin efectivo al retirar.
+- Retiro en Villa del Parque: de lunes a viernes, listo en 24/48 h; avisan por WhatsApp cuando está armado.
+- Cambios: 5 días desde que se recibe, sin uso, con etiqueta y en la bolsa SISA; se coordina por WhatsApp; los dos envíos los paga la clienta. Texto completo en `/mnt/project-files/sisa/contenido/cambios.md`.
+- Mail de pedidos: sisa.tiendaweb@gmail.com.
+- Envíos: moto en CABA y Gran Buenos Aires; Correo Argentino al interior, con la cuenta MiCorreo de las dueñas, a domicilio o sucursal, a cargo de la clienta. Referencia: el checkout de Amelí.
+
+### Para Maxi
+1. Nombre de la organización de GitHub y del repo.
+2. Colores de error (#9A3B2E) y ok (#4F6B4A): son provisionales, la guía no los define.
+3. Título de la portada "Prendas simples para todos tus días": lo escribió Figma Make, falta aprobarlo o reemplazarlo.
+4. Contraseñas en la página 10 de la guía: ¿les pedís a las dueñas que las cambien y las saquen del PDF?
+5. Correo Argentino para el 15/12: ¿cotización en línea con la API de MiCorreo, o precio fijo y la API después? (decisión pendiente)
+
+### Para el cliente (Cintia y Sabrina) — bloquean el 15/12
+1. ¿Una misma prenda viene en varios colores, o cada publicación es de un color?
+2. Moto: ¿precio fijo por zona que la clienta ve y paga al comprar (como Amelí: CABA AR$ 12.000), y el día y horario se coordina después por WhatsApp? ¿Qué precio para CABA y cuál para Gran Buenos Aires? Si el precio se "coordina", la clienta no puede pagar el total al comprar.
+3. ¿Qué número de WhatsApp va en la web? Lo piden la política de cambios y el aviso de retiro.
+4. Correo Argentino: van a crear la cuenta de MiCorreo [Maxi 01/12]. Falta saber a nombre de quién (CUIT) para pedir el acceso a la API con el formulario de Correo Argentino.
+5. Medidas y peso aproximado del paquete típico (una prenda, dos prendas): el correo cotiza por tamaño y peso.
+6. ¿Emiten factura o se van a inscribir?
+
+### Para el cliente — no bloquean el 15/12, sí la salida del 1/1
+7. Dominio: ¿quieren uno propio (por ejemplo sisa.com.ar, unos AR$ 8.500 por año) o arrancan con una dirección gratis tipo sisa-tienda.github.io? Si es propio, ¿quién figura como titular? Hace falta CUIT y Clave Fiscal nivel 2.
+8. Revisión de los textos de cambios y arrepentimiento por un profesional (ver §8).
+
+La lista completa de preguntas al cliente, incluidas las que no bloquean el 15/12, está en el PRD: https://claude.ai/artifact/SmqrLKZkfkJedjBc5GK8q3
+
+---
+
+## Apéndice — cuándo subir a `light`
+
+Este spec cubre solo el alcance mínimo del 15/12. Se pasa a `SPEC-light` después del 1/1, cuando entren el panel con estados de pedido y los mails a la clienta. También si el proyecto pasa de 2 o 3 semanas de trabajo efectivo o si se suma otra persona al desarrollo.
+
+---
+
+*Este documento es la fuente de verdad del proyecto. Si el código contradice este spec, gana el spec o se actualiza el spec. Cada respuesta de Maxi o del cliente se incorpora acá y se saca de §9 antes de tocar código.*
