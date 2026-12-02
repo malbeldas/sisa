@@ -161,6 +161,21 @@
     }
   }
 
+  /**
+   * Mensaje en texto para un error de la acción `pedido` (SPEC §4). En todos
+   * los casos no se cobró nada: el pago se hace recién en Mercado Pago.
+   */
+  function mensajeErrorPedido(codigo) {
+    if (codigo === 'sin_stock') {
+      return 'Una prenda de tu carrito se quedó sin stock mientras comprabas. Recargá la página para ver tu compra actualizada; no se te cobró nada.';
+    }
+    if (codigo === 'envio_invalido' || codigo === 'cp_invalido') {
+      return 'Cambiaron las opciones de envío para tu código postal. Volvé a calcular el envío; no se te cobró nada.';
+    }
+    if (codigo === 'datos_invalidos') return 'Revisá tus datos y la dirección y probá de nuevo; no se te cobró nada.';
+    return 'No pudimos abrir Mercado Pago. Probá de nuevo en un rato; no se te cobró nada.';
+  }
+
   var api = {
     MAXIMOS: MAXIMOS,
     validarCampo: validarCampo,
@@ -168,7 +183,8 @@
     validar: validar,
     textoBoton: textoBoton,
     armarPedido: armarPedido,
-    urlPagoValida: urlPagoValida
+    urlPagoValida: urlPagoValida,
+    mensajeErrorPedido: mensajeErrorPedido
   };
 
   if (typeof module === 'object' && module.exports) {

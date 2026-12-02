@@ -749,3 +749,28 @@ html:has(.panel[open]) { overflow: hidden; }
 .resumen-pedido__montos { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--khaki); }
 .resumen-pedido__editar { margin: 16px 0 0; font-size: 14px; }
 .resumen-pedido__editar a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Resultado del pago (issue #12) */
+.resultado-pago {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 32px 0;
+}
+.resultado-pago .titulo:focus { outline: none; }
+.resultado__texto { margin: 0 0 16px; line-height: 1.5; }
+.resultado__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+}
+.resultado__acciones .boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+@media (max-width: 767px) {
+  .resultado__acciones { flex-direction: column; }
+  .resultado__acciones .boton { width: 100%; }
+}
