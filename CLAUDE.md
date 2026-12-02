@@ -27,7 +27,7 @@ No hay glosario separado: el vocabulario está en `specs/SPEC.md`.
 - Tests: `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra.
 - Diseño: Figma Make "SISA Foundations y Home" y las guías de diseño (ver §3).
 
-Estructura de carpetas propuesta, a confirmar en el primer issue de código: `web/` (sitio estático), `apps-script/` (código del Web App), `tests/` (`node:test` y Playwright), `specs/`.
+Estructura de carpetas (confirmada en #15): `web/` (sitio estático), `apps-script/` (código del Apps Script, todos los archivos comparten el ámbito global como en Google), `tests/unit/` (`node:test`, corre con `npm test`), `tests/helpers/` (carga de `apps-script/` en un contexto `vm` y dobles de los servicios de Google), `tests/e2e/` (Playwright, cuando exista), `specs/`.
 
 ---
 
@@ -132,7 +132,7 @@ Al cerrar cada deliverable (cada milestone: ambiente de pruebas del 15/12 y sali
 
 - Contratos detallados de las acciones del Apps Script (formato de request, response y errores): solo hay la lista de `specs/SPEC.md` §4.
 - Design system dentro del repo: las guías viven en los archivos del proyecto y en Figma Make; colores de error y ok son provisionales.
-- Estructura de carpetas y convenciones de nombres del código (§2 tiene una propuesta).
+- Convenciones de nombres del código (la estructura de carpetas está en §2).
 - Integración con la API de MiCorreo de Correo Argentino: pendiente de decisión y de credenciales.
 - Textos legales finales de cambios y arrepentimiento (pendiente de revisión profesional, `specs/SPEC.md` §8).
 

@@ -1,0 +1,11 @@
+{
+  "name": "sisa",
+  "private": true,
+  "description": "Tienda web de SISA: sitio estático, Apps Script y planilla de Google.",
+  "scripts": {
+    "test": "node --test \"tests/unit/**/*.test.js\""
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
