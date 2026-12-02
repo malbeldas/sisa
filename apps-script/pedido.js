@@ -260,7 +260,7 @@ function crearPedido(cuerpo) {
 
   var preferencia;
   try {
-    preferencia = crearPreferenciaMp(mp, preferenciaMp(id, calculo, mp.sitioUrl));
+    preferencia = crearPreferenciaMp(mp, preferenciaMp(id, calculo, mp.sitioUrl, mp.webAppUrl));
   } catch (err) {
     // Sin link de pago la clienta no puede pagar este pedido: queda cancelado.
     actualizarPedido(id, { estado: 'cancelado' });

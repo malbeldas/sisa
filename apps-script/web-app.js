@@ -7,7 +7,8 @@
  * - error: { ok: false, error: '<codigo>' }; los códigos son accion_desconocida,
  *   planilla_invalida, error_interno y los de cada acción (envio: cp_invalido;
  *   pedido: pedido_invalido, cp_invalido, envio_invalido, datos_invalidos,
- *   sin_stock, ocupado, pago_no_disponible; estado: pedido_no_encontrado).
+ *   sin_stock, ocupado, pago_no_disponible; estado: pedido_no_encontrado;
+ *   webhook_mp: ocupado, pago_no_disponible).
  *
  * Los códigos de error no llevan datos de clientas (SPEC §7.4).
  */
@@ -29,8 +30,18 @@ var ACCIONES_GET = {
 var ACCIONES_POST = {
   pedido: function (parametros, cuerpo) {
     return crearPedido(cuerpo);
+  },
+  webhook_mp: function (parametros, cuerpo) {
+    return registrarPagoMp(parametros, cuerpo);
   }
 };
+
+/**
+ * Acciones POST que aceptan un cuerpo vacío o que no es JSON: el aviso de
+ * Mercado Pago trae el id del pago en la URL y el cuerpo no se usa para
+ * decidir nada (SPEC §4).
+ */
+var POST_SIN_CUERPO = { webhook_mp: true };
 
 function responderJson(objeto) {
   return ContentService
@@ -72,7 +83,8 @@ function resolverGet(parametros) {
 
 /**
  * Resuelve una acción POST. `contenido` es el texto del cuerpo; si no es un
- * JSON razonable, la respuesta es pedido_invalido (sin repetir el cuerpo).
+ * JSON razonable, la respuesta es pedido_invalido (sin repetir el cuerpo),
+ * salvo en las acciones de POST_SIN_CUERPO, que reciben null.
  */
 function resolverPost(parametros, contenido) {
   var accion = parametros && parametros.action;
@@ -85,7 +97,10 @@ function resolverPost(parametros, contenido) {
       cuerpo = null;
     }
   }
-  if (!cuerpo || typeof cuerpo !== 'object') return { ok: false, error: 'pedido_invalido' };
+  if (!cuerpo || typeof cuerpo !== 'object') {
+    if (!POST_SIN_CUERPO[accion]) return { ok: false, error: 'pedido_invalido' };
+    cuerpo = null;
+  }
   return resolverAccion(ACCIONES_POST, parametros, cuerpo);
 }
 
