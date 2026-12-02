@@ -8,6 +8,9 @@
  * subtotal es informativo: el servidor recalcula todo al crear el pedido
  * (SPEC §7.1).
  *
+ * Issue #11: "Iniciar compra" lleva a checkout.html; prendas.html#carrito
+ * abre el panel al cargar (link "Modificar el carrito" del checkout).
+ *
  * Issue #10: debajo de las prendas va el cálculo del envío por código postal
  * (envio.js) y el resumen suma subtotal, envío y total, todos informativos.
  *
@@ -242,6 +245,19 @@
       filas.push(filaResumen('Envío', 'Elegí una opción', 'carrito-envio'));
     }
 
+    // Issue #11: el checkout. Con prendas sin stock no se puede seguir (el botón dice por qué).
+    var sinStock = lineas.some(function (l) { return !l.disponible; });
+    var iniciar;
+    if (sinStock) {
+      iniciar = crear('button', 'boton boton--primario', 'Quitá las prendas sin stock para seguir');
+      iniciar.type = 'button';
+      iniciar.disabled = true;
+    } else {
+      iniciar = crear('a', 'boton boton--primario panel__iniciar', 'Iniciar compra');
+      iniciar.href = 'checkout.html';
+    }
+    filas.push(iniciar);
+
     var seguir = crear('button', 'boton-link', 'Seguir comprando');
     seguir.type = 'button';
     seguir.addEventListener('click', function () { panel.close(); });
@@ -359,6 +375,8 @@
   });
 
   actualizarContador();
+  // "Modificar el carrito" del checkout llega con #carrito: abre el panel.
+  if (window.location.hash === '#carrito') abrir();
 
   window.SisaCarritoPanel = { abrir: abrir, actualizarContador: actualizarContador };
 })();
