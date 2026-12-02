@@ -15,11 +15,16 @@
   <header class="header">
     <div class="header__interior">
       <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
-      <nav aria-label="Principal">
-        <ul class="nav">
-          <li><a href="prendas.html">Prendas</a></li>
-        </ul>
-      </nav>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -79,5 +84,6 @@
   <script src="js/ficha-logica.js"></script>
   <script src="js/carrito-logica.js"></script>
   <script src="js/ficha.js"></script>
+  <script src="js/carrito.js"></script>
 </body>
 </html>

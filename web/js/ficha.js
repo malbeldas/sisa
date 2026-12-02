@@ -142,6 +142,7 @@
       mostrarConfirmacion('No pudimos guardar el carrito en este navegador. Revisá que no esté en modo privado.', 'error');
       return;
     }
+    if (window.SisaCarritoPanel) window.SisaCarritoPanel.actualizarContador();
     mostrarConfirmacion(F.textoConfirmacion(prenda, talle, r.resultado), r.resultado === 'agregado' ? 'ok' : '');
   }
 

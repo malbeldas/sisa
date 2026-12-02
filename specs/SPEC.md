@@ -1,7 +1,7 @@
 # Spec — SISA tienda web
 
 > **Estado:** borrador (pendiente de revisión de Maxi y respuestas del cliente)
-> **Última actualización:** 2026-12-02 (#8)
+> **Última actualización:** 2026-12-02 (#9)
 > **Autor:** Maxi Albeldas (redacción asistida por Claude)
 > **Nivel de spec:** `mini`, aprobado por Maxi el 25/11/2026. El proyecto completo es de nivel light, pero el plazo (unas 12 h hasta el 15/12) obliga a cubrir solo el alcance mínimo. Ver Apéndice.
 
@@ -68,6 +68,8 @@ Catálogo (`web/prendas.html`): grilla de 2 columnas en celular, 3 en tableta y 
 Ficha de prenda (`web/prenda.html?id=<id de productos>`): se llega desde la card del catálogo. Usa la misma acción `catalogo` y busca la prenda por id; si no está activa o no existe, dice "No encontramos esta prenda" y ofrece volver a las prendas. Muestra fotos verticales 4:5 (en celular se deslizan de costado), nombre, precio, descripción y una guía de medidas fija que explica cómo medirse para comparar con las medidas de la descripción. El selector muestra siempre S, M y L: un talle sin fila en `variantes` o con stock 0 aparece tachado con "Sin stock" y no se puede elegir. Sin talle elegido el botón está deshabilitado y dice "Elegí un talle"; si ningún talle tiene stock dice "Sin stock". En celular el botón queda fijo abajo.
 
 Carrito en el navegador: "Agregar al carrito" guarda en `localStorage` (clave `sisa-carrito`) solo `{ producto_id, variante_id, cantidad }`, sin precios ni datos de la clienta; suma de a una unidad sin pasar el stock que mostró el catálogo, y confirma en texto. Ese stock es informativo: el servidor lo vuelve a verificar al crear el pedido (§7.1). Lógica en `web/js/carrito-logica.js`.
+
+Carrito (`web/js/carrito.js`): el header de cada página muestra "Carrito" con la cantidad de unidades guardadas. Al tocarlo se abre "Tu carrito", panel lateral en escritorio (desde 768 px) y pantalla completa en celular. Cada vez que se abre pide la acción `catalogo` y cruza el carrito con ella: foto, nombre, talle, precio y stock salen del catálogo, nunca del navegador. Cada prenda muestra foto, nombre (link a la ficha), talle, precio, cantidad con − y + entre 1 y el stock, y "Quitar". Si una cantidad guardada pasa el stock, se baja al stock y se avisa; si la prenda o el talle ya no está o no tiene stock, sale como "Sin stock: quitala del carrito" y no suma al subtotal. El subtotal es informativo (§7.1); el envío se elige antes de pagar. Sin prendas muestra "Tu carrito está vacío" y "Ver prendas". "Iniciar compra" se suma cuando exista el checkout.
 
 Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Checkout, Pedido confirmado / pago rechazado, Cambios y devoluciones, Botón de arrepentimiento, Envíos, Nosotras. Diseño en Figma Make ("SISA Foundations y Home") con las guías de `/mnt/project-files/sisa/diseno/guidelines/`.
 
