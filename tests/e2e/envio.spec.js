@@ -123,6 +123,7 @@ test('escenario 5: un CP mal formado muestra el error en texto debajo del campo 
   await expect(campoCp(page)).toBeFocused();
   await expect(opciones(page)).toBeHidden();
   expect(pedidos).toEqual([]);
+  expect(await page.evaluate(() => sessionStorage.getItem('sisa-envio'))).toBeNull();
 
   // Corregido, el error se va.
   await calcularCp(page, '1416');
@@ -211,4 +212,13 @@ test('sin scroll horizontal y con áreas táctiles de 44 px', async ({ page }) =
   for (const op of await opciones(page).locator('.opcion').all()) {
     expect((await op.boundingBox()).height).toBeGreaterThanOrEqual(44);
   }
+});
+
+test('un CP mal formado después de elegir borra la elección guardada', async ({ page }) => {
+  await preparar(page);
+  await calcularCp(page, '1416');
+  await opciones(page).locator('.opcion').filter({ hasText: 'Moto' }).click();
+  await calcularCp(page, '14');
+  expect(await page.evaluate(() => sessionStorage.getItem('sisa-envio'))).toBeNull();
+  await expect(page.locator('#carrito-envio')).toHaveText('Elegí una opción');
 });

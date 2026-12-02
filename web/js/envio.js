@@ -42,6 +42,14 @@
     }
   }
 
+  function borrarGuardado() {
+    try {
+      window.sessionStorage.removeItem(E.CLAVE);
+    } catch (e) {
+      // Nada que borrar.
+    }
+  }
+
   function crearSeccion(ajustes) {
     var alCambiar = (ajustes && ajustes.alCambiar) || function () {};
     var opciones = [];
@@ -152,6 +160,8 @@
         calcular.disabled = false;
         estado.textContent = '';
         limpiarOpciones();
+        // Un CP que no se pudo calcular no queda guardado (otro CP borra la opción).
+        borrarGuardado();
         mostrarError(texto);
       };
       if (!url) {
@@ -191,6 +201,7 @@
         calcular.disabled = false;
         estado.textContent = '';
         limpiarOpciones();
+        borrarGuardado();
         mostrarError(E.ERROR_CP);
         input.focus();
         return;
