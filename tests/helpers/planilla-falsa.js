@@ -49,7 +49,8 @@ class HojaFalsa {
     this.maxColumnas = 26;
   }
   leer(f, c) { return this.celdas.has(`${f},${c}`) ? this.celdas.get(`${f},${c}`) : ''; }
-  escribir(f, c, v) { this.celdas.set(`${f},${c}`, v); }
+  // Como Google: un texto con apóstrofo adelante queda como texto, sin el apóstrofo.
+  escribir(f, c, v) { this.celdas.set(`${f},${c}`, typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v); }
   getName() { return this.nombre; }
   getLastRow() {
     let ultima = 0;

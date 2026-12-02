@@ -255,12 +255,12 @@ test('POST pedido guarda el pedido pendiente_pago con el total del servidor y de
   assert.match(p.id, /^[A-HJKMNP-Z2-9]{6}$/);
   assert.equal(Object.prototype.toString.call(p.fecha), '[object Date]');
   assert.equal(p.estado, 'pendiente_pago');
-  assert.equal(p.nombre, "'Ana Pérez");
-  assert.equal(p.dni, "'30123456");
-  assert.equal(p.telefono, "'11 2345 6789");
+  assert.equal(p.nombre, 'Ana Pérez');
+  assert.equal(p.dni, '30123456');
+  assert.equal(p.telefono, '11 2345 6789');
   assert.equal(p.metodo_envio, 'moto');
-  assert.equal(p.direccion, "'Av. Siempreviva 742, 3 B, Villa del Parque");
-  assert.equal(p.cp, "'1416");
+  assert.equal(p.direccion, 'Av. Siempreviva 742, 3 B, Villa del Parque');
+  assert.equal(p.cp, '1416');
   assert.equal(p.zona, 'CABA');
   assert.equal(p.precio_envio, 12000);
   assert.equal(p.subtotal, 91000);
@@ -269,8 +269,8 @@ test('POST pedido guarda el pedido pendiente_pago con el total del servidor y de
   assert.equal(p.mp_payment_id, '');
 
   assert.deepEqual(e.hoja('items_pedido').slice(1), [
-    [p.id, "'P1-S", "'Remera de lino", 'S', 25000, 2],
-    [p.id, "'P2-L", "'Pantalón recto", 'L', 41000, 1],
+    [p.id, 'P1-S', 'Remera de lino', 'S', 25000, 2],
+    [p.id, 'P2-L', 'Pantalón recto', 'L', 41000, 1],
   ]);
 
   const pref = e.llamadas.find((l) => l.url.endsWith('/checkout/preferences'));
@@ -296,10 +296,42 @@ test('SPEC §7.4: los datos de la clienta no van a los logs ni a Mercado Pago', 
   assert.ok(!e.logs.join('\n').includes('TEST-123'));
 });
 
-test('un texto que empieza con = se guarda como texto, no como fórmula', () => {
+test('los textos y el número de pedido van con apóstrofo: ni fórmula ni notación científica', () => {
+  const calculo = gs.calcularPedido(cuerpo({ clienta: { ...CLIENTA, nombre: '=IMPORTXML("x") Pérez' } }), prendas(), ZONAS, CONFIG);
+  const p = fila(CAB_PEDIDOS, plano(gs.filaPedido('2E3456', new Date(0), calculo)));
+  assert.equal(p.id, "'2E3456");
+  assert.equal(p.nombre, '\'=IMPORTXML("x") Pérez');
+  for (const c of ['email', 'telefono', 'dni', 'cp']) assert.ok(p[c].startsWith("'"), c);
+  const items = plano(gs.filasItemsPedido('2E3456', calculo));
+  assert.equal(items[0][0], "'2E3456");
+});
+
+test('un pedido con número que parece notación científica se encuentra y se actualiza', () => {
   const e = entorno();
-  e.post(cuerpo({ clienta: { ...CLIENTA, nombre: '=IMPORTXML("x") Pérez' } }));
-  assert.equal(fila(CAB_PEDIDOS, e.hoja('pedidos')[1]).nombre, '\'=IMPORTXML("x") Pérez');
+  e.ctx.Math = Object.assign(Object.create(Math), { random: (() => { const v = [0.06, 0.88, 0.13, 0.88, 0.85, 0.94]; let i = 0; return () => v[i++ % 6]; })() });
+  const r = e.post(cuerpo());
+  assert.equal(r.ok, true);
+  const p = fila(CAB_PEDIDOS, e.hoja('pedidos')[1]);
+  assert.match(p.id, /E/);
+  assert.equal(p.mp_preference_id, 'pref-1');
+  assert.equal(plano(e.ctx.resolverGet({ action: 'estado', id: p.id })).estado, 'pendiente_pago');
+});
+
+test('si Mercado Pago no responde (red), el pedido queda cancelado y responde pago_no_disponible', () => {
+  const e = entorno();
+  e.ctx.UrlFetchApp = { fetch: () => { throw new Error('Timeout'); } };
+  e.ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => ({ MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/' })[k] }) };
+  assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' });
+  assert.equal(fila(CAB_PEDIDOS, e.hoja('pedidos')[1]).estado, 'cancelado');
+});
+
+test('si no se puede guardar mp_preference_id, igual devuelve el link de pago', () => {
+  const e = entorno();
+  let llamadas = 0;
+  e.ctx.LockService = { getScriptLock: () => ({ tryLock: () => ++llamadas === 1, releaseLock: () => {} }) };
+  const r = e.post(cuerpo());
+  assert.equal(r.ok, true);
+  assert.equal(fila(CAB_PEDIDOS, e.hoja('pedidos')[1]).estado, 'pendiente_pago');
 });
 
 test('si Mercado Pago falla, el pedido queda cancelado y la respuesta es pago_no_disponible', () => {

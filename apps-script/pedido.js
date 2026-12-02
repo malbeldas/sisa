@@ -136,7 +136,8 @@ function celdaTexto(valor) {
 /** Fila de `pedidos` en el orden del esquema (SPEC §3). */
 function filaPedido(id, fecha, calculo) {
   var valores = {
-    id: id,
+    // Con apóstrofo: un número como 2E3456 no se convierte en notación científica.
+    id: celdaTexto(id),
     fecha: fecha,
     estado: 'pendiente_pago',
     nombre: celdaTexto(calculo.clienta.nombre),
@@ -160,7 +161,7 @@ function filaPedido(id, fecha, calculo) {
 function filasItemsPedido(id, calculo) {
   return calculo.lineas.map(function (l) {
     var valores = {
-      pedido_id: id,
+      pedido_id: celdaTexto(id),
       variante_id: celdaTexto(l.variante_id),
       nombre_snapshot: celdaTexto(l.nombre),
       talle: l.talle,
@@ -265,7 +266,13 @@ function crearPedido(cuerpo) {
     actualizarPedido(id, { estado: 'cancelado' });
     throw err;
   }
-  actualizarPedido(id, { mp_preference_id: preferencia.id });
+  try {
+    actualizarPedido(id, { mp_preference_id: preferencia.id });
+  } catch (err) {
+    // El link ya existe: la clienta puede pagar igual. El pago se encuentra
+    // por external_reference (el número de pedido), no por la preferencia.
+    console.error('No se pudo guardar mp_preference_id: ' + (err && err.message));
+  }
   return { url_pago: preferencia.url };
 }
 

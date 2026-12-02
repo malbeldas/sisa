@@ -49,6 +49,15 @@ function opcionesFetch(token, metodo, cuerpo) {
   return opciones;
 }
 
+/** UrlFetchApp.fetch, con los errores de red como ErrorPago (pago_no_disponible). */
+function pedirMp(ruta, opciones) {
+  try {
+    return UrlFetchApp.fetch(MP_API + ruta, opciones);
+  } catch (err) {
+    throw new ErrorPago('No se pudo conectar con Mercado Pago.');
+  }
+}
+
 function leerJson(respuesta) {
   try {
     return JSON.parse(respuesta.getContentText());
@@ -60,7 +69,7 @@ function leerJson(respuesta) {
 /** true si el token es de prueba: empieza con TEST- o es de una cuenta de prueba. */
 function tokenEsDePrueba(token) {
   if (token.indexOf('TEST-') === 0) return true;
-  var respuesta = UrlFetchApp.fetch(MP_API + '/users/me', opcionesFetch(token, 'get'));
+  var respuesta = pedirMp('/users/me', opcionesFetch(token, 'get'));
   var codigo = respuesta.getResponseCode();
   if (codigo !== 200) throw new ErrorPago('Mercado Pago respondió ' + codigo + ' al revisar la cuenta del token.');
   var usuario = leerJson(respuesta);
@@ -134,7 +143,7 @@ function crearPreferenciaMp(config, preferencia) {
   var opciones = opcionesFetch(config.token, 'post', preferencia);
   // Si el pedido se reintenta, Mercado Pago no crea dos preferencias iguales.
   opciones.headers['X-Idempotency-Key'] = 'sisa-' + preferencia.external_reference;
-  var respuesta = UrlFetchApp.fetch(MP_API + '/checkout/preferences', opciones);
+  var respuesta = pedirMp('/checkout/preferences', opciones);
   var codigo = respuesta.getResponseCode();
   if (codigo !== 200 && codigo !== 201) throw new ErrorPago('Mercado Pago respondió ' + codigo + ' al crear la preferencia.');
   var datos = leerJson(respuesta) || {};
