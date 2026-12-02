@@ -118,7 +118,7 @@ function entorno({ lockLibre = true, variantes = VARIANTES } = {}) {
     LockService: {
       getScriptLock: () => ({
         tryLock: () => { if (lock.libre) lock.tomado++; return lock.libre; },
-        releaseLock: () => { lock.liberado++; },
+        releaseLock: () => { lock.liberado++; (libro.eventos = libro.eventos || []).push('release'); },
       }),
     },
     UrlFetchApp: {
@@ -341,4 +341,15 @@ test('SPEC §7.3 y §7.4: los logs no llevan datos de la clienta ni el token', (
   const salida = e.logs.join('\n');
   assert.ok(e.logs.length >= 4);
   for (const v of [...Object.values(CLIENTA), TOKEN]) assert.ok(!salida.includes(v), v);
+});
+
+test('SPEC §7.2: las escrituras se aplican (flush) antes de soltar el lock', () => {
+  for (const status of ['approved', 'rejected']) {
+    const e = entorno();
+    const pedido = e.crearPedido();
+    e.pagar('1100', pedido, { status });
+    e.libro.eventos = [];
+    e.avisar('1100');
+    assert.deepEqual(e.libro.eventos, ['flush', 'release'], status);
+  }
 });

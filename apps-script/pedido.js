@@ -218,6 +218,7 @@ function actualizarPedido(id, cambios) {
     Object.keys(cambios).forEach(function (clave) {
       hoja.getRange(fila, columnas.indexOf(clave) + 1).setValue(cambios[clave]);
     });
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
@@ -254,6 +255,8 @@ function crearPedido(cuerpo) {
 
     hojaPedidos.appendRow(filaPedido(id, new Date(), calculo));
     filasItemsPedido(id, calculo).forEach(function (fila) { hojaItems.appendRow(fila); });
+    // Que el pedido quede escrito antes de soltar el lock (número único).
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }

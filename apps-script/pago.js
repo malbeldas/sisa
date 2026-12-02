@@ -171,6 +171,7 @@ function registrarPagoMp(parametros, cuerpo) {
     if (decision.accion === 'rechazar') {
       escribir('estado', 'rechazado');
       escribir('mp_payment_id', celdaTexto(idPago));
+      SpreadsheetApp.flush();
       return {};
     }
     if (decision.accion !== 'pagar') {
@@ -198,6 +199,9 @@ function registrarPagoMp(parametros, cuerpo) {
       console.warn('Pedido ' + idPedido + ' pagado sin stock suficiente de ' + stock.faltantes.join(', ') +
         ': hay que devolver el dinero de lo que falta.');
     }
+    // Apps Script junta las escrituras y las aplica al terminar: sin flush, otro
+    // aviso que tome el lock leería el estado y el stock viejos (SPEC §7.2).
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }
