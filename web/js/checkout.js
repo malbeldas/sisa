@@ -218,7 +218,7 @@
   function errorPago() {
     enviando = false;
     pagarEstado.textContent = '';
-    aviso('No pudimos abrir Mercado Pago. Revisá tu conexión y probá de nuevo; no se te cobró nada.', 'error');
+    aviso('No pudimos abrir Mercado Pago. Probá de nuevo en un rato; no se te cobró nada.', 'error');
     actualizar();
     pagar.focus();
   }
