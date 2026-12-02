@@ -235,7 +235,12 @@ test('accesibilidad: sin scroll horizontal, controles de 44 px y textos de 14 px
   const chicos = await panel(page).evaluate((raiz) => [...raiz.querySelectorAll('*')]
     .filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()))
     .filter((n) => n.getClientRects().length && !n.classList.contains('visualmente-oculto'))
-    .filter((n) => parseFloat(getComputedStyle(n).fontSize) < 14)
+    // 12 px solo en rótulos en mayúsculas (guía de accesibilidad).
+    .filter((n) => {
+      const estilo = getComputedStyle(n);
+      const tam = parseFloat(estilo.fontSize);
+      return tam < 14 && !(tam >= 12 && estilo.textTransform === 'uppercase');
+    })
     .map((n) => n.textContent.trim()));
   expect(chicos).toEqual([]);
 });

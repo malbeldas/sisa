@@ -1,0 +1,58 @@
+// Issue #10: lógica del envío en el sitio (web/js/envio-logica.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('../../web/js/envio-logica.js');
+const { formatearPrecio } = require('../../web/js/catalogo-logica.js');
+const { cargarAppsScript } = require('../helpers/apps-script');
+
+test('normaliza el CP igual que el Apps Script', () => {
+  const gs = cargarAppsScript();
+  const casos = ['1416', ' 1416 ', 'c1416abc', 'C1416ABC', '0999', '141', '14160', 'abcd', '', null, '1416 ABC', 'C1416AB', '9999', '1000'];
+  for (const c of casos) assert.equal(E.normalizarCp(c), gs.normalizarCp(c), String(c));
+  assert.equal(E.normalizarCp('c1416abc'), '1416');
+  assert.equal(E.normalizarCp('999'), null);
+});
+
+test('escenario 1: el retiro dice "Sin cargo" y cuándo está listo', () => {
+  const t = E.textos({ id: 'retiro', precio: 0 }, formatearPrecio);
+  assert.equal(t.nombre, 'Retiro en Villa del Parque');
+  assert.equal(t.precio, 'Sin cargo');
+  assert.match(t.detalle, /24\/48 h hábiles, de lunes a viernes/);
+});
+
+test('escenario 2 y 3: moto con su zona y correo con su precio', () => {
+  assert.deepEqual(E.textos({ id: 'moto', zona: 'GBA', precio: 15000 }, formatearPrecio),
+    { nombre: 'Moto a domicilio', precio: '$ 15.000', detalle: 'Gran Buenos Aires' });
+  assert.equal(E.textos({ id: 'correo_sucursal', precio: 7000 }, formatearPrecio).precio, '$ 7.000');
+  assert.equal(E.textos({ id: 'correo_domicilio', precio: 9000 }, formatearPrecio).nombre, 'Correo Argentino a domicilio');
+});
+
+test('escenario 4: una opción sin precio o desconocida no se muestra', () => {
+  const r = E.opcionesValidas([
+    { id: 'retiro', precio: 0 },
+    { id: 'moto', zona: 'CABA', precio: null },
+    { id: 'correo_domicilio', precio: 0 },
+    { id: 'correo_sucursal', precio: 'a confirmar' },
+    { id: 'drone', precio: 100 },
+    { id: 'correo_sucursal', precio: 7000.5 },
+    null,
+    { id: 'correo_domicilio', precio: 9000 },
+  ]);
+  assert.deepEqual(r.map((o) => o.id), ['retiro', 'correo_domicilio']);
+  assert.deepEqual(E.opcionesValidas(undefined), []);
+});
+
+test('total = subtotal + envío; sin elección no hay total', () => {
+  assert.equal(E.total(66000, { id: 'moto', precio: 12000 }), 78000);
+  assert.equal(E.total(66000, { id: 'retiro', precio: 0 }), 66000);
+  assert.equal(E.total(66000, null), null);
+});
+
+test('guarda solo el CP y la opción, y descarta lo roto', () => {
+  assert.equal(E.serializar({ cp: '1416', opcion: 'moto', precio: 1 }), '{"cp":"1416","opcion":"moto"}');
+  assert.deepEqual(E.leer('{"cp":"1416","opcion":"moto"}'), { cp: '1416', opcion: 'moto' });
+  assert.deepEqual(E.leer('{"cp":"1416","opcion":"drone"}'), { cp: '1416', opcion: null });
+  assert.equal(E.leer('{"cp":"14"}'), null);
+  assert.equal(E.leer('no es json'), null);
+  assert.equal(E.leer('null'), null);
+});

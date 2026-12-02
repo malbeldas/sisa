@@ -32,7 +32,13 @@ function datosValidos() {
       [1000, 1499, 'CABA', 'moto', 12000],
       [1600, 1699, 'GBA', 'moto', 15000],
     ],
-    config: [CAB_CONFIG, ['mail_avisos', 'sisa.tiendaweb@gmail.com'], ['whatsapp', '']],
+    config: [
+      CAB_CONFIG,
+      ['mail_avisos', 'sisa.tiendaweb@gmail.com'],
+      ['whatsapp', ''],
+      ['envio_correo_domicilio', 9000],
+      ['envio_correo_sucursal', '7000'],
+    ],
   };
 }
 
@@ -196,4 +202,21 @@ test('describirErrores corta en el máximo y avisa cuántos faltan', () => {
 
 test('separarFotos acepta saltos de línea y comas', () => {
   assert.deepEqual(plano(gs.separarFotos('https://a.test/1.jpg,\n https://a.test/2.jpg\n')), ['https://a.test/1.jpg', 'https://a.test/2.jpg']);
+});
+
+// Issue #10: precios fijos de Correo Argentino en config.
+test('config: falta o error en los precios del correo se informa', () => {
+  const datos = datosValidos();
+  datos.config[3][1] = '';
+  datos.config[4][1] = '7.000';
+  let e = errores(datos);
+  assert.deepEqual(e.map((x) => [x.pestana, x.fila, x.columna]), [['config', 4, 'valor'], ['config', 5, 'valor']]);
+  assert.match(e[0].mensaje, /Falta el precio de envio_correo_domicilio/);
+  assert.match(e[1].mensaje, /sin puntos ni signo \$/);
+
+  const sinClave = datosValidos();
+  sinClave.config.splice(4, 1);
+  e = errores(sinClave);
+  assert.equal(e.length, 1);
+  assert.match(e[0].mensaje, /Falta la clave envio_correo_sucursal/);
 });

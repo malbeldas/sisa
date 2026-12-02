@@ -575,8 +575,75 @@ html:has(.panel[open]) { overflow: hidden; }
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  gap: 16px;
   margin: 0;
-  font-weight: 600;
-  font-size: 18px;
 }
-.resumen__nota { margin: 0; font-size: 14px; color: var(--cacao); }
+.resumen__fila--total { font-weight: 600; font-size: 18px; }
+
+/* Envío en el carrito (issue #10): código postal, "Calcular" y opciones */
+.envio { padding: 16px 0 24px; border-top: 1px solid var(--khaki); }
+.envio__titulo {
+  font-family: var(--fuente-titulo);
+  font-weight: 400;
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+.envio__fila { display: flex; gap: 8px; }
+.envio__fila .boton { flex: none; padding: 10px 16px; }
+.campo__entrada {
+  font: inherit;
+  color: var(--espresso);
+  background: var(--white);
+  border: 1px solid var(--cacao);
+  border-radius: var(--radio);
+  min-height: 44px;
+  padding: 8px 12px;
+  width: 100%;
+  min-width: 0;
+}
+.campo__entrada[aria-invalid="true"] { border: 2px solid var(--espresso); }
+.campo__error {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--espresso);
+}
+.campo__error[hidden] { display: none; }
+.envio__estado { margin: 8px 0 0; font-size: 14px; color: var(--cacao); }
+.envio__estado:empty { display: none; }
+.envio__opciones { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; }
+.envio__opciones[hidden] { display: none; }
+.envio__leyenda {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+.opcion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px;
+  border: 1px solid var(--khaki);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+.opcion + .opcion { margin-top: 8px; }
+.opcion:hover { border-color: var(--cacao); }
+.opcion:has(.opcion__radio:checked) { border-color: var(--espresso); background: var(--lino); }
+.opcion__radio {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--espresso);
+}
+.opcion__radio:focus-visible { outline: 2px solid var(--cacao); outline-offset: 2px; }
+.opcion__texto { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.opcion__fila { display: flex; justify-content: space-between; gap: 12px; }
+.opcion__nombre { font-weight: 500; }
+.opcion__precio { font-weight: 600; white-space: nowrap; }
+.opcion__detalle { font-size: 14px; color: var(--cacao); }

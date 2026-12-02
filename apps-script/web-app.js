@@ -4,7 +4,8 @@
  *
  * Toda respuesta es JSON:
  * - éxito: { ok: true, ...datos }
- * - error: { ok: false, error: '<codigo>' }
+ * - error: { ok: false, error: '<codigo>' }; los códigos son accion_desconocida,
+ *   planilla_invalida, error_interno y los de cada acción (envio: cp_invalido).
  *
  * Los códigos de error no llevan datos de clientas (SPEC §7.4).
  */
@@ -13,6 +14,9 @@
 var ACCIONES_GET = {
   catalogo: function () {
     return { prendas: catalogoDesdePlanilla() };
+  },
+  envio: function (parametros) {
+    return envioDesdePlanilla(parametros.cp);
   }
 };
 
@@ -33,6 +37,10 @@ function resolverGet(parametros) {
     Object.keys(datos).forEach(function (k) { respuesta[k] = datos[k]; });
     return respuesta;
   } catch (err) {
+    if (err instanceof ErrorSolicitud) {
+      // El código de error no repite lo que mandó el navegador (SPEC §7.4).
+      return { ok: false, error: err.codigo };
+    }
     if (err instanceof ErrorPlanilla) {
       console.error('Planilla: ' + err.message);
       return { ok: false, error: 'planilla_invalida' };

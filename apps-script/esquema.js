@@ -101,7 +101,9 @@ var CONFIG_INICIAL = [
   ['whatsapp', ''],
   ['instagram', ''],
   ['texto_cambios', ''],
-  ['texto_arrepentimiento', '']
+  ['texto_arrepentimiento', ''],
+  ['envio_correo_domicilio', ''],
+  ['envio_correo_sucursal', '']
 ];
 
 /** Nombre de la pestaña de instrucciones para las dueñas. */

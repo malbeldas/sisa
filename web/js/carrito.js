@@ -8,8 +8,12 @@
  * subtotal es informativo: el servidor recalcula todo al crear el pedido
  * (SPEC §7.1).
  *
+ * Issue #10: debajo de las prendas va el cálculo del envío por código postal
+ * (envio.js) y el resumen suma subtotal, envío y total, todos informativos.
+ *
  * Necesita en la página: #abrir-carrito (botón del header) y los scripts
- * config.js, catalogo-logica.js y carrito-logica.js antes que este.
+ * config.js, catalogo-logica.js, carrito-logica.js, envio-logica.js y
+ * envio.js antes que este.
  */
 (function () {
   'use strict';
@@ -23,6 +27,7 @@
 
   var prendas = null;
   var pedidoEnCurso = 0;
+  var ultimasLineas = [];
 
   function crear(tag, clase, texto) {
     var nodo = document.createElement(tag);
@@ -86,6 +91,10 @@
   interior.appendChild(pie);
   panel.appendChild(interior);
   document.body.appendChild(panel);
+
+  var envio = window.SisaEnvioSeccion.crear({
+    alCambiar: function () { resumen(ultimasLineas); }
+  });
 
   function anunciar(texto) {
     anuncio.textContent = '';
@@ -212,20 +221,33 @@
     return item;
   }
 
-  function resumen(lineas) {
-    var fila = crear('p', 'resumen__fila');
-    fila.appendChild(crear('span', '', 'Subtotal'));
-    var monto = crear('span', 'resumen__monto', formatearPrecio(C.subtotal(lineas)));
-    monto.id = 'carrito-subtotal';
+  function filaResumen(nombre, valor, id, clase) {
+    var fila = crear('p', 'resumen__fila' + (clase ? ' ' + clase : ''));
+    fila.appendChild(crear('span', '', nombre));
+    var monto = crear('span', 'resumen__monto', valor);
+    monto.id = id;
     fila.appendChild(monto);
+    return fila;
+  }
 
-    var nota = crear('p', 'resumen__nota', 'El envío se elige con tu código postal antes de pagar.');
+  /** Subtotal, envío y total: informativos, el servidor recalcula todo (SPEC §7.1). */
+  function resumen(lineas) {
+    var subtotal = C.subtotal(lineas);
+    var opcion = envio.elegida();
+    var filas = [filaResumen('Subtotal', formatearPrecio(subtotal), 'carrito-subtotal')];
+    if (opcion) {
+      filas.push(filaResumen('Envío', opcion.precio === 0 ? 'Sin cargo' : formatearPrecio(opcion.precio), 'carrito-envio'));
+      filas.push(filaResumen('Total', formatearPrecio(window.SisaEnvio.total(subtotal, opcion)), 'carrito-total', 'resumen__fila--total'));
+    } else {
+      filas.push(filaResumen('Envío', 'Elegí una opción', 'carrito-envio'));
+    }
 
     var seguir = crear('button', 'boton-link', 'Seguir comprando');
     seguir.type = 'button';
     seguir.addEventListener('click', function () { panel.close(); });
 
-    pie.replaceChildren(fila, nota, seguir);
+    filas.push(seguir);
+    pie.replaceChildren.apply(pie, filas);
   }
 
   /** Dibuja el carrito con el catálogo ya cargado. Devuelve las líneas. */
@@ -240,7 +262,9 @@
     var lista = crear('ul', 'lineas');
     lista.setAttribute('aria-label', 'Prendas en tu carrito');
     r.lineas.forEach(function (l) { lista.appendChild(lineaItem(l)); });
-    cuerpo.replaceChildren(lista);
+    // La sección de envío se crea una vez y se vuelve a poner: guarda lo calculado.
+    cuerpo.replaceChildren(lista, envio.nodo);
+    ultimasLineas = r.lineas;
     resumen(r.lineas);
     return r.lineas;
   }
@@ -308,7 +332,7 @@
         if (numero !== pedidoEnCurso) return;
         if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error(datos && datos.error);
         prendas = datos.prendas;
-        render();
+        if (render()) envio.restaurar();
       })
       .catch(function () {
         if (numero === pedidoEnCurso) errorDeCarga();
