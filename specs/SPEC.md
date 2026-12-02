@@ -1,7 +1,7 @@
 # Spec — SISA tienda web
 
 > **Estado:** borrador (pendiente de revisión de Maxi y respuestas del cliente)
-> **Última actualización:** 2026-12-02
+> **Última actualización:** 2026-12-02 (#7)
 > **Autor:** Maxi Albeldas (redacción asistida por Claude)
 > **Nivel de spec:** `mini`, aprobado por Maxi el 25/11/2026. El proyecto completo es de nivel light, pero el plazo (unas 12 h hasta el 15/12) obliga a cubrir solo el alcance mínimo. Ver Apéndice.
 
@@ -55,13 +55,15 @@ Las credenciales de Mercado Pago **no** van en la planilla: van en las propiedad
 
 ## 4. Endpoints / acciones del sistema
 
-Un único Web App de Apps Script por ambiente, con acciones por parámetro `action`. El sitio estático lo llama con `fetch`.
+Un único Web App de Apps Script por ambiente, con acciones por parámetro `action`. El sitio estático lo llama con `fetch`. Toda respuesta es JSON: `{ ok: true, ... }` o `{ ok: false, error: '<codigo>' }` con `accion_desconocida`, `planilla_invalida` (falta una pestaña o cambiaron los encabezados) o `error_interno`; los errores no llevan datos de clientas (§7.4). Código en `apps-script/web-app.js`.
 
-- `GET ?action=catalogo` → devuelve productos activos con variantes y stock (sin costos ni datos internos).
+- `GET ?action=catalogo` → devuelve productos activos con variantes y stock (sin costos ni datos internos). Responde `{ ok: true, prendas: [{ id, nombre, categoria, descripcion, precio, fotos, talles: [{ id, talle, stock }] }] }`, en el orden de la planilla y con los talles en orden S, M, L. Las filas mal cargadas (sin id o nombre, precio que no es entero mayor a 0, sin fotos https, id o talle repetido) no salen: la dueña las ve con **Revisar planilla**. Una prenda activa sin stock sale igual y la tienda la muestra como "Sin stock". Código en `apps-script/catalogo.js`.
 - `GET ?action=envio&cp=XXXX` → devuelve las opciones y precios para ese CP: retiro en Villa del Parque (gratis, listo en 24/48 h hábiles, de lunes a viernes [Cliente 01/12]); moto si el CP está en `zonas_envio`; Correo Argentino a domicilio o a sucursal para el resto. Nunca "a confirmar". Cómo se calcula el correo para el 15/12: ver §9, decisión de Maxi.
 - `POST ?action=pedido` → recibe datos de la clienta, ítems y envío; vuelve a calcular precios y envío del lado del servidor, verifica stock con `LockService`, guarda el pedido como `pendiente_pago`, crea la preferencia de Mercado Pago y devuelve el link de pago.
 - `POST ?action=webhook_mp` → recibe la notificación de Mercado Pago, consulta el pago a la API de Mercado Pago (no confía en el cuerpo de la notificación), marca el pedido `pagado` o `rechazado`, descuenta stock si se pagó y manda el mail a las dueñas.
 - `GET ?action=estado&id=XXX` → la página "Pedido confirmado" consulta si el pago ya se acreditó.
+
+Catálogo (`web/prendas.html`): grilla de 2 columnas en celular, 3 en tableta y 4 en escritorio; filtros por categoría y por talle (muestra las prendas con stock en ese talle) y orden por precio; cuenta los resultados. La URL del Web App de cada ambiente va en `web/js/config.js`.
 
 Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Checkout, Pedido confirmado / pago rechazado, Cambios y devoluciones, Botón de arrepentimiento, Envíos, Nosotras. Diseño en Figma Make ("SISA Foundations y Home") con las guías de `/mnt/project-files/sisa/diseno/guidelines/`.
 

@@ -1,0 +1,76 @@
+// Issue #7: filtros, orden y textos de la pantalla de catálogo (web/js/catalogo-logica.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../../web/js/catalogo-logica.js');
+
+const prenda = (id, categoria, precio, talles) => ({
+  id, nombre: `Prenda ${id}`, categoria, descripcion: '', precio, fotos: ['https://ejemplo.test/a.jpg'],
+  talles: Object.entries(talles).map(([talle, stock]) => ({ id: `${id}-${talle}`, talle, stock })),
+});
+
+const PRENDAS = [
+  prenda('P1', 'Remeras', 25000, { S: 2, M: 0 }),
+  prenda('P2', 'pantalones', 41000, { M: 1, L: 3 }),
+  prenda('P3', 'remeras ', 18000, { S: 0, M: 0, L: 0 }),
+  prenda('P4', 'Camisas', 25000, { L: 1 }),
+];
+const ids = (lista) => lista.map((p) => p.id);
+
+test('sin filtros muestra todas en el orden de la planilla', () => {
+  assert.deepEqual(ids(L.filtrarYOrdenar(PRENDAS, {})), ['P1', 'P2', 'P3', 'P4']);
+  assert.equal(L.hayFiltros({ categoria: '', talle: '', orden: '' }), false);
+});
+
+test('las categorías se juntan sin importar mayúsculas ni espacios y salen ordenadas', () => {
+  assert.deepEqual(L.categorias(PRENDAS), [
+    { valor: 'camisas', texto: 'Camisas' },
+    { valor: 'pantalones', texto: 'Pantalones' },
+    { valor: 'remeras', texto: 'Remeras' },
+  ]);
+});
+
+test('filtra por categoría', () => {
+  assert.deepEqual(ids(L.filtrarYOrdenar(PRENDAS, { categoria: 'remeras' })), ['P1', 'P3']);
+});
+
+test('filtra por talle mostrando solo las prendas con stock en ese talle', () => {
+  assert.deepEqual(ids(L.filtrarYOrdenar(PRENDAS, { talle: 'M' })), ['P2']);
+  assert.deepEqual(ids(L.filtrarYOrdenar(PRENDAS, { talle: 'L' })), ['P2', 'P4']);
+});
+
+test('ordena por precio; ante igual precio respeta el orden de la planilla', () => {
+  assert.deepEqual(ids(L.filtrarYOrdenar(PRENDAS, { orden: 'precio-asc' })), ['P3', 'P1', 'P4', 'P2']);
+  assert.deepEqual(ids(L.filtrarYOrdenar(PRENDAS, { orden: 'precio-desc' })), ['P2', 'P1', 'P4', 'P3']);
+});
+
+test('combina filtros y orden', () => {
+  const lista = L.filtrarYOrdenar(PRENDAS, { categoria: 'remeras', orden: 'precio-asc' });
+  assert.deepEqual(ids(lista), ['P3', 'P1']);
+});
+
+test('sin resultados devuelve una lista vacía y avisa que hay filtros', () => {
+  const filtros = { categoria: 'camisas', talle: 'S' };
+  assert.deepEqual(L.filtrarYOrdenar(PRENDAS, filtros), []);
+  assert.equal(L.hayFiltros(filtros), true);
+});
+
+test('una prenda sin stock en ningún talle se marca sin stock', () => {
+  assert.equal(L.sinStock(PRENDAS[2]), true);
+  assert.equal(L.sinStock({ talles: [] }), true);
+  assert.equal(L.sinStock(PRENDAS[0]), false);
+  assert.deepEqual(L.tallesConStock(prenda('X', 'a', 1, { L: 1, S: 1, M: 0 })), ['S', 'L']);
+});
+
+test('formatea el precio en pesos y cuenta resultados', () => {
+  assert.equal(L.formatearPrecio(25000), '$ 25.000');
+  assert.equal(L.formatearPrecio(1250000), '$ 1.250.000');
+  assert.equal(L.formatearPrecio(900), '$ 900');
+  assert.equal(L.textoResultados(1), '1 prenda');
+  assert.equal(L.textoResultados(0), '0 prendas');
+});
+
+test('no modifica la lista original', () => {
+  const copia = JSON.stringify(PRENDAS);
+  L.filtrarYOrdenar(PRENDAS, { orden: 'precio-desc' });
+  assert.equal(JSON.stringify(PRENDAS), copia);
+});

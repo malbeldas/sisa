@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prendas | SISA</title>
+  <meta name="description" content="Prendas de SISA: básicos simples y atemporales.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="prendas.html" aria-current="page">Prendas</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <h1 class="titulo">Prendas</h1>
+
+    <form id="filtros" class="filtros" aria-label="Filtrar y ordenar prendas" hidden>
+      <div class="campo">
+        <label for="filtro-categoria">Categoría</label>
+        <select id="filtro-categoria" name="categoria">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="filtro-talle">Talle</label>
+        <select id="filtro-talle" name="talle">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div class="campo campo--orden">
+        <label for="filtro-orden">Ordenar por</label>
+        <select id="filtro-orden" name="orden"></select>
+      </div>
+    </form>
+
+    <p id="resultados" class="resultados" role="status" aria-live="polite"></p>
+    <ul id="grilla" class="grilla" aria-label="Prendas"></ul>
+    <div id="estado" class="estado" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/catalogo.js"></script>
+</body>
+</html>

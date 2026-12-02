@@ -3,9 +3,13 @@
   "private": true,
   "description": "Tienda web de SISA: sitio estático, Apps Script y planilla de Google.",
   "scripts": {
-    "test": "node --test \"tests/unit/**/*.test.js\""
+    "test": "node --test \"tests/unit/**/*.test.js\"",
+    "test:e2e": "playwright test"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
   }
 }
