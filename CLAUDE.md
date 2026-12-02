@@ -90,7 +90,7 @@ Citadas de `specs/SPEC.md` §7:
 Además, de `specs/SPEC.md` §4 y §5:
 
 - El webhook de Mercado Pago nunca confía en el cuerpo de la notificación: siempre consulta el pago a la API.
-- Nunca se muestra "envío a confirmar": toda opción de envío tiene precio o es retiro sin cargo.
+- Nunca se muestra "envío a confirmar": toda opción de envío tiene precio o es retiro sin cargo. Única excepción: la moto, que es "a convenir por WhatsApp" y se paga aparte (`specs/SPEC.md` §3, #30).
 - Nada de lo listado en `specs/SPEC.md` §5 se implementa sin cambiar antes la SPEC.
 
 ### 4.4 Reglas duras para testing
