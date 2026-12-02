@@ -43,6 +43,9 @@ class HojaFalsa {
     this.formatos = [];
     this.protecciones = [];
     this.filasFijas = 0;
+    // Tamaño de una hoja nueva de Google.
+    this.maxFilas = 1000;
+    this.maxColumnas = 26;
   }
   leer(f, c) { return this.celdas.has(`${f},${c}`) ? this.celdas.get(`${f},${c}`) : ''; }
   escribir(f, c, v) { this.celdas.set(`${f},${c}`, v); }
@@ -57,7 +60,16 @@ class HojaFalsa {
     for (const [clave, v] of this.celdas) if (v !== '') ultima = Math.max(ultima, Number(clave.split(',')[1]));
     return ultima;
   }
-  getRange(fila, col, filas = 1, cols = 1) { return new RangoFalso(this, fila, col, filas, cols); }
+  getMaxRows() { return this.maxFilas; }
+  getMaxColumns() { return this.maxColumnas; }
+  insertRowsAfter(_despues, cuantas) { this.maxFilas += cuantas; }
+  getRange(fila, col, filas = 1, cols = 1) {
+    // Como Apps Script: un rango fuera de la hoja tira excepción.
+    if (fila < 1 || col < 1 || fila + filas - 1 > this.maxFilas || col + cols - 1 > this.maxColumnas) {
+      throw new Error('The coordinates of the range are outside the dimensions of the sheet.');
+    }
+    return new RangoFalso(this, fila, col, filas, cols);
+  }
   getDataRange() { return this.getRange(1, 1, Math.max(this.getLastRow(), 1), Math.max(this.getLastColumn(), 1)); }
   setFrozenRows(n) { this.filasFijas = n; }
   setColumnWidth() {}

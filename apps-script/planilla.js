@@ -15,7 +15,7 @@ var FILAS_CON_VALIDACION = 1000;
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('SISA')
-    .addItem('Armar planilla', 'armarPlanilla')
+    .addItem('Armar planilla', 'armarPlanillaDesdeMenu')
     .addItem('Revisar planilla', 'revisarPlanillaDesdeMenu')
     .addToUi();
 }
@@ -55,14 +55,46 @@ function armarPlanilla() {
     proteger(hoja, definicion);
   });
 
-  completarConfig(libro.getSheetByName('config'));
+  if (resumen.conProblemas.indexOf('config') === -1) {
+    completarConfig(libro.getSheetByName('config'));
+  }
   escribirInstrucciones(libro);
   return resumen;
+}
+
+/** Texto para la dueña con lo que hizo el armado. */
+function describirArmado(resumen) {
+  var lineas = [];
+  lineas.push(resumen.creadas.length
+    ? 'Pestañas creadas: ' + resumen.creadas.join(', ') + '.'
+    : 'No hubo que crear pestañas.');
+  if (resumen.conProblemas.length) {
+    lineas.push('No se tocaron estas pestañas porque sus encabezados no coinciden con los esperados: ' +
+      resumen.conProblemas.join(', ') + '. Revisá la fila 1 de cada una o avisale a Maxi.');
+  }
+  lineas.push('La pestaña instrucciones explica qué va en cada una.');
+  return lineas.join('\n');
+}
+
+function armarPlanillaDesdeMenu() {
+  var resumen = armarPlanilla();
+  var ui = SpreadsheetApp.getUi();
+  ui.alert('Armado de la planilla', describirArmado(resumen), ui.ButtonSet.OK);
+}
+
+/**
+ * Se asegura de que la hoja tenga filas suficientes para las validaciones:
+ * un rango fuera de la hoja hace fallar a Apps Script.
+ */
+function asegurarFilas(hoja, filas) {
+  var faltan = filas - hoja.getMaxRows();
+  if (faltan > 0) hoja.insertRowsAfter(hoja.getMaxRows(), faltan);
 }
 
 /** Desplegables y reglas por columna, desde la fila 2. */
 function aplicarValidaciones(hoja, definicion) {
   if (definicion.editaSistema) return;
+  asegurarFilas(hoja, FILAS_CON_VALIDACION + 1);
   definicion.columnas.forEach(function (col, i) {
     var rango = hoja.getRange(2, i + 1, FILAS_CON_VALIDACION, 1);
     var regla = null;
@@ -127,6 +159,7 @@ function escribirInstrucciones(libro) {
   var hoja = libro.getSheetByName(PESTANA_INSTRUCCIONES) || libro.insertSheet(PESTANA_INSTRUCCIONES);
   hoja.clear();
   var lineas = TEXTO_INSTRUCCIONES.map(function (l) { return [l]; });
+  asegurarFilas(hoja, lineas.length);
   hoja.getRange(1, 1, lineas.length, 1).setValues(lineas);
   hoja.getRange(1, 1).setFontWeight('bold');
   hoja.setColumnWidth(1, 900);

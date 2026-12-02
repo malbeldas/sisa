@@ -127,6 +127,38 @@ test('el menú SISA ofrece armar y revisar', () => {
   };
   const gs = cargarAppsScript({ SpreadsheetApp: app });
   gs.onOpen();
-  assert.deepEqual(items, [['Armar planilla', 'armarPlanilla'], ['Revisar planilla', 'revisarPlanillaDesdeMenu']]);
-  assert.equal(typeof gs[items[1][1]], 'function');
+  assert.deepEqual(items, [['Armar planilla', 'armarPlanillaDesdeMenu'], ['Revisar planilla', 'revisarPlanillaDesdeMenu']]);
+  for (const [, f] of items) assert.equal(typeof gs[f], 'function');
+});
+
+test('las validaciones entran en una hoja nueva de Google (1000 filas) y en una más chica', () => {
+  const { libro, gs } = preparar();
+  const chica = libro.insertSheet('variantes');
+  chica.maxFilas = 50;
+  assert.doesNotThrow(() => gs.armarPlanilla());
+  assert.ok(chica.getMaxRows() >= gs.FILAS_CON_VALIDACION + 1);
+  assert.ok(libro.getSheetByName('productos').getMaxRows() >= gs.FILAS_CON_VALIDACION + 1);
+});
+
+test('si config tiene otros encabezados, no se le agregan claves', () => {
+  const { libro, gs } = preparar();
+  const config = libro.insertSheet('config');
+  config.getRange(1, 1, 1, 2).setValues([['nombre', 'dato']]);
+  const resumen = JSON.parse(JSON.stringify(gs.armarPlanilla()));
+  assert.deepEqual(resumen.conProblemas, ['config']);
+  assert.deepEqual(config.valores(), [['nombre', 'dato']]);
+});
+
+test('el armado desde el menú informa las pestañas creadas y las que no tocó', () => {
+  const libro = new LibroFalso();
+  const app = spreadsheetAppFalso(libro);
+  const alertas = [];
+  app.getUi = () => ({ alert: (titulo, texto) => alertas.push([titulo, texto]), ButtonSet: { OK: 'OK' } });
+  libro.insertSheet('pedidos').getRange(1, 1, 1, 1).setValues([['otra cosa']]);
+  const gs = cargarAppsScript({ SpreadsheetApp: app });
+  gs.armarPlanillaDesdeMenu();
+  assert.equal(alertas.length, 1);
+  assert.match(alertas[0][1], /Pestañas creadas: productos, variantes, zonas_envio, items_pedido, config\./);
+  assert.match(alertas[0][1], /No se tocaron estas pestañas .*: pedidos\./);
+  assert.doesNotMatch(alertas[0][1], /[!¡]/);
 });
