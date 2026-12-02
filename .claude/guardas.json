@@ -1,0 +1,12 @@
+{
+  "con_costo": [
+    "gh workflow run",
+    "clasp deploy",
+    "clasp push",
+    "api\\.mercadopago\\.com",
+    "api\\.correoargentino\\.com\\.ar"
+  ],
+  "secretos": [
+    "(^|/)\\.clasprc\\.json$"
+  ]
+}
