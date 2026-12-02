@@ -24,6 +24,10 @@ test.describe('con prendas', () => {
     await expect(page.locator('#resultados')).toHaveText('5 prendas');
   });
 
+  test('cada card lleva a la ficha de su prenda (issue #8)', async ({ page }) => {
+    await expect(cards(page).first().getByRole('link', { name: 'Remera de lino' })).toHaveAttribute('href', 'prenda.html?id=P1');
+  });
+
   test('escenario 1: 2 columnas en celular y 4 en escritorio, sin scroll horizontal', async ({ page }, info) => {
     const columnas = await page.locator('#grilla').evaluate((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
     expect(columnas).toBe(info.project.name === 'celular' ? 2 : 4);
