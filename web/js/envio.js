@@ -1,0 +1,225 @@
+/**
+ * Envío en el carrito (issue #10): campo "Código postal" con "Calcular" y las
+ * opciones con su precio como radios. Diseño: prompt 04-carrito de Figma Make.
+ *
+ * Los precios salen de la acción `envio` del Apps Script (SPEC §4) cada vez
+ * que se calcula; el navegador guarda en sessionStorage solo { cp, opcion }
+ * (envio-logica.js). Es informativo: el servidor recalcula el envío al crear
+ * el pedido (SPEC §7.1). El código postal no se escribe en la consola (SPEC §7.4).
+ *
+ * Uso (carrito.js): var s = SisaEnvioSeccion.crear({ alCambiar: fn });
+ * s.nodo va en el panel; s.elegida() devuelve la opción elegida o null;
+ * s.restaurar() recalcula el CP guardado al abrir el panel.
+ *
+ * Necesita config.js, catalogo-logica.js y envio-logica.js antes que este.
+ */
+(function () {
+  'use strict';
+
+  var E = window.SisaEnvio;
+  var formatearPrecio = window.SisaCatalogo.formatearPrecio;
+
+  function crear(tag, clase, texto) {
+    var nodo = document.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  }
+
+  function leerGuardado() {
+    try {
+      return E.leer(window.sessionStorage.getItem(E.CLAVE) || 'null');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function guardar(eleccion) {
+    try {
+      window.sessionStorage.setItem(E.CLAVE, E.serializar(eleccion));
+    } catch (e) {
+      // Sin almacenamiento la elección vale mientras el panel está abierto.
+    }
+  }
+
+  function crearSeccion(ajustes) {
+    var alCambiar = (ajustes && ajustes.alCambiar) || function () {};
+    var opciones = [];
+    var cpCalculado = null;
+    var elegidaId = null;
+    var pedidoEnCurso = 0;
+
+    var seccion = crear('section', 'envio');
+    seccion.setAttribute('aria-labelledby', 'envio-titulo');
+    var titulo = crear('h3', 'envio__titulo', 'Envío');
+    titulo.id = 'envio-titulo';
+
+    var form = crear('form', 'envio__form');
+    form.noValidate = true;
+    var campo = crear('div', 'campo');
+    var label = crear('label', '', 'Código postal');
+    label.htmlFor = 'envio-cp';
+    var fila = crear('div', 'envio__fila');
+    var input = crear('input', 'campo__entrada');
+    input.id = 'envio-cp';
+    input.name = 'cp';
+    input.type = 'text';
+    input.autocomplete = 'postal-code';
+    input.maxLength = 8;
+    input.spellcheck = false;
+    var calcular = crear('button', 'boton boton--secundario', 'Calcular');
+    calcular.type = 'submit';
+    fila.appendChild(input);
+    fila.appendChild(calcular);
+    var error = crear('p', 'campo__error');
+    error.id = 'envio-cp-error';
+    error.hidden = true;
+    campo.appendChild(label);
+    campo.appendChild(fila);
+    campo.appendChild(error);
+    form.appendChild(campo);
+
+    var estado = crear('p', 'envio__estado');
+    estado.setAttribute('role', 'status');
+    estado.setAttribute('aria-live', 'polite');
+
+    var grupo = crear('fieldset', 'envio__opciones');
+    grupo.hidden = true;
+
+    seccion.appendChild(titulo);
+    seccion.appendChild(form);
+    seccion.appendChild(estado);
+    seccion.appendChild(grupo);
+
+    function mostrarError(texto) {
+      error.textContent = texto;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', error.id);
+    }
+
+    function limpiarError() {
+      error.textContent = '';
+      error.hidden = true;
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+    }
+
+    function limpiarOpciones() {
+      opciones = [];
+      cpCalculado = null;
+      grupo.replaceChildren();
+      grupo.hidden = true;
+      if (elegidaId !== null) {
+        elegidaId = null;
+        alCambiar(null);
+      }
+    }
+
+    function dibujarOpciones() {
+      var leyenda = crear('legend', 'envio__leyenda', 'Elegí cómo recibir tu pedido');
+      grupo.replaceChildren(leyenda);
+      opciones.forEach(function (o) {
+        var t = E.textos(o, formatearPrecio);
+        var item = crear('label', 'opcion');
+        var radio = crear('input', 'opcion__radio');
+        radio.type = 'radio';
+        radio.name = 'envio-opcion';
+        radio.value = o.id;
+        radio.checked = o.id === elegidaId;
+        var cuerpo = crear('span', 'opcion__texto');
+        var arriba = crear('span', 'opcion__fila');
+        arriba.appendChild(crear('span', 'opcion__nombre', t.nombre));
+        arriba.appendChild(crear('span', 'opcion__precio', t.precio));
+        cuerpo.appendChild(arriba);
+        if (t.detalle) cuerpo.appendChild(crear('span', 'opcion__detalle', t.detalle));
+        item.appendChild(radio);
+        item.appendChild(cuerpo);
+        grupo.appendChild(item);
+      });
+      grupo.hidden = false;
+    }
+
+    /** Pide las opciones del CP. `preferida` es la opción a dejar elegida si sigue estando. */
+    function consultar(cp, preferida) {
+      var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
+      var numero = ++pedidoEnCurso;
+      limpiarError();
+      calcular.disabled = true;
+      estado.textContent = 'Calculando el envío…';
+      var fallo = function (texto) {
+        if (numero !== pedidoEnCurso) return;
+        calcular.disabled = false;
+        estado.textContent = '';
+        limpiarOpciones();
+        mostrarError(texto);
+      };
+      if (!url) {
+        console.warn('SISA: falta apiUrl en js/config.js');
+        return Promise.resolve(fallo('No pudimos calcular el envío. Probá de nuevo en un rato.'));
+      }
+      return fetch(url + '?action=envio&cp=' + encodeURIComponent(cp))
+        .then(function (r) { return r.json(); })
+        .then(function (datos) {
+          if (numero !== pedidoEnCurso) return;
+          if (datos && datos.ok === false && datos.error === 'cp_invalido') return fallo(E.ERROR_CP);
+          var validas = datos && datos.ok ? E.opcionesValidas(datos.opciones) : [];
+          if (!validas.length) throw new Error('respuesta');
+          calcular.disabled = false;
+          opciones = validas;
+          cpCalculado = cp;
+          var anterior = elegidaId;
+          elegidaId = E.buscar(opciones, preferida) ? preferida : null;
+          guardar({ cp: cp, opcion: elegidaId });
+          dibujarOpciones();
+          estado.textContent = opciones.length === 1
+            ? 'Hay 1 opción de envío para ' + cp + '.'
+            : 'Hay ' + opciones.length + ' opciones de envío para ' + cp + '.';
+          // El precio puede haber cambiado aunque la opción sea la misma.
+          if (elegidaId !== null || anterior !== null) alCambiar(elegida());
+        })
+        .catch(function () {
+          fallo('No pudimos calcular el envío. Probá de nuevo en un rato.');
+        });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var cp = E.normalizarCp(input.value);
+      if (!cp) {
+        pedidoEnCurso++;
+        calcular.disabled = false;
+        estado.textContent = '';
+        limpiarOpciones();
+        mostrarError(E.ERROR_CP);
+        input.focus();
+        return;
+      }
+      input.value = cp;
+      consultar(cp, cp === cpCalculado ? elegidaId : null);
+    });
+
+    grupo.addEventListener('change', function (e) {
+      if (!e.target.matches('input[type="radio"]')) return;
+      elegidaId = e.target.value;
+      guardar({ cp: cpCalculado, opcion: elegidaId });
+      alCambiar(elegida());
+    });
+
+    function elegida() {
+      return elegidaId ? E.buscar(opciones, elegidaId) : null;
+    }
+
+    /** Al abrir el panel: vuelve a pedir los precios del CP guardado. */
+    function restaurar() {
+      var guardado = leerGuardado();
+      if (!guardado) return Promise.resolve();
+      input.value = guardado.cp;
+      return consultar(guardado.cp, guardado.opcion);
+    }
+
+    return { nodo: seccion, elegida: elegida, restaurar: restaurar };
+  }
+
+  window.SisaEnvioSeccion = { crear: crearSeccion };
+})();

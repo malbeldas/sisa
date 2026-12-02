@@ -24,10 +24,12 @@ test('arma todas las pestañas de SPEC §3 con sus encabezados y deja instruccio
   for (const nombre of PESTANAS) assert.equal(libro.getSheetByName(nombre).filasFijas, 1, nombre);
 });
 
-test('una planilla recién armada pasa la revisión', () => {
+test('una planilla recién armada solo pide los precios del correo', () => {
   const { gs } = preparar();
   gs.armarPlanilla();
-  assert.deepEqual(JSON.parse(JSON.stringify(gs.revisarPlanilla())), []);
+  const errores = JSON.parse(JSON.stringify(gs.revisarPlanilla()));
+  assert.deepEqual(errores.map((e) => [e.pestana, e.fila, e.columna]), [['config', 7, 'valor'], ['config', 8, 'valor']]);
+  assert.match(errores[0].mensaje, /envio_correo_domicilio/);
 });
 
 test('desplegables para talle, activo, zona y método; números enteros con mínimo', () => {
@@ -69,7 +71,7 @@ test('config arranca con el mail de avisos y las claves pendientes vacías', () 
   gs.armarPlanilla();
   const config = libro.getSheetByName('config').valores();
   assert.deepEqual(config[1], ['mail_avisos', 'sisa.tiendaweb@gmail.com']);
-  assert.deepEqual(config.slice(1).map((f) => f[0]), ['mail_avisos', 'whatsapp', 'instagram', 'texto_cambios', 'texto_arrepentimiento']);
+  assert.deepEqual(config.slice(1).map((f) => f[0]), ['mail_avisos', 'whatsapp', 'instagram', 'texto_cambios', 'texto_arrepentimiento', 'envio_correo_domicilio', 'envio_correo_sucursal']);
 });
 
 test('volver a armar no borra lo cargado ni duplica config ni protecciones', () => {
@@ -83,7 +85,7 @@ test('volver a armar no borra lo cargado ni duplica config ni protecciones', () 
   gs.armarPlanilla();
 
   assert.deepEqual(productos.valores()[1], ['P001', 'Remera', 'remeras', '', 25000, 'https://a.test/1.jpg', 'sí']);
-  assert.equal(config.valores().length, 6);
+  assert.equal(config.valores().length, 8);
   assert.deepEqual(config.valores()[2], ['whatsapp', '1100000000']);
   assert.equal(productos.protecciones.length, 1);
   assert.equal(libro.nombres().filter((n) => n === 'instrucciones').length, 1);

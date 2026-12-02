@@ -222,7 +222,28 @@ function validarConfig(valores) {
   var def = pestanaPorNombre('config');
   var errores = validarCeldas(def, valores);
   if (errores.length && errores[0].fila === 1) return errores;
-  return errores.concat(validarUnicos('config', filasAObjetos(valores), 'clave', 'Esta clave ya existe'));
+  var filas = filasAObjetos(valores);
+  errores = errores.concat(validarUnicos('config', filas, 'clave', 'Esta clave ya existe'));
+
+  // Precios fijos de Correo Argentino (acción envio, SPEC §4): sin precio, esa
+  // opción no se ofrece, así que falta o error se informan.
+  CLAVES_CORREO.forEach(function (c) {
+    var fila = null;
+    for (var i = 0; i < filas.length; i++) {
+      if (String(filas[i].clave == null ? '' : filas[i].clave).trim() === c.clave) { fila = filas[i]; break; }
+    }
+    if (!fila) {
+      errores.push({ pestana: 'config', fila: 0, columna: '', mensaje: 'Falta la clave ' + c.clave + '. Corré "Armar planilla" desde el menú SISA y cargá el precio.' });
+      return;
+    }
+    var precio = aEntero(fila.valor);
+    if (estaVacio(fila.valor)) {
+      errores.push({ pestana: 'config', fila: fila._fila, columna: 'valor', mensaje: 'Falta el precio de ' + c.clave + ': sin este dato la tienda no ofrece esa opción de Correo Argentino.' });
+    } else if (precio === null || precio < 1) {
+      errores.push({ pestana: 'config', fila: fila._fila, columna: 'valor', mensaje: 'El precio de ' + c.clave + ' tiene que ser un número entero mayor a 0, sin puntos ni signo $.' });
+    }
+  });
+  return errores;
 }
 
 /**
