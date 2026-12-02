@@ -1,7 +1,7 @@
 # Spec — SISA tienda web
 
 > **Estado:** borrador (pendiente de revisión de Maxi y respuestas del cliente)
-> **Última actualización:** 2026-12-02 (#12)
+> **Última actualización:** 2026-12-02 (respuestas del cliente del 02/12)
 > **Autor:** Maxi Albeldas (redacción asistida por Claude)
 > **Nivel de spec:** `mini`, aprobado por Maxi el 25/11/2026. El proyecto completo es de nivel light, pero el plazo (unas 12 h hasta el 15/12) obliga a cubrir solo el alcance mínimo. Ver Apéndice.
 
@@ -27,7 +27,7 @@ Tienda web propia de SISA, la marca de ropa femenina de Cintia y Sabrina (Villa 
 
 | Actor | Para qué |
 |---|---|
-| Clienta | Ve prendas, elige talle, calcula el envío con su código postal, compra sin crear cuenta y paga con Mercado Pago |
+| Clienta | Ve prendas, elige color y talle, calcula el envío con su código postal, compra sin crear cuenta y paga con Mercado Pago |
 | Dueñas (Cintia y Sabrina) | Cargan prendas, precios y stock en la planilla; reciben el mail de pedido nuevo; ven los pedidos en la planilla |
 | Sistema (Apps Script) | Valida stock y precio, crea el pedido y el pago, confirma el pago cuando vuelve de Mercado Pago, descuenta stock y avisa por mail |
 
@@ -40,11 +40,11 @@ Todo vive en una planilla de Google por ambiente (pruebas y producción). Las pe
 Los encabezados de cada pestaña son exactamente los de abajo, en ese orden y sin acentos; el esquema vive en `apps-script/esquema.js`.
 
 - `productos` (id, nombre, categoria, descripcion, precio, fotos, activo) — `descripcion`: tela, calce y medidas de cada talle, una por línea (la ficha respeta los saltos de línea); `precio` en pesos, entero mayor a 0; `fotos`: direcciones https, una por línea o separadas por coma; `activo`: sí | no. Una prenda activa necesita al menos una foto.
-- `variantes` (id, producto_id, talle, stock) — `talle`: S | M | L, una sola fila por prenda y talle; `stock`: entero desde 0. Las prendas vienen generalmente en S, M y L [Cliente 01/12]. **[A validar: cliente]** si una misma prenda viene en varios colores: la columna `color` todavía no existe; según la respuesta va en `variantes` (y la ficha muestra selector de color) o en `productos`.
-- `zonas_envio` (cp_desde, cp_hasta, zona, metodo, precio) — CP de 4 cifras (1000 a 9999), `cp_desde` ≤ `cp_hasta`, sin rangos superpuestos; `zona`: CABA | GBA; `metodo`: moto; `precio` entero mayor a 0. Solo moto para CABA y Gran Buenos Aires; el retiro es gratis y el correo es para el interior [Cliente 01/12]. Precios: **[A validar: cliente]**; referencia de Amelí al 30/11: moto CABA AR$ 12.000. Los CP que no están en la tabla van por Correo Argentino con el precio fijo de `config`.
+- `variantes` (id, producto_id, talle, stock) — `talle`: S | M | L, una sola fila por prenda y talle; `stock`: entero desde 0. Las prendas vienen generalmente en S, M y L [Cliente 01/12]. Una misma prenda viene en varios colores y se publica una sola vez: la clienta elige color y talle en la ficha [Cliente 02/12]. Por eso `variantes` suma la columna `color` (texto libre, por ejemplo "Negro"), con una sola fila por prenda, color y talle; las fotos siguen siendo de la prenda. Pendiente de implementar en #28: hoy el esquema no tiene `color`.
+- `zonas_envio` (cp_desde, cp_hasta, zona, metodo, precio) — CP de 4 cifras (1000 a 9999), `cp_desde` ≤ `cp_hasta`, sin rangos superpuestos; `zona`: CABA | GBA; `metodo`: moto; `precio` entero mayor a 0. Solo moto para CABA y Gran Buenos Aires; el retiro es gratis y el correo es para el interior [Cliente 01/12]. La moto llega en 24/48 h y su precio es "a convenir": no tiene precio fijo porque varía según el barrio [Cliente 02/12]. Eso choca con §7 (nunca "envío a confirmar") y con pagar el total al comprar: **[A validar: Maxi]** cómo se cobra la moto (§9, pregunta 6 para Maxi). Hasta entonces el código sigue con `precio` por zona y valores de prueba. Los CP que no están en la tabla van por Correo Argentino con el precio fijo de `config`.
 - `pedidos` (id, fecha, estado, nombre, email, telefono, dni, metodo_envio, direccion, cp, zona, precio_envio, subtotal, total, mp_preference_id, mp_payment_id) — `estado`: pendiente_pago | pagado | rechazado | cancelado (`cancelado`: no se pudo crear el link de pago de Mercado Pago). `id`: número de pedido de 6 caracteres sin I, L, O, 0 ni 1 (por ejemplo ABC234), para dictarlo por WhatsApp; `metodo_envio`: retiro | moto | correo_domicilio | correo_sucursal; `direccion`: "calle altura, piso, localidad" en una celda, vacía si no hace falta. Los textos de la clienta se guardan con apóstrofo adelante para que la planilla no los tome como fórmula ni como número. La escribe el sistema.
-- `items_pedido` (pedido_id, variante_id, nombre_snapshot, talle, precio_unitario_snapshot, cantidad) — la escribe el sistema. `color` se suma cuando se resuelva la pregunta 1 al cliente.
-- `config` (clave, valor): `mail_avisos` (sisa.tiendaweb@gmail.com [Cliente 01/12]), `whatsapp`, `instagram`, `texto_cambios`, `texto_arrepentimiento`, `envio_correo_domicilio` y `envio_correo_sucursal` (precio fijo en pesos del correo a domicilio y a sucursal, entero mayor a 0; **[A validar: cliente]** los montos, ver §9 preguntas 4 y 5). Las claves no se repiten. **Revisar planilla** informa si falta o está mal un precio del correo, porque sin él esa opción no se ofrece.
+- `items_pedido` (pedido_id, variante_id, nombre_snapshot, talle, precio_unitario_snapshot, cantidad) — la escribe el sistema. Suma `color` después de `nombre_snapshot` con #28.
+- `config` (clave, valor): `mail_avisos` (sisa.tiendaweb@gmail.com [Cliente 01/12]), `whatsapp` (11 6424 4895 [Cliente 02/12]; en links, `wa.me/5491164244895`), `instagram`, `texto_cambios`, `texto_arrepentimiento`, `envio_correo_domicilio` y `envio_correo_sucursal` (precio fijo en pesos del correo a domicilio y a sucursal, entero mayor a 0; **[A validar: cliente]** los montos, ver §9 preguntas 1 y 2 para el cliente). Las claves no se repiten. **Revisar planilla** informa si falta o está mal un precio del correo, porque sin él esa opción no se ofrece.
 - `instrucciones`: texto para las dueñas sobre qué va en cada pestaña y cómo dar de alta, bajar stock o desactivar una prenda.
 
 La planilla se arma desde el menú **SISA > Armar planilla** del Apps Script vinculado (`apps-script/planilla.js`): crea las pestañas que falten con encabezados, desplegables y validaciones de número, protege con advertencia los encabezados y las pestañas `pedidos` e `items_pedido`, completa las claves de `config` que falten y reescribe `instrucciones`. Nunca borra filas cargadas; si una pestaña existe con otros encabezados, no la toca y la informa. **SISA > Revisar planilla** muestra los errores de `productos`, `variantes`, `zonas_envio` y `config` con pestaña, fila, columna y cómo corregirlos; no lee las pestañas de pedidos.
@@ -67,7 +67,7 @@ Resultado del pago (`web/pedido.html`, #12): Mercado Pago vuelve con el número 
 
 Catálogo (`web/prendas.html`): grilla de 2 columnas en celular, 3 en tableta y 4 en escritorio; filtros por categoría y por talle (muestra las prendas con stock en ese talle) y orden por precio; cuenta los resultados. La URL del Web App de cada ambiente va en `web/js/config.js`.
 
-Ficha de prenda (`web/prenda.html?id=<id de productos>`): se llega desde la card del catálogo. Usa la misma acción `catalogo` y busca la prenda por id; si no está activa o no existe, dice "No encontramos esta prenda" y ofrece volver a las prendas. Muestra fotos verticales 4:5 (en celular se deslizan de costado), nombre, precio, descripción y una guía de medidas fija que explica cómo medirse para comparar con las medidas de la descripción. El selector muestra siempre S, M y L: un talle sin fila en `variantes` o con stock 0 aparece tachado con "Sin stock" y no se puede elegir. Sin talle elegido el botón está deshabilitado y dice "Elegí un talle"; si ningún talle tiene stock dice "Sin stock". En celular el botón queda fijo abajo.
+Ficha de prenda (`web/prenda.html?id=<id de productos>`): se llega desde la card del catálogo. Usa la misma acción `catalogo` y busca la prenda por id; si no está activa o no existe, dice "No encontramos esta prenda" y ofrece volver a las prendas. Muestra fotos verticales 4:5 (en celular se deslizan de costado), nombre, precio, descripción y una guía de medidas fija que explica cómo medirse para comparar con las medidas de la descripción. Con #28 la ficha muestra primero el color y después el talle, y el stock de cada talle es el del color elegido. El selector muestra siempre S, M y L: un talle sin fila en `variantes` o con stock 0 aparece tachado con "Sin stock" y no se puede elegir. Sin talle elegido el botón está deshabilitado y dice "Elegí un talle"; si ningún talle tiene stock dice "Sin stock". En celular el botón queda fijo abajo.
 
 Carrito en el navegador: "Agregar al carrito" guarda en `localStorage` (clave `sisa-carrito`) solo `{ producto_id, variante_id, cantidad }`, sin precios ni datos de la clienta; suma de a una unidad sin pasar el stock que mostró el catálogo, y confirma en texto. Ese stock es informativo: el servidor lo vuelve a verificar al crear el pedido (§7.1). Lógica en `web/js/carrito-logica.js`.
 
@@ -85,12 +85,12 @@ Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Check
 - No es multi-vendedor: sin alta de vendedoras, comisiones ni catálogos separados [Maxi 24/11].
 - No tiene panel propio: los pedidos se ven en la planilla. El panel con estados queda para después del 1/1 [Maxi 25/11].
 - No manda mails a la clienta: Mercado Pago manda su comprobante. Mails propios a la clienta quedan para después. El aviso de "pedido listo para retirar" lo mandan las dueñas por WhatsApp, a mano [Cliente 01/12].
-- No cotiza en línea con Correo Argentino ni Andreani: el correo usa precio fijo de la tabla [Maxi 25/11].
+- No cotiza en línea con Correo Argentino ni Andreani: el correo usa precio fijo de la tabla [Maxi 25/11]. Los envíos por correo salen con la cuenta propia de MiCorreo de las dueñas [Cliente 02/12]; la cotización en línea es #19.
 - No acepta efectivo al retirar ni pagos fuera de Mercado Pago. Dentro de Mercado Pago se aceptan dinero en cuenta o transferencia, débito y crédito [Cliente 01/12].
 - No pide seña: sin pago no hay compra; se paga el total al comprar [Maxi 27/11].
 - No tiene cupones, reseñas, cuotas destacadas, envío gratis por monto, buscador avanzado ni contadores de urgencia.
 - No sincroniza stock con Facebook Marketplace: si una prenda se vende ahí, las dueñas la bajan a mano en la planilla [Maxi 27/11].
-- No emite facturas **[A validar: cliente]** si están inscriptas o se van a inscribir.
+- No emite facturas: por ahora no van a facturar [Cliente 02/12].
 - No muestra fotos con modelo hechas con IA: por ahora, fotos de proveedores [Maxi 24/11].
 
 ---
@@ -103,7 +103,7 @@ Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Check
 - **Auth:** ninguna para clientas. Las dueñas editan la planilla con su cuenta de Google.
 - **Pagos:** Mercado Pago Checkout Pro; credenciales de prueba en el ambiente de pruebas [Maxi 24/11].
 - **Email:** `MailApp` de Apps Script. Por ahora la planilla y el script son de la cuenta de Google de Maxi [Maxi 27/11]; antes de producción conviene pasarlos a una cuenta de SISA.
-- **Hosting y dominio:** propuesta: GitHub Pages y `.com.ar` en NIC Argentina con DNS en Cloudflare. **[A validar: cliente]** hosting, nombre y titular del dominio [Maxi 27/11].
+- **Hosting y dominio:** GitHub Pages [Maxi 24/11]. Dominio propio, que pagan las dueñas [Cliente 02/12]; propuesta: `.com.ar` en NIC Argentina con DNS en Cloudflare. **[A validar: cliente]** nombre y titular del dominio (CUIT y Clave Fiscal nivel 2).
 - **Repo:** organización nueva en la cuenta personal de Maxi (malbeldas), con `base/` de malbeldas/prompts (guardas y `revisor-riesgo`) desde el día 1 [Maxi 24/11 y 27/11]. **[A validar: Maxi]** nombre de la organización y del repo.
 - **Tests:** `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra, como en catalogo-web [Maxi 27/11].
 
@@ -123,6 +123,7 @@ Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Check
 
 - **Plazo:** 4 h por semana dan unas 12 h hasta el 15/12 [Maxi 24/11]. Cualquier pregunta del cliente que llegue tarde (pagos, envíos, variantes) frena el checkout.
 - **Apps Script:** tarda más que un servidor propio y tiene cuotas diarias; aceptable con el volumen esperado al inicio. Si los pedidos crecen, se migra a Next.js + Supabase (opción B, descartada por plazo).
+- **Moto a convenir:** las dueñas no quieren precio fijo para la moto [Cliente 02/12]. Si la moto se cobra aparte, la clienta paga en Mercado Pago solo las prendas y el envío se arregla por WhatsApp, fuera del sistema: el pedido no refleja ese cobro y hay que explicarlo bien en el carrito y el checkout.
 - **Precios de envío sin presupuesto real:** las referencias del PRD varían hasta 4 veces entre tiendas y mensajerías punto a punto. Sin presupuestos, la tabla de zonas no puede salir a producción.
 - **Stock doble con Marketplace:** si se vende la misma prenda en los dos canales a la vez, una de las dos ventas falla y hay que devolver el dinero.
 - **Cambios y arrepentimiento son cosas distintas.** La política de cambios de SISA es de 5 días con envíos a cargo de la clienta [Cliente 01/12]. El arrepentimiento por compra a distancia es otro derecho: según la Ley 24.240 art. 34, son 10 días corridos desde que la clienta recibe la prenda, y Tiendanube indica que el costo de devolución lo paga el vendedor. El botón hoy lo regula la Disposición 954/2025, que derogó la Resolución 424/2020: tiene que estar visible desde la primera pantalla, llamarse "Botón de arrepentimiento", no pedir registro, y SISA debe mandar un código de la solicitud dentro de las 24 h. Conviene que un profesional revise los dos textos antes del 1/1.
@@ -147,24 +148,29 @@ Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Check
 - Mail de pedidos: sisa.tiendaweb@gmail.com.
 - Envíos: moto en CABA y Gran Buenos Aires; Correo Argentino al interior, con la cuenta MiCorreo de las dueñas, a domicilio o sucursal, a cargo de la clienta. Referencia: el checkout de Amelí.
 
+### Resueltas el 02/12 (cliente, vía Maxi)
+- Colores: una misma prenda viene en varios colores y talles; se publica una vez y la clienta elige color y talle en la ficha (§3, #28).
+- Moto: a convenir, llega en 24/48 h, cubre CABA y Gran Buenos Aires; no tiene precio fijo porque varía según el barrio. Falta decidir cómo se cobra (pregunta 6 para Maxi).
+- WhatsApp de la tienda: 11 6424 4895 (§3, `config`).
+- Correo Argentino: con cuenta propia de MiCorreo de las dueñas.
+- Factura: no van a facturar por ahora (§5).
+- Dominio: quieren uno propio y lo pagan ellas (§6).
+
 ### Para Maxi
 1. Nombre de la organización de GitHub y del repo.
 2. Colores de error (#9A3B2E) y ok (#4F6B4A): son provisionales, la guía no los define.
 3. Título de la portada "Prendas simples para todos tus días": lo escribió Figma Make, falta aprobarlo o reemplazarlo.
 4. Contraseñas en la página 10 de la guía: ¿les pedís a las dueñas que las cambien y las saquen del PDF?
 5. Correo Argentino para el 15/12: ¿cotización en línea con la API de MiCorreo, o precio fijo y la API después? (decisión pendiente; #10 implementó el precio fijo de `config`, como dicen §5 y el issue)
+6. Moto "a convenir" [Cliente 02/12]: ¿se muestra "A convenir por WhatsApp" con costo $0 en el total y se cobra aparte (cambia §7 y §5: hoy toda opción tiene precio y no hay pagos fuera de Mercado Pago), o se les vuelve a pedir una tarifa plana por zona?
 
 ### Para el cliente (Cintia y Sabrina) — bloquean el 15/12
-1. ¿Una misma prenda viene en varios colores, o cada publicación es de un color?
-2. Moto: ¿precio fijo por zona que la clienta ve y paga al comprar (como Amelí: CABA AR$ 12.000), y el día y horario se coordina después por WhatsApp? ¿Qué precio para CABA y cuál para Gran Buenos Aires? Si el precio se "coordina", la clienta no puede pagar el total al comprar.
-3. ¿Qué número de WhatsApp va en la web? Lo piden la política de cambios y el aviso de retiro.
-4. Correo Argentino: van a crear la cuenta de MiCorreo [Maxi 01/12]. Falta saber a nombre de quién (CUIT) para pedir el acceso a la API con el formulario de Correo Argentino.
-5. Medidas y peso aproximado del paquete típico (una prenda, dos prendas): el correo cotiza por tamaño y peso.
-6. ¿Emiten factura o se van a inscribir?
+1. Correo Argentino: ¿a nombre de quién (CUIT) quedó la cuenta de MiCorreo? Hace falta para pedir el acceso a la API con el formulario de Correo Argentino. Mientras tanto, ¿qué precio fijo cobramos por el correo a domicilio y a sucursal?
+2. Medidas y peso aproximado del paquete típico (una prenda, dos prendas): el correo cotiza por tamaño y peso.
 
 ### Para el cliente — no bloquean el 15/12, sí la salida del 1/1
-7. Dominio: ¿quieren uno propio (por ejemplo sisa.com.ar, unos AR$ 8.500 por año) o arrancan con una dirección gratis tipo sisa-tienda.github.io? Si es propio, ¿quién figura como titular? Hace falta CUIT y Clave Fiscal nivel 2.
-8. Revisión de los textos de cambios y arrepentimiento por un profesional (ver §8).
+3. Dominio: ¿qué nombre quieren (por ejemplo sisa.com.ar, unos AR$ 8.500 por año) y quién figura como titular? Hace falta CUIT y Clave Fiscal nivel 2.
+4. Revisión de los textos de cambios y arrepentimiento por un profesional (ver §8): lo están viendo [Cliente 02/12].
 
 La lista completa de preguntas al cliente, incluidas las que no bloquean el 15/12, está en el PRD: https://claude.ai/artifact/SmqrLKZkfkJedjBc5GK8q3
 
