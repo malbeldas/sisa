@@ -157,7 +157,7 @@ test('ítems mal formados son pedido_invalido', () => {
 
 test('la preferencia lleva los precios del servidor, el envío y las vueltas al sitio, sin datos de la clienta', () => {
   const calculo = gs.calcularPedido(cuerpo({ envio: { cp: '1416', opcion: 'moto' }, direccion: DIRECCION }), prendas(), ZONAS, CONFIG);
-  const p = plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/'));
+  const p = plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/', 'https://script.google.com/macros/s/AKfy-123/exec'));
   assert.deepEqual(p.items, [
     { id: 'P1-S', title: 'Remera de lino · Talle S', quantity: 2, unit_price: 25000, currency_id: 'ARS' },
     { id: 'P2-L', title: 'Pantalón recto · Talle L', quantity: 1, unit_price: 41000, currency_id: 'ARS' },
@@ -171,13 +171,14 @@ test('la preferencia lleva los precios del servidor, el envío y las vueltas al 
     pending: 'https://sisa.test/pedido.html?id=ABC234&r=pendiente',
   });
   assert.equal(p.auto_return, 'approved');
+  assert.equal(p.notification_url, 'https://script.google.com/macros/s/AKfy-123/exec?action=webhook_mp&source_news=webhooks');
   const texto = JSON.stringify(p);
   for (const v of [...Object.values(CLIENTA), 'Siempreviva']) assert.ok(!texto.includes(v), v);
 });
 
 test('con retiro sin cargo la preferencia no suma ítem de envío', () => {
   const calculo = gs.calcularPedido(cuerpo(), prendas(), ZONAS, CONFIG);
-  assert.deepEqual(plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/')).items.map((i) => i.id), ['P1-S', 'P2-L']);
+  assert.deepEqual(plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/', 'https://script.google.com/macros/s/AKfy-123/exec')).items.map((i) => i.id), ['P1-S', 'P2-L']);
 });
 
 test('números de pedido: 6 caracteres fáciles de dictar', () => {
@@ -192,7 +193,7 @@ test('números de pedido: 6 caracteres fáciles de dictar', () => {
 /* --- Acción completa, con dobles de Google y Mercado Pago --- */
 
 function entorno({
-  propiedades = { MP_ACCESS_TOKEN: 'TEST-123', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test' },
+  propiedades = { MP_ACCESS_TOKEN: 'TEST-123', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' },
   mp = {},
   lockLibre = true,
   pedidos = [CAB_PEDIDOS],
@@ -278,6 +279,7 @@ test('POST pedido guarda el pedido pendiente_pago con el total del servidor y de
   assert.equal(pref.opciones.headers.Authorization, 'Bearer TEST-123');
   assert.equal(pref.cuerpo.external_reference, p.id);
   assert.equal(pref.cuerpo.back_urls.success, `https://sisa.test/pedido.html?id=${p.id}&r=aprobado`);
+  assert.equal(pref.cuerpo.notification_url, 'https://script.google.com/macros/s/AKfy-123/exec?action=webhook_mp&source_news=webhooks');
   assert.equal(e.lock.tomado, e.lock.liberado);
 });
 
@@ -320,7 +322,7 @@ test('un pedido con E en el número se guarda, se actualiza y se consulta', () =
 test('si Mercado Pago no responde (red), el pedido queda cancelado y responde pago_no_disponible', () => {
   const e = entorno();
   e.ctx.UrlFetchApp = { fetch: () => { throw new Error('Timeout'); } };
-  e.ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => ({ MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/' })[k] }) };
+  e.ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: (k) => ({ MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' })[k] }) };
   assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' });
   assert.equal(fila(CAB_PEDIDOS, e.hoja('pedidos')[1]).estado, 'cancelado');
 });
@@ -348,7 +350,7 @@ test('un link de pago que no es de mercadopago.com.ar no se devuelve', () => {
 });
 
 test('escenario 5: en pruebas, un token que no es de prueba no crea pedido ni preferencia', () => {
-  const e = entorno({ propiedades: { MP_ACCESS_TOKEN: 'APP_USR-real', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/' } });
+  const e = entorno({ propiedades: { MP_ACCESS_TOKEN: 'APP_USR-real', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' } });
   assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' });
   assert.equal(e.hoja('pedidos').length, 1);
   assert.ok(!e.llamadas.some((l) => l.url.endsWith('/checkout/preferences')));
@@ -358,14 +360,14 @@ test('escenario 5: en pruebas, un token que no es de prueba no crea pedido ni pr
 
 test('escenario 5: en pruebas se acepta el token de una cuenta de prueba y se usa su link', () => {
   const e = entorno({
-    propiedades: { MP_ACCESS_TOKEN: 'APP_USR-prueba', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/' },
+    propiedades: { MP_ACCESS_TOKEN: 'APP_USR-prueba', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' },
     mp: { users: { codigo: 200, cuerpo: { id: 2, tags: ['normal', 'test_user'] } } },
   });
   assert.deepEqual(e.post(cuerpo()), { ok: true, url_pago: 'https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=pref-1' });
 });
 
 test('en producción no se acepta un token de prueba', () => {
-  const e = entorno({ propiedades: { MP_ACCESS_TOKEN: 'TEST-123', AMBIENTE: 'produccion', SITIO_URL: 'https://sisa.test/' } });
+  const e = entorno({ propiedades: { MP_ACCESS_TOKEN: 'TEST-123', AMBIENTE: 'produccion', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' } });
   assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' });
   assert.equal(e.hoja('pedidos').length, 1);
 });
@@ -375,7 +377,10 @@ test('sin configuración de Mercado Pago responde pago_no_disponible sin guardar
     {},
     { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas' },
     { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'http://sisa.test/' },
-    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'otro', SITIO_URL: 'https://sisa.test/' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'otro', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://otro.test/macros/s/AKfy-123/exec' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/dev' },
   ]) {
     const e = entorno({ propiedades });
     assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' }, JSON.stringify(propiedades));

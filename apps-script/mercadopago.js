@@ -6,6 +6,9 @@
  * - MP_ACCESS_TOKEN: access token de Mercado Pago del ambiente.
  * - AMBIENTE: pruebas | produccion.
  * - SITIO_URL: dirección https del sitio (GitHub Pages), terminada en /.
+ * - WEBAPP_URL: dirección del Web App de este ambiente
+ *   (https://script.google.com/macros/s/<id>/exec), a la que Mercado Pago
+ *   avisa cada pago (acción webhook_mp, issue #13).
  *
  * En el ambiente de pruebas solo se aceptan credenciales de prueba (issue #12,
  * escenario 5): un token que empieza con TEST- o el de una cuenta de prueba
@@ -33,7 +36,11 @@ function configMercadoPago(propiedades) {
   if (AMBIENTES.indexOf(ambiente) === -1) throw new ErrorPago('La propiedad AMBIENTE tiene que ser pruebas o produccion.');
   if (!/^https:\/\/[^\s?#]+$/.test(sitio)) throw new ErrorPago('La propiedad SITIO_URL tiene que ser una dirección https.');
   if (sitio.charAt(sitio.length - 1) !== '/') sitio += '/';
-  return { token: token, ambiente: ambiente, sitioUrl: sitio };
+  var webApp = String(propiedades.getProperty('WEBAPP_URL') || '').trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(webApp)) {
+    throw new ErrorPago('La propiedad WEBAPP_URL tiene que ser la dirección /exec del Web App.');
+  }
+  return { token: token, ambiente: ambiente, sitioUrl: sitio, webAppUrl: webApp };
 }
 
 function opcionesFetch(token, metodo, cuerpo) {
@@ -98,8 +105,10 @@ var NOMBRES_ENVIO = {
  * Preferencia de Checkout Pro para el pedido. Lógica pura.
  * Los montos salen del cálculo del servidor (SPEC §7.1). No se mandan datos
  * de la clienta: Mercado Pago se los pide en su página.
+ * `notification_url` lleva source_news=webhooks para recibir un solo formato
+ * de aviso (issue #13).
  */
-function preferenciaMp(id, calculo, sitioUrl) {
+function preferenciaMp(id, calculo, sitioUrl, webAppUrl) {
   var items = calculo.lineas.map(function (l) {
     return {
       id: l.variante_id,
@@ -126,6 +135,7 @@ function preferenciaMp(id, calculo, sitioUrl) {
     external_reference: id,
     back_urls: { success: vuelta('aprobado'), failure: vuelta('rechazado'), pending: vuelta('pendiente') },
     auto_return: 'approved',
+    notification_url: webAppUrl + '?action=webhook_mp&source_news=webhooks',
     statement_descriptor: 'SISA'
   };
 }

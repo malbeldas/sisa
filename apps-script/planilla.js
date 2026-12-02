@@ -229,6 +229,7 @@ var TEXTO_INSTRUCCIONES = [
   '',
   'PESTAÑAS pedidos e items_pedido: las escribe la tienda',
   'Ahí aparecen los pedidos y sus prendas. Se pueden mirar, pero no se editan a mano. Tienen datos de las clientas: no las compartas.',
+  'estado: pendiente_pago es que la clienta todavía no pagó (no reserva stock); pagado es que Mercado Pago confirmó el pago y la tienda ya bajó el stock; rechazado es que el pago no pasó; cancelado es que no se pudo crear el link de pago.',
   '',
   'Cosas de todos los días',
   'Dar de alta una prenda: cargá la fila en productos con activo en sí, y una fila por talle en variantes con su stock.',

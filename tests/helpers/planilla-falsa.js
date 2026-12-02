@@ -121,6 +121,8 @@ function constructorValidacion() {
 function spreadsheetAppFalso(libro) {
   return {
     getActiveSpreadsheet: () => libro,
+    // Registra cada flush para comprobar que pasa antes de soltar el lock.
+    flush: () => { (libro.eventos = libro.eventos || []).push('flush'); },
     newDataValidation: constructorValidacion,
     ProtectionType: { RANGE: 'RANGE', SHEET: 'SHEET' },
   };
