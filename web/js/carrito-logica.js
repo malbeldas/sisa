@@ -1,5 +1,6 @@
 /**
- * Lógica pura del carrito (issue #8: agregar; el resto llega con #9).
+ * Lógica pura del carrito (issue #8: agregar; issue #9: cantidades, quitar,
+ * cruce con el catálogo y subtotal).
  * Sin DOM ni almacenamiento, para poder testearla con node:test.
  *
  * El carrito guarda solo qué eligió la clienta: { producto_id, variante_id, cantidad }.
@@ -49,9 +50,7 @@
    * todo el stock) o 'sin_stock'. No modifica la lista recibida.
    */
   function agregar(items, productoId, varianteId, stock) {
-    var copia = items.map(function (it) {
-      return { producto_id: it.producto_id, variante_id: it.variante_id, cantidad: it.cantidad };
-    });
+    var copia = copiar(items);
     if (!(stock > 0)) return { items: copia, resultado: 'sin_stock' };
     var existente = null;
     copia.forEach(function (it) { if (it.variante_id === varianteId) existente = it; });
@@ -69,12 +68,101 @@
     return items.reduce(function (suma, it) { return suma + it.cantidad; }, 0);
   }
 
+  function copiar(items) {
+    return items.map(function (it) {
+      return { producto_id: it.producto_id, variante_id: it.variante_id, cantidad: it.cantidad };
+    });
+  }
+
+  /**
+   * Cambia la cantidad de una variante, entre 1 y el stock que mostró el
+   * catálogo. Devuelve una lista nueva; no modifica la recibida.
+   */
+  function cambiarCantidad(items, varianteId, cantidad, stock) {
+    var tope = Number.isInteger(stock) && stock > 0 ? stock : 1;
+    var n = Number.isInteger(cantidad) ? cantidad : 1;
+    n = Math.min(Math.max(n, 1), tope);
+    return copiar(items).map(function (it) {
+      if (it.variante_id === varianteId) it.cantidad = n;
+      return it;
+    });
+  }
+
+  /** Quita la variante del carrito. Devuelve una lista nueva. */
+  function quitar(items, varianteId) {
+    return copiar(items).filter(function (it) { return it.variante_id !== varianteId; });
+  }
+
+  /**
+   * Cruza el carrito con el catálogo (acción `catalogo`, SPEC §4) para
+   * mostrarlo: nombre, foto, talle, precio y stock salen del catálogo, nunca
+   * del navegador. Devuelve { lineas, items }:
+   * - lineas: una por ítem, en el orden del carrito, con
+   *   { producto_id, variante_id, nombre, foto, talle, precio, stock, cantidad,
+   *     disponible, ajustada }. `disponible` es false si la prenda o el talle
+   *   ya no están en el catálogo o no tienen stock. `ajustada` es true si la
+   *   cantidad guardada pasaba el stock y se bajó al stock.
+   * - items: el carrito con las cantidades ajustadas, para volver a guardarlo.
+   */
+  function armarLineas(items, prendas) {
+    var porId = {};
+    (prendas || []).forEach(function (p) { porId[p.id] = p; });
+    var nuevos = copiar(items);
+    var lineas = nuevos.map(function (it) {
+      var prenda = porId[it.producto_id];
+      var variante = null;
+      if (prenda) {
+        (prenda.talles || []).forEach(function (t) { if (t.id === it.variante_id) variante = t; });
+      }
+      var stock = variante && Number.isInteger(variante.stock) && variante.stock > 0 ? variante.stock : 0;
+      var linea = {
+        producto_id: it.producto_id,
+        variante_id: it.variante_id,
+        nombre: prenda ? prenda.nombre : '',
+        foto: prenda && prenda.fotos && prenda.fotos[0] ? prenda.fotos[0] : '',
+        talle: variante ? variante.talle : '',
+        precio: prenda ? prenda.precio : 0,
+        stock: stock,
+        cantidad: it.cantidad,
+        disponible: Boolean(prenda && variante && stock > 0),
+        ajustada: false
+      };
+      if (linea.disponible && it.cantidad > stock) {
+        it.cantidad = stock;
+        linea.cantidad = stock;
+        linea.ajustada = true;
+      }
+      return linea;
+    });
+    return { lineas: lineas, items: nuevos };
+  }
+
+  /**
+   * Subtotal informativo de las líneas disponibles. El total que se cobra lo
+   * calcula el servidor al crear el pedido (SPEC §7.1).
+   */
+  function subtotal(lineas) {
+    return lineas.reduce(function (suma, l) {
+      return l.disponible ? suma + l.precio * l.cantidad : suma;
+    }, 0);
+  }
+
+  /** "1 prenda", "3 prendas". */
+  function textoCantidad(n) {
+    return n === 1 ? '1 prenda' : n + ' prendas';
+  }
+
   var api = {
     CLAVE: CLAVE,
     leer: leer,
     serializar: serializar,
     agregar: agregar,
-    cantidadTotal: cantidadTotal
+    cantidadTotal: cantidadTotal,
+    cambiarCantidad: cambiarCantidad,
+    quitar: quitar,
+    armarLineas: armarLineas,
+    subtotal: subtotal,
+    textoCantidad: textoCantidad
   };
 
   if (typeof module === 'object' && module.exports) {
