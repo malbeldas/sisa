@@ -378,6 +378,9 @@ test('sin configuración de Mercado Pago responde pago_no_disponible sin guardar
     { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas' },
     { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'http://sisa.test/' },
     { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'otro', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://otro.test/macros/s/AKfy-123/exec' },
+    { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/dev' },
   ]) {
     const e = entorno({ propiedades });
     assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' }, JSON.stringify(propiedades));
