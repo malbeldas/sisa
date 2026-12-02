@@ -306,7 +306,7 @@ test('los textos y el número de pedido van con apóstrofo: ni fórmula ni notac
   assert.equal(items[0][0], "'2E3456");
 });
 
-test('un pedido con número que parece notación científica se encuentra y se actualiza', () => {
+test('un pedido con E en el número se guarda, se actualiza y se consulta', () => {
   const e = entorno();
   e.ctx.Math = Object.assign(Object.create(Math), { random: (() => { const v = [0.06, 0.88, 0.13, 0.88, 0.85, 0.94]; let i = 0; return () => v[i++ % 6]; })() });
   const r = e.post(cuerpo());
