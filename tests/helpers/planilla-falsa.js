@@ -18,6 +18,7 @@ class RangoFalso {
     valores.forEach((fila, i) => fila.forEach((v, j) => this.hoja.escribir(this.fila + i, this.col + j, v)));
     return this;
   }
+  setValue(v) { this.hoja.escribir(this.fila, this.col, v); return this; }
   setFontWeight() { return this; }
   setNumberFormat(formato) { this.hoja.formatos.push({ col: this.col, formato }); return this; }
   setDataValidation(regla) { this.hoja.validaciones.push({ col: this.col, regla }); return this; }
@@ -48,7 +49,8 @@ class HojaFalsa {
     this.maxColumnas = 26;
   }
   leer(f, c) { return this.celdas.has(`${f},${c}`) ? this.celdas.get(`${f},${c}`) : ''; }
-  escribir(f, c, v) { this.celdas.set(`${f},${c}`, v); }
+  // Como Google: un texto con apóstrofo adelante queda como texto, sin el apóstrofo.
+  escribir(f, c, v) { this.celdas.set(`${f},${c}`, typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v); }
   getName() { return this.nombre; }
   getLastRow() {
     let ultima = 0;
@@ -63,6 +65,13 @@ class HojaFalsa {
   getMaxRows() { return this.maxFilas; }
   getMaxColumns() { return this.maxColumnas; }
   insertRowsAfter(_despues, cuantas) { this.maxFilas += cuantas; }
+  appendRow(fila) {
+    const n = this.getLastRow() + 1;
+    if (n > this.maxFilas) this.maxFilas = n;
+    if (fila.length > this.maxColumnas) this.maxColumnas = fila.length;
+    fila.forEach((v, j) => this.escribir(n, j + 1, v));
+    return this;
+  }
   getRange(fila, col, filas = 1, cols = 1) {
     // Como Apps Script: un rango fuera de la hoja tira excepción.
     if (fila < 1 || col < 1 || fila + filas - 1 > this.maxFilas || col + cols - 1 > this.maxColumnas) {

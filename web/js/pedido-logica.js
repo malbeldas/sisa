@@ -1,0 +1,123 @@
+/**
+ * Lógica pura de la página "Pedido confirmado / pago rechazado" (issue #12).
+ * Sin DOM ni almacenamiento, para poder testearla con node:test.
+ *
+ * Mercado Pago vuelve a pedido.html?id=<pedido>&r=aprobado|rechazado|pendiente
+ * (las back_urls que arma el Apps Script) y suma sus propios parámetros
+ * (status, payment_id, ...). La URL solo dice qué mostrar: lo que vale es el
+ * estado del pedido en la planilla, que la página consulta con la acción
+ * `estado` (SPEC §4). Si el pedido ya está pagado o rechazado, manda eso.
+ * La URL nunca lleva datos de la clienta (SPEC §7.4).
+ */
+(function (raiz) {
+  'use strict';
+
+  var ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  var RESULTADOS = ['aprobado', 'rechazado', 'pendiente'];
+
+  /** Estados de Mercado Pago (parámetro status o collection_status). */
+  var ESTADOS_MP = {
+    approved: 'aprobado',
+    rejected: 'rechazado',
+    cancelled: 'rechazado',
+    pending: 'pendiente',
+    in_process: 'pendiente',
+    in_mediation: 'pendiente'
+  };
+
+  /** Igual que `normalizarIdPedido` del Apps Script: 6 caracteres o null. */
+  function normalizarId(valor) {
+    var id = String(valor == null ? '' : valor).trim().toUpperCase();
+    return new RegExp('^[' + ALFABETO + ']{6}$').test(id) ? id : null;
+  }
+
+  /**
+   * Lee la vuelta de Mercado Pago. `parametros` es un URLSearchParams (o algo
+   * con get). Devuelve { id, resultado } con null si falta o no se entiende.
+   */
+  function leerVuelta(parametros) {
+    var r = parametros.get('r');
+    var resultado = RESULTADOS.indexOf(r) !== -1 ? r : null;
+    if (!resultado) {
+      var mp = parametros.get('collection_status') || parametros.get('status');
+      resultado = Object.prototype.hasOwnProperty.call(ESTADOS_MP, mp) ? ESTADOS_MP[mp] : null;
+    }
+    return { id: normalizarId(parametros.get('id') || parametros.get('external_reference')), resultado: resultado };
+  }
+
+  /**
+   * Qué se muestra: aprobado, rechazado, pendiente o desconocido.
+   * `estado` es el de la planilla (o null si no se pudo consultar).
+   */
+  function vista(resultado, estado) {
+    if (estado === 'pagado') return 'aprobado';
+    if (estado === 'rechazado' || estado === 'cancelado') return 'rechazado';
+    if (resultado) return resultado;
+    return estado === 'pendiente_pago' ? 'pendiente' : 'desconocido';
+  }
+
+  function queSigue(metodo) {
+    if (metodo === 'retiro') {
+      return 'Lo preparamos para retirar en Villa del Parque: está listo en 24/48 h hábiles, de lunes a viernes, y te avisamos por WhatsApp.';
+    }
+    return 'Lo preparamos y te escribimos para coordinar la entrega.';
+  }
+
+  /**
+   * Textos y acciones de cada vista. `vaciarCarrito` es true cuando el pedido
+   * ya se pagó o el pago está en proceso: el carrito no se vuelve a comprar.
+   */
+  function textos(v, id, metodo) {
+    var numero = id ? 'Tu número de pedido es ' + id + '.' : '';
+    var verPrendas = { texto: 'Seguir viendo prendas', href: 'prendas.html', tipo: 'secundario' };
+    if (v === 'aprobado') {
+      return {
+        titulo: 'Gracias por tu compra',
+        parrafos: [numero, queSigue(metodo), 'Mercado Pago te manda el comprobante por email.'].filter(Boolean),
+        acciones: [verPrendas],
+        vaciarCarrito: true
+      };
+    }
+    if (v === 'pendiente') {
+      return {
+        titulo: 'Tu pago está en proceso',
+        parrafos: [numero, 'Mercado Pago todavía no lo acreditó. Cuando se acredite te avisa por email y preparamos tu pedido.'].filter(Boolean),
+        acciones: [verPrendas],
+        vaciarCarrito: true
+      };
+    }
+    if (v === 'rechazado') {
+      return {
+        titulo: 'No se pudo hacer el pago',
+        parrafos: ['Mercado Pago no aprobó el pago y no se te cobró nada. Podés volver a intentar con otro medio de pago.'],
+        acciones: [
+          { texto: 'Volver a intentar', href: 'checkout.html', tipo: 'primario' },
+          { texto: 'Modificar el carrito', href: 'prendas.html#carrito', tipo: 'secundario' }
+        ],
+        vaciarCarrito: false
+      };
+    }
+    return {
+      titulo: 'No encontramos tu pedido',
+      parrafos: ['Si pagaste, Mercado Pago te manda el comprobante por email.'],
+      acciones: [verPrendas],
+      vaciarCarrito: false
+    };
+  }
+
+  /** URL limpia para el historial: solo id y r, sin los parámetros de Mercado Pago. */
+  function urlLimpia(vuelta) {
+    var partes = [];
+    if (vuelta.id) partes.push('id=' + vuelta.id);
+    if (vuelta.resultado) partes.push('r=' + vuelta.resultado);
+    return 'pedido.html' + (partes.length ? '?' + partes.join('&') : '');
+  }
+
+  var api = { normalizarId: normalizarId, leerVuelta: leerVuelta, vista: vista, textos: textos, urlLimpia: urlLimpia };
+
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  } else {
+    raiz.SisaPedido = api;
+  }
+})(this);

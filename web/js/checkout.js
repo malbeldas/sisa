@@ -215,10 +215,10 @@
     actualizar();
   });
 
-  function errorPago() {
+  function errorPago(codigo) {
     enviando = false;
     pagarEstado.textContent = '';
-    aviso('No pudimos abrir Mercado Pago. Probá de nuevo en un rato; no se te cobró nada.', 'error');
+    aviso(K.mensajeErrorPedido(typeof codigo === 'string' ? codigo : ''), 'error');
     actualizar();
     pagar.focus();
   }
@@ -248,9 +248,9 @@
           window.location.assign(datos.url_pago);
           return;
         }
-        errorPago();
+        errorPago(datos && !datos.ok ? datos.error : '');
       })
-      .catch(errorPago);
+      .catch(function () { errorPago(''); });
   }
 
   form.addEventListener('submit', function (e) {

@@ -277,6 +277,15 @@ test('si falla crear el pedido, avisa en texto y deja reintentar', async ({ page
   await expect(page).toHaveURL(CHECKOUT);
 });
 
+test('si una prenda se quedó sin stock al pagar, lo dice en texto', async ({ page }) => {
+  await preparar(page, { pedido: { ok: false, error: 'sin_stock' } });
+  await abrir(page);
+  await completarDatos(page);
+  await pagar(page).click();
+  await expect(page.getByRole('alert')).toContainText('se quedó sin stock mientras comprabas');
+  await expect(page).toHaveURL(CHECKOUT);
+});
+
 test('un link de pago que no es de Mercado Pago no se abre', async ({ page }) => {
   await preparar(page, { pedido: { ok: true, url_pago: 'https://otro.test/pagar' } });
   await abrir(page);
