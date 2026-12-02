@@ -32,9 +32,10 @@ async function prepararSitio(page, respuestaApi) {
   });
 }
 
-const prenda = (id, nombre, categoria, precio, talles) => ({
+const prenda = (id, nombre, categoria, precio, talles, extra = {}) => ({
   id, nombre, categoria, descripcion: '', precio,
   fotos: [`https://img.test/${id}.png`],
+  ...extra,
   talles: Object.entries(talles).map(([talle, stock]) => ({ id: `${id}-${talle}`, talle, stock })),
 });
 
@@ -42,7 +43,10 @@ const prenda = (id, nombre, categoria, precio, talles) => ({
 const CATALOGO = {
   ok: true,
   prendas: [
-    prenda('P1', 'Remera de lino', 'remeras', 25000, { S: 2, M: 1, L: 0 }),
+    prenda('P1', 'Remera de lino', 'remeras', 25000, { S: 2, M: 1, L: 0 }, {
+      descripcion: 'Lino liviano, calce recto.\nS: busto 92 cm, largo 64 cm\nM: busto 98 cm, largo 66 cm',
+      fotos: ['https://img.test/P1.png', 'https://img.test/P1-2.png'],
+    }),
     prenda('P2', 'Pantalón recto', 'pantalones', 41000, { M: 1, L: 3 }),
     prenda('P3', 'Camisa amplia', 'camisas', 38000, { S: 0, M: 0, L: 0 }),
     prenda('P4', 'Musculosa básica', 'remeras', 18000, { S: 1 }),

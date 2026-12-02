@@ -204,7 +204,7 @@ var TEXTO_INSTRUCCIONES = [
   'id: un código corto que no se repite, por ejemplo P001. No lo cambies después de publicar la prenda.',
   'nombre: el nombre que ve la clienta.',
   'categoria: por ejemplo remeras, pantalones o vestidos. Escribila siempre igual para que el filtro las junte.',
-  'descripcion: tela, calce y medidas. Opcional.',
+  'descripcion: tela, calce y medidas de cada talle, que la clienta ve en la ficha. Una por línea, por ejemplo: S: busto 92 cm, largo 64 cm. Opcional.',
   'precio: en pesos, número entero, sin puntos ni signo $. Por ejemplo 25000.',
   'fotos: las direcciones de las fotos, que empiezan con https://. Una por línea (para pasar de línea dentro de la celda: Ctrl + Enter, o Cmd + Enter en Mac). La primera es la principal.',
   'activo: sí para que se vea en la tienda, no para ocultarla. Una prenda activa necesita al menos una foto.',

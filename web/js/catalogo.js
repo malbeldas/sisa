@@ -57,7 +57,12 @@
     foto.decoding = 'async';
     item.appendChild(foto);
 
-    item.appendChild(crear('h2', 'card__nombre', prenda.nombre));
+    // El nombre lleva a la ficha; el link cubre toda la card (ver .card__link en sisa.css).
+    var titulo = crear('h2', 'card__nombre');
+    var link = crear('a', 'card__link', prenda.nombre);
+    link.href = 'prenda.html?id=' + encodeURIComponent(prenda.id);
+    titulo.appendChild(link);
+    item.appendChild(titulo);
     item.appendChild(crear('p', 'card__precio', L.formatearPrecio(prenda.precio)));
 
     if (agotada) {

@@ -1,7 +1,7 @@
 # Spec — SISA tienda web
 
 > **Estado:** borrador (pendiente de revisión de Maxi y respuestas del cliente)
-> **Última actualización:** 2026-12-02 (#7)
+> **Última actualización:** 2026-12-02 (#8)
 > **Autor:** Maxi Albeldas (redacción asistida por Claude)
 > **Nivel de spec:** `mini`, aprobado por Maxi el 25/11/2026. El proyecto completo es de nivel light, pero el plazo (unas 12 h hasta el 15/12) obliga a cubrir solo el alcance mínimo. Ver Apéndice.
 
@@ -39,7 +39,7 @@ Todo vive en una planilla de Google por ambiente (pruebas y producción). Las pe
 
 Los encabezados de cada pestaña son exactamente los de abajo, en ese orden y sin acentos; el esquema vive en `apps-script/esquema.js`.
 
-- `productos` (id, nombre, categoria, descripcion, precio, fotos, activo) — `precio` en pesos, entero mayor a 0; `fotos`: direcciones https, una por línea o separadas por coma; `activo`: sí | no. Una prenda activa necesita al menos una foto.
+- `productos` (id, nombre, categoria, descripcion, precio, fotos, activo) — `descripcion`: tela, calce y medidas de cada talle, una por línea (la ficha respeta los saltos de línea); `precio` en pesos, entero mayor a 0; `fotos`: direcciones https, una por línea o separadas por coma; `activo`: sí | no. Una prenda activa necesita al menos una foto.
 - `variantes` (id, producto_id, talle, stock) — `talle`: S | M | L, una sola fila por prenda y talle; `stock`: entero desde 0. Las prendas vienen generalmente en S, M y L [Cliente 01/12]. **[A validar: cliente]** si una misma prenda viene en varios colores: la columna `color` todavía no existe; según la respuesta va en `variantes` (y la ficha muestra selector de color) o en `productos`.
 - `zonas_envio` (cp_desde, cp_hasta, zona, metodo, precio) — CP de 4 cifras (1000 a 9999), `cp_desde` ≤ `cp_hasta`, sin rangos superpuestos; `zona`: CABA | GBA; `metodo`: moto; `precio` entero mayor a 0. Solo moto para CABA y Gran Buenos Aires; el retiro es gratis y el correo es para el interior [Cliente 01/12]. Precios: **[A validar: cliente]**; referencia de Amelí al 30/11: moto CABA AR$ 12.000.
 - `pedidos` (id, fecha, estado, nombre, email, telefono, dni, metodo_envio, direccion, cp, zona, precio_envio, subtotal, total, mp_preference_id, mp_payment_id) — `estado`: pendiente_pago | pagado | rechazado | cancelado. La escribe el sistema.
@@ -64,6 +64,10 @@ Un único Web App de Apps Script por ambiente, con acciones por parámetro `acti
 - `GET ?action=estado&id=XXX` → la página "Pedido confirmado" consulta si el pago ya se acreditó.
 
 Catálogo (`web/prendas.html`): grilla de 2 columnas en celular, 3 en tableta y 4 en escritorio; filtros por categoría y por talle (muestra las prendas con stock en ese talle) y orden por precio; cuenta los resultados. La URL del Web App de cada ambiente va en `web/js/config.js`.
+
+Ficha de prenda (`web/prenda.html?id=<id de productos>`): se llega desde la card del catálogo. Usa la misma acción `catalogo` y busca la prenda por id; si no está activa o no existe, dice "No encontramos esta prenda" y ofrece volver a las prendas. Muestra fotos verticales 4:5 (en celular se deslizan de costado), nombre, precio, descripción y una guía de medidas fija que explica cómo medirse para comparar con las medidas de la descripción. El selector muestra siempre S, M y L: un talle sin fila en `variantes` o con stock 0 aparece tachado con "Sin stock" y no se puede elegir. Sin talle elegido el botón está deshabilitado y dice "Elegí un talle"; si ningún talle tiene stock dice "Sin stock". En celular el botón queda fijo abajo.
+
+Carrito en el navegador: "Agregar al carrito" guarda en `localStorage` (clave `sisa-carrito`) solo `{ producto_id, variante_id, cantidad }`, sin precios ni datos de la clienta; suma de a una unidad sin pasar el stock que mostró el catálogo, y confirma en texto. Ese stock es informativo: el servidor lo vuelve a verificar al crear el pedido (§7.1). Lógica en `web/js/carrito-logica.js`.
 
 Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Checkout, Pedido confirmado / pago rechazado, Cambios y devoluciones, Botón de arrepentimiento, Envíos, Nosotras. Diseño en Figma Make ("SISA Foundations y Home") con las guías de `/mnt/project-files/sisa/diseno/guidelines/`.
 

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prenda | SISA</title>
+  <meta name="description" content="Ficha de una prenda de SISA: fotos, talles y medidas.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body class="con-barra">
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <nav aria-label="Principal">
+        <ul class="nav">
+          <li><a href="prendas.html">Prendas</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <nav class="migas" aria-label="Estás en">
+      <ol>
+        <li><a href="prendas.html">Prendas</a></li>
+        <li id="migas-actual" aria-current="page" hidden></li>
+      </ol>
+    </nav>
+
+    <div id="estado" class="estado" role="status" aria-live="polite" hidden></div>
+
+    <article id="ficha" class="ficha" hidden>
+      <div class="ficha__fotos">
+        <ul id="fotos" class="fotos"></ul>
+      </div>
+
+      <div class="ficha__datos">
+        <h1 id="nombre" class="ficha__nombre"></h1>
+        <p id="precio" class="ficha__precio"></p>
+
+        <form id="form-talle" class="ficha__form" novalidate>
+          <fieldset class="talles">
+            <legend class="rotulo">Talle</legend>
+            <div id="talles" class="talles__opciones"></div>
+          </fieldset>
+          <p id="talle-elegido" class="talles__elegido" aria-live="polite"></p>
+
+          <div class="ficha__accion">
+            <p id="confirmacion" class="aviso" role="status" aria-live="polite" hidden></p>
+            <button id="agregar" class="boton boton--primario" type="submit" disabled>Elegí un talle</button>
+          </div>
+        </form>
+
+        <section id="seccion-descripcion" class="ficha__seccion" aria-labelledby="titulo-descripcion" hidden>
+          <h2 id="titulo-descripcion" class="ficha__subtitulo">Descripción</h2>
+          <p id="descripcion" class="ficha__descripcion"></p>
+        </section>
+
+        <section class="ficha__seccion" aria-labelledby="titulo-medidas">
+          <h2 id="titulo-medidas" class="ficha__subtitulo">Guía de medidas</h2>
+          <p>Las medidas de cada talle están en la descripción de la prenda. Para comparar, medite con una cinta métrica sin ajustarla:</p>
+          <ul class="medidas">
+            <li><strong>Busto:</strong> alrededor de la parte más ancha del pecho.</li>
+            <li><strong>Cintura:</strong> alrededor de la parte más angosta, arriba del ombligo.</li>
+            <li><strong>Cadera:</strong> alrededor de la parte más ancha.</li>
+          </ul>
+          <p>Si dudás entre dos talles, compará también con una prenda tuya que te quede bien.</p>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/ficha-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/ficha.js"></script>
+</body>
+</html>
