@@ -7,9 +7,10 @@
  * (envio-logica.js). Es informativo: el servidor recalcula el envío al crear
  * el pedido (SPEC §7.1). El código postal no se escribe en la consola (SPEC §7.4).
  *
- * Uso (carrito.js): var s = SisaEnvioSeccion.crear({ alCambiar: fn });
+ * Uso (carrito.js, checkout.js): var s = SisaEnvioSeccion.crear({ alCambiar: fn, sinTitulo });
  * s.nodo va en el panel; s.elegida() devuelve la opción elegida o null;
- * s.restaurar() recalcula el CP guardado al abrir el panel.
+ * s.restaurar() recalcula el CP guardado al abrir el panel; s.cp() devuelve
+ * el CP calculado.
  *
  * Necesita config.js, catalogo-logica.js y envio-logica.js antes que este.
  */
@@ -94,7 +95,9 @@
     var grupo = crear('fieldset', 'envio__opciones');
     grupo.hidden = true;
 
-    seccion.appendChild(titulo);
+    // En el checkout el paso ya tiene su título ("2 Envío").
+    if (ajustes && ajustes.sinTitulo) seccion.removeAttribute('aria-labelledby');
+    else seccion.appendChild(titulo);
     seccion.appendChild(form);
     seccion.appendChild(estado);
     seccion.appendChild(grupo);
@@ -229,7 +232,12 @@
       return consultar(guardado.cp, guardado.opcion);
     }
 
-    return { nodo: seccion, elegida: elegida, restaurar: restaurar };
+    /** CP con el que se calcularon las opciones (null si no hay). */
+    function cp() {
+      return cpCalculado;
+    }
+
+    return { nodo: seccion, elegida: elegida, restaurar: restaurar, cp: cp };
   }
 
   window.SisaEnvioSeccion = { crear: crearSeccion };

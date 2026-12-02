@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finalizar compra | SISA</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <!-- Header simplificado: solo el logo (prompt 05-checkout). -->
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <h1 class="titulo">Finalizar compra</h1>
+
+    <div id="estado" class="estado" role="status" aria-live="polite">
+      <p class="estado__texto">Cargando tu compra…</p>
+    </div>
+
+    <div id="checkout" class="checkout" hidden>
+      <aside class="resumen-pedido" aria-labelledby="resumen-titulo">
+        <button id="resumen-alternar" class="resumen-pedido__alternar" type="button" aria-expanded="false" aria-controls="resumen-contenido">
+          <span id="resumen-alternar-texto">Ver resumen</span>
+        </button>
+        <div id="resumen-contenido" class="resumen-pedido__contenido">
+          <h2 id="resumen-titulo" class="checkout__subtitulo">Resumen del pedido</h2>
+          <ul id="resumen-lineas" class="resumen-pedido__lineas" aria-label="Prendas de tu compra"></ul>
+          <div id="resumen-montos" class="resumen-pedido__montos"></div>
+          <p class="resumen-pedido__editar"><a href="prendas.html#carrito">Modificar el carrito</a></p>
+        </div>
+      </aside>
+
+      <div class="checkout__pasos">
+        <div id="avisos"></div>
+
+        <!-- method="post": si el JavaScript falla, los datos no terminan en la URL (SPEC §7.4). -->
+        <form id="form-checkout" method="post" action="#" novalidate></form>
+
+        <section class="paso" aria-labelledby="paso-datos">
+          <h2 id="paso-datos" class="checkout__subtitulo"><span class="paso__numero">1</span> Datos</h2>
+          <div class="campos">
+            <div class="campo">
+              <label for="nombre">Nombre y apellido</label>
+              <input class="campo__entrada" id="nombre" name="nombre" form="form-checkout" type="text" autocomplete="name" maxlength="100" required>
+              <p class="campo__error" id="nombre-error" hidden></p>
+            </div>
+            <div class="campo">
+              <label for="email">Email</label>
+              <input class="campo__entrada" id="email" name="email" form="form-checkout" type="email" autocomplete="email" inputmode="email" maxlength="254" spellcheck="false" required>
+              <p class="campo__error" id="email-error" hidden></p>
+            </div>
+            <div class="campo">
+              <label for="telefono">Teléfono</label>
+              <input class="campo__entrada" id="telefono" name="telefono" form="form-checkout" type="tel" autocomplete="tel" inputmode="tel" maxlength="30" required aria-describedby="telefono-ayuda">
+              <p class="campo__ayuda" id="telefono-ayuda">Con código de área, para coordinar la entrega.</p>
+              <p class="campo__error" id="telefono-error" hidden></p>
+            </div>
+            <div class="campo">
+              <label for="dni">DNI</label>
+              <input class="campo__entrada" id="dni" name="dni" form="form-checkout" type="text" inputmode="numeric" autocomplete="off" maxlength="12" required>
+              <p class="campo__error" id="dni-error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="paso" aria-labelledby="paso-envio">
+          <h2 id="paso-envio" class="checkout__subtitulo"><span class="paso__numero">2</span> Envío</h2>
+          <div id="envio-lugar"></div>
+
+          <fieldset id="direccion" class="direccion" hidden>
+            <legend class="rotulo">Dirección de entrega</legend>
+            <div class="campos">
+              <div class="campo">
+                <label for="calle">Calle</label>
+                <input class="campo__entrada" id="calle" name="calle" form="form-checkout" type="text" autocomplete="address-line1" maxlength="100">
+                <p class="campo__error" id="calle-error" hidden></p>
+              </div>
+              <div class="campos campos--doble">
+                <div class="campo">
+                  <label for="numero">Altura</label>
+                  <input class="campo__entrada" id="numero" name="numero" form="form-checkout" type="text" inputmode="numeric" maxlength="10">
+                  <p class="campo__error" id="numero-error" hidden></p>
+                </div>
+                <div class="campo">
+                  <label for="piso">Piso y depto (opcional)</label>
+                  <input class="campo__entrada" id="piso" name="piso" form="form-checkout" type="text" autocomplete="address-line2" maxlength="20">
+                  <p class="campo__error" id="piso-error" hidden></p>
+                </div>
+              </div>
+              <div class="campo">
+                <label for="localidad">Localidad</label>
+                <input class="campo__entrada" id="localidad" name="localidad" form="form-checkout" type="text" autocomplete="address-level2" maxlength="60">
+                <p class="campo__error" id="localidad-error" hidden></p>
+              </div>
+              <p class="direccion__cp">Código postal: <strong id="direccion-cp"></strong>. Es el del envío; para cambiarlo, calculá otro arriba.</p>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="paso" aria-labelledby="paso-pago">
+          <h2 id="paso-pago" class="checkout__subtitulo"><span class="paso__numero">3</span> Pago</h2>
+          <p class="pago__titulo">Pagás con Mercado Pago</p>
+          <p class="pago__texto">Al tocar el botón se abre Mercado Pago para terminar la compra con dinero en cuenta, transferencia, débito o crédito.</p>
+          <button id="pagar" class="boton boton--primario checkout__pagar" type="submit" form="form-checkout" aria-disabled="true">Completá tus datos y envío</button>
+          <p id="pagar-estado" class="visualmente-oculto" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/checkout-logica.js"></script>
+  <script src="js/checkout.js"></script>
+</body>
+</html>

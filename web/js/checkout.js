@@ -1,0 +1,324 @@
+/**
+ * Checkout (issue #11): datos de la clienta, envío, dirección si hace falta,
+ * pago y resumen del pedido. Diseño: prompt 05-checkout de Figma Make.
+ *
+ * Las prendas, los precios y el envío salen del Apps Script (acciones
+ * `catalogo` y `envio`, SPEC §4). El navegador guarda solo el carrito
+ * ({ producto_id, variante_id, cantidad }) y la elección de envío ({ cp,
+ * opcion }); los datos de la clienta no se guardan en el navegador ni se
+ * escriben en la consola ni en la URL (SPEC §7.4). El total es informativo:
+ * el servidor lo recalcula al crear el pedido (SPEC §7.1).
+ *
+ * Necesita config.js, catalogo-logica.js, carrito-logica.js,
+ * envio-logica.js, envio.js y checkout-logica.js antes que este.
+ */
+(function () {
+  'use strict';
+
+  var C = window.SisaCarrito;
+  var K = window.SisaCheckout;
+  var formatearPrecio = window.SisaCatalogo.formatearPrecio;
+
+  var estado = document.getElementById('estado');
+  var contenedor = document.getElementById('checkout');
+  var form = document.getElementById('form-checkout');
+  var pagar = document.getElementById('pagar');
+  var pagarEstado = document.getElementById('pagar-estado');
+  var avisos = document.getElementById('avisos');
+  var direccion = document.getElementById('direccion');
+  var direccionCp = document.getElementById('direccion-cp');
+  var alternar = document.getElementById('resumen-alternar');
+  var alternarTexto = document.getElementById('resumen-alternar-texto');
+  var resumenContenido = document.getElementById('resumen-contenido');
+  var resumenLineas = document.getElementById('resumen-lineas');
+  var resumenMontos = document.getElementById('resumen-montos');
+
+  var CAMPOS = ['nombre', 'email', 'telefono', 'dni', 'calle', 'numero', 'piso', 'localidad'];
+  var tocados = {};
+  var lineas = [];
+  var items = [];
+  var enviando = false;
+  var cpEnvio = null;
+
+  function crear(tag, clase, texto) {
+    var nodo = document.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  }
+
+  function entrada(campo) {
+    return document.getElementById(campo);
+  }
+
+  /* Almacenamiento. null = no disponible (modo privado o bloqueado). */
+  function leerCarrito() {
+    try {
+      return C.leer(window.localStorage.getItem(C.CLAVE) || '[]');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function guardarCarrito(nuevos) {
+    try {
+      window.localStorage.setItem(C.CLAVE, C.serializar(nuevos));
+    } catch (e) {
+      // Si no se puede guardar, la compra sigue con lo que se ve en pantalla.
+    }
+  }
+
+  function mostrarEstado(mensaje, accion) {
+    estado.replaceChildren(crear('p', 'estado__texto', mensaje));
+    if (accion) estado.appendChild(accion);
+    estado.hidden = false;
+    contenedor.hidden = true;
+  }
+
+  function linkVerPrendas() {
+    var link = crear('a', 'boton boton--secundario', 'Ver prendas');
+    link.href = 'prendas.html';
+    return link;
+  }
+
+  function aviso(texto, tipo) {
+    var p = crear('p', 'aviso aviso--' + tipo, texto);
+    if (tipo === 'error') p.setAttribute('role', 'alert');
+    avisos.appendChild(p);
+    return p;
+  }
+
+  /* Sección de envío: la misma del carrito, con la elección guardada. */
+  var envio = window.SisaEnvioSeccion.crear({ sinTitulo: true, alCambiar: actualizar });
+  document.getElementById('envio-lugar').appendChild(envio.nodo);
+  envio.nodo.classList.add('envio--checkout');
+
+  function leerDatos() {
+    var datos = {};
+    CAMPOS.forEach(function (c) { datos[c] = entrada(c).value; });
+    return datos;
+  }
+
+  function mostrarErrorCampo(campo, mensaje) {
+    var input = entrada(campo);
+    var error = document.getElementById(campo + '-error');
+    var ayuda = campo === 'telefono' ? 'telefono-ayuda' : '';
+    if (mensaje) {
+      error.textContent = mensaje;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', (ayuda ? ayuda + ' ' : '') + error.id);
+    } else {
+      error.textContent = '';
+      error.hidden = true;
+      input.removeAttribute('aria-invalid');
+      if (ayuda) input.setAttribute('aria-describedby', ayuda);
+      else input.removeAttribute('aria-describedby');
+    }
+  }
+
+  function subtotal() {
+    return C.subtotal(lineas);
+  }
+
+  function filaMonto(nombre, valor, id, clase) {
+    var fila = crear('p', 'resumen__fila' + (clase ? ' ' + clase : ''));
+    fila.appendChild(crear('span', '', nombre));
+    var monto = crear('span', 'resumen__monto', valor);
+    monto.id = id;
+    fila.appendChild(monto);
+    return fila;
+  }
+
+  function dibujarLineas() {
+    resumenLineas.replaceChildren();
+    lineas.forEach(function (l) {
+      var li = crear('li', 'resumen-linea');
+      var img = crear('img', 'resumen-linea__foto');
+      img.src = l.foto;
+      img.alt = l.nombre;
+      img.width = 64;
+      img.height = 64;
+      img.decoding = 'async';
+      li.appendChild(img);
+      var datos = crear('div', 'resumen-linea__datos');
+      datos.appendChild(crear('p', 'resumen-linea__nombre', l.nombre));
+      datos.appendChild(crear('p', 'resumen-linea__detalle', 'Talle ' + l.talle + ' · ' + (l.cantidad === 1 ? '1 unidad' : l.cantidad + ' unidades')));
+      li.appendChild(datos);
+      li.appendChild(crear('p', 'resumen-linea__precio', formatearPrecio(l.precio * l.cantidad)));
+      resumenLineas.appendChild(li);
+    });
+  }
+
+  /** Recalcula resumen, dirección y botón con lo que hay en pantalla. */
+  function actualizar() {
+    var opcion = envio.elegida();
+    var sub = subtotal();
+    var total = window.SisaEnvio.total(sub, opcion);
+
+    var filas = [filaMonto('Subtotal', formatearPrecio(sub), 'checkout-subtotal')];
+    if (opcion) {
+      filas.push(filaMonto('Envío', opcion.precio === 0 ? 'Sin cargo' : formatearPrecio(opcion.precio), 'checkout-envio'));
+      filas.push(filaMonto('Total', formatearPrecio(total), 'checkout-total', 'resumen__fila--total'));
+    } else {
+      filas.push(filaMonto('Envío', 'Elegí una opción', 'checkout-envio'));
+    }
+    resumenMontos.replaceChildren.apply(resumenMontos, filas);
+    alternarTexto.textContent = (alternar.getAttribute('aria-expanded') === 'true' ? 'Ocultar resumen' : 'Ver resumen') +
+      ' · ' + formatearPrecio(total === null ? sub : total);
+
+    var conDomicilio = Boolean(opcion && opcion.domicilio);
+    direccion.hidden = !conDomicilio;
+    cpEnvio = envio.cp();
+    direccionCp.textContent = cpEnvio || '';
+    if (!conDomicilio) ['calle', 'numero', 'piso', 'localidad'].forEach(function (c) { mostrarErrorCampo(c, ''); });
+
+    var r = K.validar(leerDatos(), opcion);
+    // Solo se muestran los errores de los campos que ya tocó.
+    K.camposPedidos(conDomicilio).forEach(function (c) {
+      if (tocados[c]) mostrarErrorCampo(c, r.errores[c] || '');
+    });
+    if (!enviando) {
+      pagar.textContent = K.textoBoton(r.faltan, total, formatearPrecio);
+      pagar.setAttribute('aria-disabled', r.faltan.length ? 'true' : 'false');
+    }
+    return r;
+  }
+
+  // Si la clienta sale del campo para tocar "Pagar", el error del campo no se
+  // dibuja en el blur: correría el botón hacia abajo y el toque se perdería.
+  // El submit muestra todos los errores juntos.
+  var pulsandoPagar = false;
+  pagar.addEventListener('pointerdown', function () { pulsandoPagar = true; });
+  window.addEventListener('pointerup', function () {
+    window.setTimeout(function () { pulsandoPagar = false; }, 0);
+  });
+
+  CAMPOS.forEach(function (c) {
+    var input = entrada(c);
+    input.addEventListener('blur', function (e) {
+      if (input.value.trim() !== '') tocados[c] = true;
+      if (pulsandoPagar || e.relatedTarget === pagar) return;
+      if (tocados[c]) actualizar();
+    });
+    input.addEventListener('input', function () { actualizar(); });
+    // Enter en un campo no paga: solo el botón (el envío implícito del formulario lo tomaría como "Pagar").
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') e.preventDefault();
+    });
+  });
+
+  alternar.addEventListener('click', function () {
+    var abierto = alternar.getAttribute('aria-expanded') === 'true';
+    alternar.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+    resumenContenido.classList.toggle('resumen-pedido__contenido--abierto', !abierto);
+    actualizar();
+  });
+
+  function errorPago() {
+    enviando = false;
+    pagarEstado.textContent = '';
+    aviso('No pudimos abrir Mercado Pago. Probá de nuevo en un rato; no se te cobró nada.', 'error');
+    actualizar();
+    pagar.focus();
+  }
+
+  function enviarPedido() {
+    var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
+    var opcion = envio.elegida();
+    var pedido = K.armarPedido(items, { cp: cpEnvio, opcion: opcion }, leerDatos());
+    avisos.replaceChildren();
+    enviando = true;
+    pagar.textContent = 'Abriendo Mercado Pago…';
+    pagar.setAttribute('aria-disabled', 'true');
+    pagarEstado.textContent = 'Abriendo Mercado Pago…';
+    if (!url) {
+      console.warn('SISA: falta apiUrl en js/config.js');
+      return Promise.resolve(errorPago());
+    }
+    // text/plain evita la consulta previa de CORS, que Apps Script no responde.
+    return fetch(url + '?action=pedido', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(pedido)
+    })
+      .then(function (resp) { return resp.json(); })
+      .then(function (datos) {
+        if (datos && datos.ok && K.urlPagoValida(datos.url_pago)) {
+          window.location.assign(datos.url_pago);
+          return;
+        }
+        errorPago();
+      })
+      .catch(errorPago);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (enviando) return;
+    K.camposPedidos(Boolean(envio.elegida() && envio.elegida().domicilio)).forEach(function (c) { tocados[c] = true; });
+    var r = actualizar();
+    if (r.faltan.length) {
+      var primero = K.camposPedidos(true).filter(function (c) { return r.errores[c]; })[0];
+      if (primero) entrada(primero).focus();
+      else document.getElementById('envio-cp').focus();
+      return;
+    }
+    enviarPedido();
+  });
+
+  function cargar() {
+    var guardados = leerCarrito();
+    if (guardados === null) {
+      return Promise.resolve(mostrarEstado('No pudimos leer el carrito en este navegador. Revisá que no esté en modo privado.'));
+    }
+    if (guardados.length === 0) return Promise.resolve(mostrarEstado('Tu carrito está vacío', linkVerPrendas()));
+
+    var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
+    var reintentar = crear('button', 'boton boton--secundario', 'Reintentar');
+    reintentar.type = 'button';
+    reintentar.addEventListener('click', function () {
+      mostrarEstado('Cargando tu compra…');
+      cargar();
+    });
+    if (!url) {
+      console.warn('SISA: falta apiUrl en js/config.js');
+      return Promise.resolve(mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar));
+    }
+    return fetch(url + '?action=catalogo')
+      .then(function (resp) { return resp.json(); })
+      .then(function (datos) {
+        if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error('catalogo');
+        var r = C.armarLineas(guardados, datos.prendas);
+        var sinStock = r.lineas.filter(function (l) { return !l.disponible; });
+        var ajustadas = r.lineas.filter(function (l) { return l.ajustada; });
+        lineas = r.lineas.filter(function (l) { return l.disponible; });
+        // Lo que no tiene stock sale del carrito: no se puede comprar.
+        items = r.items.filter(function (it) {
+          return lineas.some(function (l) { return l.variante_id === it.variante_id; });
+        });
+        if (C.serializar(items) !== C.serializar(guardados)) guardarCarrito(items);
+        if (!lineas.length) return mostrarEstado('Las prendas de tu carrito se quedaron sin stock.', linkVerPrendas());
+
+        avisos.replaceChildren();
+        if (sinStock.length) {
+          aviso(sinStock.length === 1
+            ? 'Una prenda de tu carrito se quedó sin stock y la sacamos.'
+            : sinStock.length + ' prendas de tu carrito se quedaron sin stock y las sacamos.', 'info');
+        }
+        ajustadas.forEach(function (l) {
+          aviso('Bajamos ' + l.nombre + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
+        });
+        dibujarLineas();
+        estado.hidden = true;
+        contenedor.hidden = false;
+        actualizar();
+        return envio.restaurar();
+      })
+      .catch(function () {
+        mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar);
+      });
+  }
+
+  cargar();
+})();
