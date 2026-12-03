@@ -20,9 +20,19 @@ test('escenario 1: el retiro dice "Sin cargo" y cuándo está listo', () => {
   assert.match(t.detalle, /24\/48 h hábiles, de lunes a viernes/);
 });
 
-test('escenario 2 y 3: moto con su zona y correo con su precio', () => {
-  assert.deepEqual(E.textos({ id: 'moto', zona: 'GBA', precio: 15000 }, formatearPrecio),
-    { nombre: 'Moto a domicilio', precio: '$ 15.000', detalle: 'Gran Buenos Aires' });
+const MOTO = { id: 'moto', zona: 'GBA', precio: 0, a_convenir: true, domicilio: true };
+
+test('#30 escenario 1: moto "A convenir", 24/48 h, por WhatsApp y que se paga aparte', () => {
+  const t = E.textos(MOTO, formatearPrecio);
+  assert.equal(t.nombre, 'Moto a domicilio');
+  assert.equal(t.precio, 'A convenir');
+  assert.match(t.detalle, /^Gran Buenos Aires\. /);
+  assert.match(t.detalle, /24\/48 h/);
+  assert.match(t.detalle, /A convenir por WhatsApp/);
+  assert.match(t.detalle, /se paga aparte/);
+});
+
+test('escenario 3: correo con su precio', () => {
   assert.equal(E.textos({ id: 'correo_sucursal', precio: 7000 }, formatearPrecio).precio, '$ 7.000');
   assert.equal(E.textos({ id: 'correo_domicilio', precio: 9000 }, formatearPrecio).nombre, 'Correo Argentino a domicilio');
 });
@@ -31,6 +41,9 @@ test('escenario 4: una opción sin precio o desconocida no se muestra', () => {
   const r = E.opcionesValidas([
     { id: 'retiro', precio: 0 },
     { id: 'moto', zona: 'CABA', precio: null },
+    { id: 'moto', zona: 'CABA', precio: 12000 },
+    { id: 'moto', zona: 'CABA', precio: 12000, a_convenir: true },
+    { id: 'moto', zona: 'CABA', precio: 0 },
     { id: 'correo_domicilio', precio: 0 },
     { id: 'correo_sucursal', precio: 'a confirmar' },
     { id: 'drone', precio: 100 },
@@ -42,8 +55,29 @@ test('escenario 4: una opción sin precio o desconocida no se muestra', () => {
   assert.deepEqual(E.opcionesValidas(undefined), []);
 });
 
+test('#30: la moto válida es la que viene con precio 0 y a_convenir', () => {
+  assert.deepEqual(E.opcionesValidas([MOTO]), [MOTO]);
+});
+
+test('#30 escenario 2: con la moto el total es solo el de las prendas, el envío dice "A convenir" y hay nota', () => {
+  assert.equal(E.total(66000, MOTO), 66000);
+  // Aunque llegara un precio, la moto nunca suma en el navegador.
+  assert.equal(E.total(66000, { ...MOTO, precio: 12000 }), 66000);
+  assert.equal(E.textoPrecio(MOTO, formatearPrecio), 'A convenir');
+  assert.match(E.notaTotal(MOTO), /moto se paga aparte/);
+  assert.match(E.notaTotal(MOTO), /WhatsApp/);
+});
+
+test('#30 escenario 6: retiro y correo no llevan nota y siguen con su precio', () => {
+  assert.equal(E.notaTotal({ id: 'retiro', precio: 0 }), '');
+  assert.equal(E.notaTotal({ id: 'correo_domicilio', precio: 9000 }), '');
+  assert.equal(E.notaTotal(null), '');
+  assert.equal(E.textoPrecio({ id: 'retiro', precio: 0 }, formatearPrecio), 'Sin cargo');
+  assert.equal(E.textoPrecio({ id: 'correo_domicilio', precio: 9000 }, formatearPrecio), '$ 9.000');
+});
+
 test('total = subtotal + envío; sin elección no hay total', () => {
-  assert.equal(E.total(66000, { id: 'moto', precio: 12000 }), 78000);
+  assert.equal(E.total(66000, { id: 'correo_domicilio', precio: 9000 }), 75000);
   assert.equal(E.total(66000, { id: 'retiro', precio: 0 }), 66000);
   assert.equal(E.total(66000, null), null);
 });

@@ -36,6 +36,14 @@ test('escenario 2: pago aprobado muestra gracias, el número de pedido y qué si
   expect(page.url()).toBe(`${ORIGEN}pedido.html?id=ABC234&r=aprobado`);
 });
 
+test('#30 escenario 4: pago aprobado con moto dice que le escriben por WhatsApp por el día y el costo', async ({ page }) => {
+  await preparar(page, { ok: true, estado: 'pagado', metodo_envio: 'moto' });
+  await page.goto(`${ORIGEN}pedido.html?id=ABC234&r=aprobado`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Gracias por tu compra');
+  await expect(page.locator('#resultado')).toContainText('Te escribimos por WhatsApp para coordinar el día, el horario y el costo de la moto');
+  await expect(page.locator('#resultado')).toContainText('se paga aparte');
+});
+
 test('escenario 3: pago rechazado avisa en texto, deja reintentar y conserva el carrito', async ({ page }) => {
   await preparar(page, { ok: true, estado: 'pendiente_pago', metodo_envio: 'retiro' });
   await page.goto(`${ORIGEN}pedido.html?id=ABC234&r=rechazado&status=rejected`);

@@ -158,8 +158,15 @@
 
     var filas = [filaMonto('Subtotal', formatearPrecio(sub), 'checkout-subtotal')];
     if (opcion) {
-      filas.push(filaMonto('Envío', opcion.precio === 0 ? 'Sin cargo' : formatearPrecio(opcion.precio), 'checkout-envio'));
+      filas.push(filaMonto('Envío', window.SisaEnvio.textoPrecio(opcion, formatearPrecio), 'checkout-envio'));
       filas.push(filaMonto('Total', formatearPrecio(total), 'checkout-total', 'resumen__fila--total'));
+      // Moto a convenir (#30): no está en el total y se paga aparte.
+      var nota = window.SisaEnvio.notaTotal(opcion);
+      if (nota) {
+        var aviso = crear('p', 'resumen__nota', nota);
+        aviso.id = 'checkout-nota-envio';
+        filas.push(aviso);
+      }
     } else {
       filas.push(filaMonto('Envío', 'Elegí una opción', 'checkout-envio'));
     }

@@ -22,7 +22,7 @@ const VARIANTES = [
   ['P1-M', 'P1', 'M', 4],
   ['P2-L', 'P2', 'L', 3],
 ];
-const ZONAS = [['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio'], [1000, 1499, 'CABA', 'moto', 12000]];
+const ZONAS = [['cp_desde', 'cp_hasta', 'zona', 'metodo'], [1000, 1499, 'CABA', 'moto']];
 const CONFIG = [['clave', 'valor'], ['envio_correo_domicilio', 9000], ['envio_correo_sucursal', 7000]];
 const CAB_PEDIDOS = ['id', 'fecha', 'estado', 'nombre', 'email', 'telefono', 'dni', 'metodo_envio', 'direccion', 'cp', 'zona',
   'precio_envio', 'subtotal', 'total', 'mp_preference_id', 'mp_payment_id'];

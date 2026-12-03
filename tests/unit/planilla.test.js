@@ -20,7 +20,7 @@ test('arma todas las pestañas de SPEC §3 con sus encabezados y deja instruccio
   assert.equal(libro.nombres()[0], 'instrucciones');
   assert.deepEqual(libro.getSheetByName('productos').valores()[0], ['id', 'nombre', 'categoria', 'descripcion', 'precio', 'fotos', 'activo']);
   assert.deepEqual(libro.getSheetByName('variantes').valores()[0], ['id', 'producto_id', 'talle', 'stock']);
-  assert.deepEqual(libro.getSheetByName('zonas_envio').valores()[0], ['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio']);
+  assert.deepEqual(libro.getSheetByName('zonas_envio').valores()[0], ['cp_desde', 'cp_hasta', 'zona', 'metodo']);
   for (const nombre of PESTANAS) assert.equal(libro.getSheetByName(nombre).filasFijas, 1, nombre);
 });
 
@@ -66,11 +66,12 @@ test('pedidos e items_pedido quedan protegidas enteras con advertencia; las dem�
   assert.equal(productos[0].tipo, 'RANGE');
 });
 
-test('config arranca con el mail de avisos y las claves pendientes vacías', () => {
+test('config arranca con el mail de avisos, el WhatsApp y las claves pendientes vacías', () => {
   const { libro, gs } = preparar();
   gs.armarPlanilla();
   const config = libro.getSheetByName('config').valores();
   assert.deepEqual(config[1], ['mail_avisos', 'sisa.tiendaweb@gmail.com']);
+  assert.deepEqual(config[2], ['whatsapp', '11 6424 4895']);
   assert.deepEqual(config.slice(1).map((f) => f[0]), ['mail_avisos', 'whatsapp', 'instagram', 'texto_cambios', 'texto_arrepentimiento', 'envio_correo_domicilio', 'envio_correo_sucursal']);
 });
 

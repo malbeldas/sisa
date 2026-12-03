@@ -8,11 +8,14 @@
  *
  * Reglas:
  * - El retiro en Villa del Parque sale siempre y es sin cargo.
- * - Si el CP cae en un rango de `zonas_envio`, sale la moto con el precio de esa zona.
+ * - Si el CP cae en un rango de `zonas_envio`, sale la moto "a convenir" (#30):
+ *   precio 0 y `a_convenir: true`. No suma al total ni a Mercado Pago; el día,
+ *   el horario y el costo se arreglan por WhatsApp y se paga aparte (SPEC §3, §5).
  * - Si no, sale Correo Argentino a domicilio y a sucursal, con el precio fijo
  *   de `config` (SPEC §5: no se cotiza en línea).
  * - Nunca sale una opción sin precio ("a confirmar"): si falta un precio de
- *   correo, esa opción no sale y la dueña lo ve con "Revisar planilla".
+ *   correo, esa opción no sale y la dueña lo ve con "Revisar planilla". La moto
+ *   es la única excepción (SPEC §4, acción `envio`).
  *
  * El código postal no se guarda ni se escribe en los logs (SPEC §7.4).
  */
@@ -48,7 +51,7 @@ function normalizarCp(valor) {
   return n >= 1000 && n <= 9999 ? m[1] : null;
 }
 
-/** Devuelve la zona de moto del CP ({ zona, precio }) o null. */
+/** Devuelve la zona de moto del CP (CABA | GBA) o null. */
 function zonaMoto(cp, valoresZonas) {
   revisarEncabezados('zonas_envio', valoresZonas);
   var n = parseInt(cp, 10);
@@ -57,13 +60,12 @@ function zonaMoto(cp, valoresZonas) {
     var f = filas[i];
     var desde = aEntero(f.cp_desde);
     var hasta = aEntero(f.cp_hasta);
-    var precio = aEntero(f.precio);
     var zona = texto(f.zona).toUpperCase();
     // Una fila mal cargada se saltea, como en el catálogo; "Revisar planilla" la informa.
     var valida = desde !== null && hasta !== null && desde >= 1000 && hasta <= 9999 && desde <= hasta &&
-      precio !== null && precio >= 1 && ZONAS_MOTO.indexOf(zona) !== -1 &&
+      ZONAS_MOTO.indexOf(zona) !== -1 &&
       normalizarTexto(f.metodo) === 'moto';
-    if (valida && n >= desde && n <= hasta) return { zona: zona, precio: precio };
+    if (valida && n >= desde && n <= hasta) return zona;
   }
   return null;
 }
@@ -83,8 +85,9 @@ function precioConfig(valoresConfig, clave) {
 /**
  * Devuelve { cp, opciones } para el código postal. Cada opción tiene
  * id (retiro | moto | correo_domicilio | correo_sucursal), precio en pesos
- * (0 = sin cargo) y domicilio (si hace falta la dirección de la clienta);
- * la moto lleva además su zona (CABA | GBA).
+ * (0 = sin cargo o, en la moto, a convenir) y domicilio (si hace falta la
+ * dirección de la clienta); la moto lleva además su zona (CABA | GBA) y
+ * `a_convenir: true`.
  * Tira ErrorSolicitud('cp_invalido') si el código está mal formado.
  */
 function opcionesEnvio(valorCp, valoresZonas, valoresConfig) {
@@ -93,9 +96,9 @@ function opcionesEnvio(valorCp, valoresZonas, valoresConfig) {
   revisarEncabezados('config', valoresConfig);
 
   var opciones = [{ id: 'retiro', precio: 0, domicilio: false }];
-  var moto = zonaMoto(cp, valoresZonas);
-  if (moto) {
-    opciones.push({ id: 'moto', zona: moto.zona, precio: moto.precio, domicilio: true });
+  var zona = zonaMoto(cp, valoresZonas);
+  if (zona) {
+    opciones.push({ id: 'moto', zona: zona, precio: 0, a_convenir: true, domicilio: true });
   } else {
     CLAVES_CORREO.forEach(function (c) {
       var precio = precioConfig(valoresConfig, c.clave);

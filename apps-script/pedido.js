@@ -113,6 +113,8 @@ function calcularPedido(cuerpo, prendas, valoresZonas, valoresConfig) {
   });
 
   var subtotal = lineas.reduce(function (s, l) { return s + l.precio * l.cantidad; }, 0);
+  // La moto es "a convenir" (#30): precio_envio 0, el total es solo el de las
+  // prendas y la preferencia no lleva ítem de envío. Se cobra aparte por WhatsApp.
   return {
     lineas: lineas,
     subtotal: subtotal,

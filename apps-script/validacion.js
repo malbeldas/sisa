@@ -199,7 +199,7 @@ function validarZonas(valores) {
     rangos.push({ desde: desde, hasta: hasta, fila: fila._fila });
   });
 
-  // Un mismo código postal no puede caer en dos filas: el precio sería ambiguo.
+  // Un mismo código postal no puede caer en dos filas: la zona sería ambigua.
   rangos.sort(function (a, b) { return a.desde - b.desde || a.fila - b.fila; });
   for (var i = 1; i < rangos.length; i++) {
     for (var j = 0; j < i; j++) {

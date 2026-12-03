@@ -24,8 +24,8 @@ const VARIANTES = [
   ['P3-S', 'P3', 'S', 5],
 ];
 const ZONAS = [
-  ['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio'],
-  [1000, 1499, 'CABA', 'moto', 12000],
+  ['cp_desde', 'cp_hasta', 'zona', 'metodo'],
+  [1000, 1499, 'CABA', 'moto'],
 ];
 const CONFIG = [
   ['clave', 'valor'],
@@ -96,9 +96,21 @@ test('escenario 1: precios, envío y total salen de la planilla, no del navegado
     { variante_id: 'P2-L', nombre: 'Pantalón recto', talle: 'L', precio: 41000, cantidad: 1 },
   ]);
   assert.equal(r.subtotal, 91000);
-  assert.deepEqual(r.envio, { id: 'moto', zona: 'CABA', precio: 12000 });
+  assert.deepEqual(r.envio, { id: 'moto', zona: 'CABA', precio: 0 });
   assert.equal(r.cp, '1416');
-  assert.equal(r.total, 103000);
+  assert.equal(r.total, 91000);
+});
+
+test('escenario 1: el correo suma su precio del servidor aunque el navegador mande otro', () => {
+  const r = calcular(cuerpo({ envio: { cp: '5000', opcion: 'correo_domicilio', precio: 1 }, direccion: DIRECCION }));
+  assert.deepEqual(r.envio, { id: 'correo_domicilio', zona: '', precio: 9000 });
+  assert.equal(r.total, 100000);
+});
+
+test('#30 escenario 3: con moto el envío es 0 y el total es solo el de las prendas, aunque el navegador mande un precio', () => {
+  const r = calcular(cuerpo({ envio: { cp: '1416', opcion: 'moto', precio: 12000 }, direccion: DIRECCION, total: 103000 }));
+  assert.equal(r.envio.precio, 0);
+  assert.equal(r.total, r.subtotal);
 });
 
 test('escenario 1: el retiro no suma y no guarda dirección aunque el navegador la mande', () => {
@@ -156,12 +168,12 @@ test('ítems mal formados son pedido_invalido', () => {
 /* --- Preferencia de Mercado Pago --- */
 
 test('la preferencia lleva los precios del servidor, el envío y las vueltas al sitio, sin datos de la clienta', () => {
-  const calculo = gs.calcularPedido(cuerpo({ envio: { cp: '1416', opcion: 'moto' }, direccion: DIRECCION }), prendas(), ZONAS, CONFIG);
+  const calculo = gs.calcularPedido(cuerpo({ envio: { cp: '5000', opcion: 'correo_domicilio' }, direccion: DIRECCION }), prendas(), ZONAS, CONFIG);
   const p = plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/', 'https://script.google.com/macros/s/AKfy-123/exec'));
   assert.deepEqual(p.items, [
     { id: 'P1-S', title: 'Remera de lino · Talle S', quantity: 2, unit_price: 25000, currency_id: 'ARS' },
     { id: 'P2-L', title: 'Pantalón recto · Talle L', quantity: 1, unit_price: 41000, currency_id: 'ARS' },
-    { id: 'envio', title: 'Envío en moto', quantity: 1, unit_price: 12000, currency_id: 'ARS' },
+    { id: 'envio', title: 'Correo Argentino a domicilio', quantity: 1, unit_price: 9000, currency_id: 'ARS' },
   ]);
   assert.equal(p.items.reduce((s, i) => s + i.unit_price * i.quantity, 0), calculo.total);
   assert.equal(p.external_reference, 'ABC234');
@@ -174,6 +186,13 @@ test('la preferencia lleva los precios del servidor, el envío y las vueltas al 
   assert.equal(p.notification_url, 'https://script.google.com/macros/s/AKfy-123/exec?action=webhook_mp&source_news=webhooks');
   const texto = JSON.stringify(p);
   for (const v of [...Object.values(CLIENTA), 'Siempreviva']) assert.ok(!texto.includes(v), v);
+});
+
+test('#30 escenario 3: con moto a convenir la preferencia no lleva ítem de envío y suma solo las prendas', () => {
+  const calculo = gs.calcularPedido(cuerpo({ envio: { cp: '1416', opcion: 'moto' }, direccion: DIRECCION }), prendas(), ZONAS, CONFIG);
+  const p = plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/', 'https://script.google.com/macros/s/AKfy-123/exec'));
+  assert.deepEqual(p.items.map((i) => i.id), ['P1-S', 'P2-L']);
+  assert.equal(p.items.reduce((s, i) => s + i.unit_price * i.quantity, 0), 91000);
 });
 
 test('con retiro sin cargo la preferencia no suma ítem de envío', () => {
@@ -263,9 +282,10 @@ test('POST pedido guarda el pedido pendiente_pago con el total del servidor y de
   assert.equal(p.direccion, 'Av. Siempreviva 742, 3 B, Villa del Parque');
   assert.equal(p.cp, '1416');
   assert.equal(p.zona, 'CABA');
-  assert.equal(p.precio_envio, 12000);
+  // #30 escenario 3: moto con precio_envio 0 y total solo de prendas.
+  assert.equal(p.precio_envio, 0);
   assert.equal(p.subtotal, 91000);
-  assert.equal(p.total, 103000);
+  assert.equal(p.total, 91000);
   assert.equal(p.mp_preference_id, 'pref-1');
   assert.equal(p.mp_payment_id, '');
 

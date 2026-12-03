@@ -9,7 +9,7 @@ const plano = (v) => JSON.parse(JSON.stringify(v));
 
 const CAB_PRODUCTOS = ['id', 'nombre', 'categoria', 'descripcion', 'precio', 'fotos', 'activo'];
 const CAB_VARIANTES = ['id', 'producto_id', 'talle', 'stock'];
-const CAB_ZONAS = ['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio'];
+const CAB_ZONAS = ['cp_desde', 'cp_hasta', 'zona', 'metodo'];
 const CAB_CONFIG = ['clave', 'valor'];
 
 const FOTO = 'https://ejemplo.test/p001-1.jpg';
@@ -29,8 +29,8 @@ function datosValidos() {
     ],
     zonas_envio: [
       CAB_ZONAS,
-      [1000, 1499, 'CABA', 'moto', 12000],
-      [1600, 1699, 'GBA', 'moto', 15000],
+      [1000, 1499, 'CABA', 'moto'],
+      [1600, 1699, 'GBA', 'moto'],
     ],
     config: [
       CAB_CONFIG,
@@ -138,16 +138,23 @@ test('baja: stock 0 y activo en no son valores válidos', () => {
 });
 
 // Escenario 3: tabla de zonas.
-test('zonas: CP de 4 cifras, zona y método del desplegable, precio entero', () => {
+test('zonas: CP de 4 cifras, zona y método del desplegable', () => {
   const datos = datosValidos();
-  datos.zonas_envio.push([999, 10000, 'Interior', 'correo', 0]);
+  datos.zonas_envio.push([999, 10000, 'Interior', 'correo']);
   const columnas = errores(datos).map((x) => x.columna);
-  assert.deepEqual(columnas, ['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio']);
+  assert.deepEqual(columnas, ['cp_desde', 'cp_hasta', 'zona', 'metodo']);
+});
+
+// #30 escenario 5: la moto es a convenir, la pestaña no pide precio.
+test('#30 escenario 5: zonas sin precio no da error', () => {
+  const datos = datosValidos();
+  assert.deepEqual(datos.zonas_envio[0], ['cp_desde', 'cp_hasta', 'zona', 'metodo']);
+  assert.deepEqual(errores(datos), []);
 });
 
 test('zonas: cp_hasta menor que cp_desde', () => {
   const datos = datosValidos();
-  datos.zonas_envio.push([1800, 1700, 'GBA', 'moto', 15000]);
+  datos.zonas_envio.push([1800, 1700, 'GBA', 'moto']);
   const e = errores(datos);
   assert.equal(e.length, 1);
   assert.equal(e[0].columna, 'cp_hasta');
@@ -155,8 +162,8 @@ test('zonas: cp_hasta menor que cp_desde', () => {
 
 test('zonas: rangos superpuestos se marcan; los contiguos no', () => {
   const datos = datosValidos();
-  datos.zonas_envio.push([1500, 1599, 'CABA', 'moto', 12000]); // contiguo con 1000-1499
-  datos.zonas_envio.push([1450, 1460, 'GBA', 'moto', 15000]); // dentro de 1000-1499
+  datos.zonas_envio.push([1500, 1599, 'CABA', 'moto']); // contiguo con 1000-1499
+  datos.zonas_envio.push([1450, 1460, 'GBA', 'moto']); // dentro de 1000-1499
   const e = errores(datos);
   assert.equal(e.length, 1);
   assert.equal(e[0].fila, 5);
@@ -165,7 +172,7 @@ test('zonas: rangos superpuestos se marcan; los contiguos no', () => {
 
 test('zonas: un solo código postal (desde = hasta) es válido', () => {
   const datos = datosValidos();
-  datos.zonas_envio.push([1700, 1700, 'GBA', 'moto', 15000]);
+  datos.zonas_envio.push([1700, 1700, 'GBA', 'moto']);
   assert.deepEqual(errores(datos), []);
 });
 

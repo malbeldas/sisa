@@ -42,7 +42,14 @@ test('escenario 2: aprobado dice gracias, el número de pedido y qué sigue, y v
   assert.ok(t.parrafos.some((p) => /Villa del Parque.*24\/48 h hábiles.*WhatsApp/.test(p)));
   assert.ok(t.parrafos.some((p) => /comprobante por email/.test(p)));
   assert.equal(t.vaciarCarrito, true);
-  assert.ok(P.textos('aprobado', 'ABC234', 'moto').parrafos.some((p) => /coordinar la entrega/.test(p)));
+  assert.ok(P.textos('aprobado', 'ABC234', 'correo_domicilio').parrafos.some((p) => /coordinar la entrega/.test(p)));
+});
+
+test('#30 escenario 4: con moto, le escriben por WhatsApp para coordinar el día y el costo, que se paga aparte', () => {
+  const parrafos = P.textos('aprobado', 'ABC234', 'moto').parrafos.join(' ');
+  assert.match(parrafos, /WhatsApp/);
+  assert.match(parrafos, /el día, el horario y el costo de la moto/);
+  assert.match(parrafos, /se paga aparte/);
 });
 
 test('escenario 3: rechazado avisa en texto y deja volver a intentar sin vaciar el carrito', () => {
