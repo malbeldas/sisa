@@ -106,6 +106,14 @@ test('escenario 1: pide el token con Basic, cotiza con Bearer y devuelve el más
   sinSecretosEnLogs(s);
 });
 
+test('revisor: con AMBIENTE produccion y MiCorreo de prueba, no cotiza (precio fijo) ni llama', () => {
+  const s = servicios({ props: { ...PROPS, AMBIENTE: 'produccion' } });
+  assert.equal(cotizar(s), null);
+  assert.equal(s.llamadas.length, 0);
+  const ok = servicios({ props: { ...PROPS, AMBIENTE: 'produccion', MICORREO_AMBIENTE: 'produccion' } });
+  assert.notEqual(cotizar(ok), null);
+});
+
 test('en producción usa la API de producción', () => {
   const s = servicios({ props: { ...PROPS, MICORREO_AMBIENTE: 'produccion' } });
   cotizar(s);
@@ -355,5 +363,7 @@ test('Revisar ambiente: en producción, MiCorreo tiene que apuntar a la API de p
   const ctx = cargarAppsScript({ UrlFetchApp: { fetch: () => respuesta(200, { id: 1, tags: [] }) } });
   const base = { MP_ACCESS_TOKEN: 'APP_USR-1', AMBIENTE: 'produccion', SITIO_URL: 'https://sisa.com.ar/', WEBAPP_URL: 'https://script.google.com/macros/s/AK/exec' };
   const r = ctx.revisarAmbiente(props({ ...base, ...PROPS }), [...CONFIG, ['mail_avisos', 'a@b.test']]);
-  assert.deepEqual(plano(r.errores), ['MICORREO_AMBIENTE tiene que ser produccion en la tienda real.']);
+  assert.equal(r.errores.length, 1);
+  assert.match(r.errores[0], /MICORREO_AMBIENTE tiene que ser produccion/);
+  assert.match(r.correo, /precio fijo/);
 });

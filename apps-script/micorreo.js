@@ -58,7 +58,8 @@ var MICORREO_TIPOS = { D: 'correo_domicilio', S: 'correo_sucursal' };
 
 /**
  * Lee las propiedades del script. Devuelve { usuario, clave, customerId,
- * ambiente, url } si están todas, o null (la cotización queda apagada).
+ * ambiente, url } si están todas, o null (la cotización queda apagada). Con
+ * AMBIENTE = produccion, MICORREO_AMBIENTE tiene que ser produccion.
  */
 function configMiCorreo(propiedades) {
   var leer = function (nombre) { return String(propiedades.getProperty(nombre) || '').trim(); };
@@ -67,6 +68,9 @@ function configMiCorreo(propiedades) {
   var customerId = leer('MICORREO_CUSTOMER_ID');
   var ambiente = leer('MICORREO_AMBIENTE');
   if (!usuario || !clave || !customerId || !MICORREO_URLS.hasOwnProperty(ambiente)) return null;
+  // La tienda real nunca cobra un precio de la API de prueba: sin la API de
+  // producción, usa el precio fijo (como Mercado Pago, SPEC §7.3).
+  if (leer('AMBIENTE') === 'produccion' && ambiente !== 'produccion') return null;
   return { usuario: usuario, clave: clave, customerId: customerId, ambiente: ambiente, url: MICORREO_URLS[ambiente] };
 }
 

@@ -68,14 +68,15 @@ function revisarMiCorreo(propiedades, valoresConfig, ambiente, errores) {
     errores.push('Faltan o están mal estas propiedades de MiCorreo: ' + faltan.join(', ') + '. Mientras tanto, el correo se cobra con el precio fijo.');
     return 'Correo Argentino: precio fijo de config (MiCorreo a medio configurar).';
   }
-  var config = configMiCorreo(propiedades);
-  if (ambiente === 'produccion' && config.ambiente !== 'produccion') {
-    errores.push('MICORREO_AMBIENTE tiene que ser produccion en la tienda real.');
+  var apiMiCorreo = String(propiedades.getProperty('MICORREO_AMBIENTE') || '').trim();
+  if (ambiente === 'produccion' && apiMiCorreo !== 'produccion') {
+    errores.push('MICORREO_AMBIENTE tiene que ser produccion en la tienda real. Mientras tanto, el correo se cobra con el precio fijo.');
+    return 'Correo Argentino: precio fijo de config (MiCorreo apunta a la API de prueba).';
   }
   if (!valoresConfig || !paqueteDesdeConfig(valoresConfig)) {
     return 'Correo Argentino: precio fijo de config (falta el paquete típico en config; Revisar planilla dice qué).';
   }
-  return 'Correo Argentino: se cotiza en línea con MiCorreo (' + config.ambiente + '); si no responde, se usa el precio fijo de config.';
+  return 'Correo Argentino: se cotiza en línea con MiCorreo (' + apiMiCorreo + '); si no responde, se usa el precio fijo de config.';
 }
 
 /** Texto de la ventana con el resultado de la revisión. */
