@@ -116,7 +116,7 @@ Portada, páginas informativas y pie (#16):
 - **Pagos:** Mercado Pago Checkout Pro; credenciales de prueba en el ambiente de pruebas [Maxi 24/11].
 - **Email:** `MailApp` de Apps Script. Por ahora la planilla y el script son de la cuenta de Google de Maxi [Maxi 27/11]; antes de producción conviene pasarlos a una cuenta de SISA.
 - **Hosting y dominio:** GitHub Pages [Maxi 24/11]. Dominio propio, que pagan las dueñas [Cliente 02/12]; propuesta: `.com.ar` en NIC Argentina con DNS en Cloudflare. **[A validar: cliente]** nombre y titular del dominio (CUIT y Clave Fiscal nivel 2).
-- **Repo:** organización nueva en la cuenta personal de Maxi (malbeldas), con `base/` de malbeldas/prompts (guardas y `revisor-riesgo`) desde el día 1 [Maxi 24/11 y 27/11]. **[A validar: Maxi]** nombre de la organización y del repo.
+- **Repo:** organización nueva en la cuenta personal de Maxi (malbeldas), con `base/` de malbeldas/prompts (guardas y `revisor-riesgo`) desde el día 1 [Maxi 24/11 y 27/11]. Público, para publicar el sitio con GitHub Pages: nada del repo es secreto (§7.3) [Maxi 03/12]. El sitio se publica desde `web/` con `.github/workflows/pages.yml` y el ambiente se arma con el README (#35). **[A validar: Maxi]** nombre de la organización y del repo.
 - **Tests:** `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra, como en catalogo-web [Maxi 27/11].
 
 ---
