@@ -208,7 +208,13 @@ function registrarPagoMp(parametros, cuerpo) {
     // Apps Script junta las escrituras y las aplica al terminar: sin flush, otro
     // aviso que tome el lock leería el estado y el stock viejos (SPEC §7.2).
     SpreadsheetApp.flush();
-    aviso = { datos: datosAvisoPedido(hojaPedidos, fila, valoresItems, idPedido), faltantes: stock.faltantes };
+    // El pedido ya quedó pagado: si leer los datos del mail falla, no se
+    // responde error (Mercado Pago reintentaría y el mail igual no saldría).
+    try {
+      aviso = { datos: datosAvisoPedido(hojaPedidos, fila, valoresItems, idPedido), faltantes: stock.faltantes };
+    } catch (err) {
+      console.error('Pedido ' + idPedido + ' pagado sin mail de aviso: no se pudieron leer sus datos (' + (err && err.name) + ').');
+    }
   } finally {
     lock.releaseLock();
   }

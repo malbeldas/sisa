@@ -466,3 +466,17 @@ test('#14: sin mail_avisos o si MailApp falla, el pedido queda pagado y el log n
   for (const v of [...Object.values(CLIENTA), 'avisos@ejemplo.test', TOKEN]) assert.ok(!salida.includes(v), v);
   assert.equal(falla.lock.tomado, falla.lock.liberado);
 });
+
+test('#14: si leer los datos del mail falla, el pedido queda pagado, responde ok y el log no lleva datos', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  e.pagar('1800', pedido);
+  e.ctx.datosAvisoPedido = () => { throw new Error('lectura ' + CLIENTA.email); };
+  assert.deepEqual(e.avisar('1800'), { ok: true });
+  assert.equal(e.pedidos()[0].estado, 'pagado');
+  assert.equal(e.mails.length, 0);
+  const salida = e.logs.join('\n');
+  assert.match(salida, new RegExp(`Pedido ${pedido.id} pagado sin mail de aviso: no se pudieron leer`));
+  assert.ok(!salida.includes(CLIENTA.email));
+  assert.equal(e.lock.tomado, e.lock.liberado);
+});
