@@ -278,7 +278,7 @@ var TEXTO_INSTRUCCIONES = [
   'estado: pendiente_pago es que la clienta todavía no pagó (no reserva stock); pagado es que Mercado Pago confirmó el pago y la tienda ya bajó el stock; rechazado es que el pago no pasó; cancelado es que no se pudo crear el link de pago.',
   '',
   'PESTAÑA arrepentimientos: la escribe la tienda',
-  'Cada fila es una clienta que pidió arrepentirse de una compra con el Botón de arrepentimiento: código de la solicitud, fecha, número de pedido, nombre y email. La clienta ve el código en la pantalla y a mail_avisos llega un aviso con el pedido. Un pedido tiene una sola solicitud. No se edita a mano y tiene datos de las clientas: no la compartas.',
+  'Cada fila es una clienta que pidió arrepentirse de una compra con el Botón de arrepentimiento: código de la solicitud, fecha, número de pedido, nombre y email. La clienta ve el código en la pantalla y a mail_avisos llega un aviso con el pedido. Puede haber hasta 3 por pedido, una por email: si hay más de una, confirmá con cada persona antes de devolver dinero. No se edita a mano y tiene datos de las clientas: no la compartas.',
   '',
   'Cosas de todos los días',
   'Dar de alta una prenda: cargá la fila en productos con activo en sí, y una fila por cada color y talle en variantes con su stock.',
