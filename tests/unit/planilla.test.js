@@ -186,7 +186,7 @@ test('las instrucciones explican cada pestaña y las tareas de todos los días, 
   assert.doesNotMatch(texto, /[!¡]/);
 });
 
-test('el menú SISA ofrece armar y revisar', () => {
+test('el menú SISA ofrece armar y revisar la planilla y revisar el ambiente', () => {
   const items = [];
   const libro = new LibroFalso();
   const app = spreadsheetAppFalso(libro);
@@ -196,7 +196,8 @@ test('el menú SISA ofrece armar y revisar', () => {
   };
   const gs = cargarAppsScript({ SpreadsheetApp: app });
   gs.onOpen();
-  assert.deepEqual(items, [['Armar planilla', 'armarPlanillaDesdeMenu'], ['Revisar planilla', 'revisarPlanillaDesdeMenu']]);
+  assert.deepEqual(items, [['Armar planilla', 'armarPlanillaDesdeMenu'], ['Revisar planilla', 'revisarPlanillaDesdeMenu'],
+    ['Revisar ambiente', 'revisarAmbienteDesdeMenu']]);
   for (const [, f] of items) assert.equal(typeof gs[f], 'function');
 });
 

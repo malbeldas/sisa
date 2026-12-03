@@ -22,12 +22,12 @@ Corre los tests de Playwright de `tests/e2e/` a 375 y 1280 px. Sirven `web/` y r
 
 ## Ambiente de pruebas (15/12)
 
-Un ambiente = una planilla de Google + su Apps Script + el sitio publicado (SPEC §3 y §6). Pasos en orden; el de producción (#18) repite lo mismo con credenciales reales.
+Un ambiente = una planilla de Google + su Apps Script + su sitio (SPEC §3 y §6). Un solo sitio de GitHub Pages sirve los dos: producción en la raíz y pruebas en `/pruebas/`, cada uno con la URL de su Web App (`ambientes.json`). Pasos en orden; producción repite lo mismo con credenciales reales (ver más abajo).
 
 ### 1. Planilla y Apps Script
 
 1. Crear una planilla de Google nueva en la cuenta del proyecto, por ejemplo "SISA pruebas".
-2. Abrir **Extensiones > Apps Script** y copiar **todos** los archivos de `apps-script/`, uno por archivo con el mismo nombre: `aviso.js`, `catalogo.js`, `clienta.js`, `envio.js`, `esquema.js`, `mercadopago.js`, `pago.js`, `pedido.js`, `planilla.js`, `validacion.js` y `web-app.js`. Comparten el ámbito global, así que no importa el orden. En **Configuración del proyecto** activar "Mostrar el archivo de manifiesto" y pegar `appsscript.json`. Con `clasp push` se sube todo junto (pide confirmación por guarda).
+2. Abrir **Extensiones > Apps Script** y copiar **todos** los archivos de `apps-script/`, uno por archivo con el mismo nombre: `ambiente.js`, `arrepentimiento.js`, `aviso.js`, `catalogo.js`, `clienta.js`, `envio.js`, `esquema.js`, `mercadopago.js`, `pago.js`, `pedido.js`, `planilla.js`, `validacion.js` y `web-app.js`. Comparten el ámbito global, así que no importa el orden. En **Configuración del proyecto** activar "Mostrar el archivo de manifiesto" y pegar `appsscript.json`. Con `clasp push` se sube todo junto (pide confirmación por guarda).
 3. Recargar la planilla: aparece el menú **SISA**.
 
 ### 2. Publicar el Web App
@@ -36,7 +36,7 @@ Un ambiente = una planilla de Google + su Apps Script + el sitio publicado (SPEC
 2. Google pide autorizar los permisos: planilla, servicios externos (Mercado Pago) y **enviar mails** (`MailApp`, #14).
 3. Guardar la URL que termina en `/exec`.
 
-> Cada vez que cambia el código hay que **actualizar la misma implementación** (Implementar > Gestionar implementaciones > editar > versión nueva). Una implementación nueva cambia la URL y rompe `apiUrl` y `WEBAPP_URL`.
+> Cada vez que cambia el código hay que **actualizar la misma implementación** (Implementar > Gestionar implementaciones > editar > versión nueva). Una implementación nueva cambia la URL y rompe la `apiUrl` de `ambientes.json` y `WEBAPP_URL`.
 
 ### 3. Propiedades del script
 
@@ -46,7 +46,7 @@ En **Configuración del proyecto > Propiedades del script** (nunca en el repo ni
 |---|---|
 | `MP_ACCESS_TOKEN` | Access token **de prueba** de Mercado Pago (empieza con `TEST-`, o el de una cuenta de prueba). Con uno real, el pedido se corta. |
 | `AMBIENTE` | `pruebas` |
-| `SITIO_URL` | La dirección del sitio publicado, con `/` al final (paso 5), por ejemplo `https://malbeldas.github.io/sisa/` |
+| `SITIO_URL` | La dirección del sitio de pruebas, terminada en `/pruebas/` (paso 5), por ejemplo `https://malbeldas.github.io/sisa/pruebas/` |
 | `WEBAPP_URL` | La URL `/exec` del paso 2 |
 
 ### 4. Datos de la planilla
@@ -55,17 +55,53 @@ En **Configuración del proyecto > Propiedades del script** (nunca en el repo ni
 2. En `config`: revisar `mail_avisos` y cargar `envio_correo_domicilio` y `envio_correo_sucursal` (enteros, sin puntos). Sin ellos, los CP del interior solo ven el retiro. Montos provisorios hasta tener los reales: SPEC §9.
 3. Cargar prendas en `productos`, una fila por color y talle en `variantes` (el color es obligatorio, #28) y los rangos de CP con moto en `zonas_envio`.
 4. **SISA > Revisar planilla** hasta que no muestre errores.
+5. **SISA > Revisar ambiente**: confirma que el token, `SITIO_URL` y `mail_avisos` corresponden a este ambiente. Nunca muestra el token.
 
 ### 5. Publicar el sitio (GitHub Pages)
 
-1. Copiar la URL `/exec` en `apiUrl` de `web/js/config.js` (no es un secreto) y mergear a `main`.
-2. En GitHub: **Settings > Pages > Build and deployment > Source: GitHub Actions** (una sola vez). El workflow `.github/workflows/pages.yml` publica `web/` en cada push a `main` que toque `web/`; también se puede correr a mano desde **Actions**.
-3. Probar `<sitio>/prendas.html`. La API sola se prueba con `<URL /exec>?action=catalogo`: tiene que responder `{"ok":true,"prendas":[...]}`.
+1. Copiar la URL `/exec` en `pruebas.apiUrl` de `ambientes.json` (no es un secreto) y mergear a `main`.
+2. En GitHub: **Settings > Pages > Build and deployment > Source: GitHub Actions** (una sola vez). El workflow `.github/workflows/pages.yml` corre `scripts/armar-sitio.js` y publica en cada push a `main` que toque `web/` o `ambientes.json`; también se puede correr a mano desde **Actions**. Si `ambientes.json` está mal (por ejemplo, la misma URL en los dos ambientes), el workflow falla y no publica.
+3. Probar `<sitio>/pruebas/prendas.html`: arriba de todo tiene que decir "Ambiente de pruebas: los pagos no son reales y los pedidos no se envían.". La API sola se prueba con `<URL /exec>?action=catalogo`: tiene que responder `{"ok":true,"prendas":[...]}`.
 
-En local se puede abrir el sitio con `python3 -m http.server -d web`.
+En local se puede abrir el sitio con `python3 -m http.server -d web` (usa `web/js/config.js`, en modo pruebas). Para ver lo que se publica: `node scripts/armar-sitio.js` y servir `_site/`.
 
 ### 6. Primer pago de prueba
 
 1. Comprar en el sitio con una tarjeta de prueba de Mercado Pago (como comprador de prueba, no con la cuenta vendedora).
 2. Verificar: el pedido pasa de `pendiente_pago` a `pagado` en `pedidos`, baja el stock en `variantes` y llega a `mail_avisos` el mail "[PRUEBA] Pedido … pagado".
 3. Si queda en `pendiente_pago`: el aviso de Mercado Pago no llegó. Revisar `WEBAPP_URL`, que la implementación tenga acceso "Cualquier usuario" y las ejecuciones del Apps Script (**Ejecuciones**). Anotar el resultado en SPEC §8 (aviso del webhook, [A validar: Maxi]).
+
+## Producción (1/1, #18)
+
+Producción es **otra** planilla, **otro** Apps Script y **otra** implementación, con credenciales reales de Mercado Pago. Nada se copia del ambiente de pruebas salvo el código y las prendas (SPEC §6 y §7.3).
+
+### Antes de empezar
+
+- **Cuenta de Google de SISA:** conviene crear la planilla y el script de producción en una cuenta de las dueñas (por ejemplo la de `sisa.tiendaweb@gmail.com`), no en la de Maxi (SPEC §6). El Web App se ejecuta "como Yo", así que los mails de aviso y la cuota diaria salen de esa cuenta.
+- **Mercado Pago:** las credenciales de producción de la cuenta de las dueñas (Tus integraciones > la aplicación > Credenciales de producción). El access token empieza con `APP_USR-`. Lo pega quien tenga acceso a la cuenta, directo en las propiedades del script: nunca por chat, mail, planilla ni repo.
+- **Precios del correo y zonas de moto reales** (SPEC §8: sin presupuesto real, la tabla no puede salir a producción).
+- **Dominio** (SPEC §9, pregunta 3 para el cliente): comprado y con acceso al DNS.
+
+### Pasos
+
+1. Repetir los pasos 1 a 4 del ambiente de pruebas en una planilla nueva, por ejemplo "SISA" (sin "pruebas" en el nombre), con estas propiedades del script:
+
+   | Propiedad | Valor en producción |
+   |---|---|
+   | `MP_ACCESS_TOKEN` | Access token **de producción** de la cuenta de las dueñas. Con uno de prueba, el pedido se corta. |
+   | `AMBIENTE` | `produccion` |
+   | `SITIO_URL` | La dirección de la tienda, con `/` al final, por ejemplo `https://sisa.com.ar/` (sin `/pruebas/`) |
+   | `WEBAPP_URL` | La URL `/exec` del Web App **de producción** |
+
+2. En `config`: `mail_avisos` = `sisa.tiendaweb@gmail.com`, los precios reales del correo y el WhatsApp. Cargar las prendas reales con su stock real.
+3. **SISA > Revisar planilla** y **SISA > Revisar ambiente** hasta que los dos digan que está todo en orden. Revisar ambiente tiene que decir "Ambiente: PRODUCCIÓN (pagos reales)".
+4. Copiar la URL `/exec` de producción en `produccion.apiUrl` de `ambientes.json` y mergear a `main`. El workflow publica la tienda en la raíz y deja pruebas en `/pruebas/`.
+5. **Dominio:** en GitHub, **Settings > Pages > Custom domain**, escribir el dominio y guardar; en el DNS, los registros que indica GitHub (para el dominio raíz, los `A` de GitHub Pages; para `www`, un `CNAME` a `malbeldas.github.io`). Cuando el certificado esté listo, tildar **Enforce HTTPS**. Con el dominio, el sitio de pruebas queda en `https://<dominio>/pruebas/`: actualizar `SITIO_URL` del script de pruebas.
+6. **Primer pago real controlado:** una de las dueñas compra una prenda barata con retiro, con una tarjeta propia (no la de la cuenta vendedora). Verificar: el pago aparece en su cuenta de Mercado Pago, el pedido pasa a `pagado` en la planilla de producción, baja el stock y llega el mail "Pedido … pagado" **sin** "[PRUEBA]". Después devolver el dinero desde Mercado Pago y reponer el stock a mano en `variantes`.
+7. Desde ahí, cada cambio de código se sube a los **dos** scripts (pruebas primero) actualizando la misma implementación de cada uno.
+
+### Para no mezclar ambientes
+
+- La planilla de pruebas nunca recibe el token real y la de producción nunca el de prueba: el pedido se corta si no coinciden (SPEC §7.3) y **Revisar ambiente** lo marca.
+- `ambientes.json` no deja publicar la misma URL en los dos ambientes.
+- El sitio de pruebas avisa arriba de todo que los pagos no son reales y guarda su carrito aparte.

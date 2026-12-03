@@ -5,3 +5,4 @@ playwright-report/
 # Credenciales y configuración local de clasp (el repo es público)
 .clasp.json
 .clasprc.json
+_site/

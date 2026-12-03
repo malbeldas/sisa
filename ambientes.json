@@ -1,0 +1,8 @@
+{
+  "pruebas": {
+    "apiUrl": ""
+  },
+  "produccion": {
+    "apiUrl": ""
+  }
+}

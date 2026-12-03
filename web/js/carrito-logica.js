@@ -10,7 +10,7 @@
 (function (raiz) {
   'use strict';
 
-  var CLAVE = 'sisa-carrito';
+  var CLAVE = raiz.SisaAmbiente ? raiz.SisaAmbiente.clave('sisa-carrito') : 'sisa-carrito';
 
   function esId(valor) {
     return typeof valor === 'string' && valor.trim() !== '' && valor.length <= 100;

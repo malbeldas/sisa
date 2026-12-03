@@ -1,11 +1,12 @@
-# Publica el sitio estático (web/) en GitHub Pages (SPEC §6, #35).
+# Publica el sitio estático en GitHub Pages (SPEC §6, #35 y #18):
+# producción en la raíz y pruebas en /pruebas/, con la apiUrl de ambientes.json.
 # Requiere Settings > Pages > Source: GitHub Actions.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'ambientes.json', 'scripts/armar-sitio.js', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,9 +26,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/armar-sitio.js _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
