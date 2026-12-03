@@ -1,5 +1,8 @@
 # Publica el sitio estático (web/) en GitHub Pages (SPEC §6, #35).
 # Requiere Settings > Pages > Source: GitHub Actions.
+# Dos jobs (build y deploy), como el workflow de ejemplo de GitHub: el deploy
+# busca el artefacto recién subido y, en el mismo job, a veces todavía no lo ve.
+# Con jobs separados, volver a correr solo el deploy no duplica el artefacto.
 name: Pages
 
 on:
@@ -10,24 +13,30 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
