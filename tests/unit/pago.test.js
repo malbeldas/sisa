@@ -23,17 +23,18 @@ const VARIANTES = [
   ['P2-L', 'P2', 'Negro', 'L', 3],
 ];
 const ZONAS = [['cp_desde', 'cp_hasta', 'zona', 'metodo'], [1000, 1499, 'CABA', 'moto']];
-const CONFIG = [['clave', 'valor'], ['envio_correo_domicilio', 9000], ['envio_correo_sucursal', 7000]];
+const CONFIG = [['clave', 'valor'], ['mail_avisos', 'avisos@ejemplo.test'], ['envio_correo_domicilio', 9000], ['envio_correo_sucursal', 7000]];
 const CAB_PEDIDOS = ['id', 'fecha', 'estado', 'nombre', 'email', 'telefono', 'dni', 'metodo_envio', 'direccion', 'cp', 'zona',
   'precio_envio', 'subtotal', 'total', 'mp_preference_id', 'mp_payment_id'];
 const CAB_ITEMS = ['pedido_id', 'variante_id', 'nombre_snapshot', 'color', 'talle', 'precio_unitario_snapshot', 'cantidad'];
 const CLIENTA = { nombre: 'Ana Pérez', email: 'ana@ejemplo.com', telefono: '11 2345 6789', dni: '30123456' };
 
-const cuerpoPedido = (items = [{ variante_id: 'P1-S', cantidad: 2 }, { variante_id: 'P2-L', cantidad: 1 }]) => ({
+const DIRECCION = { calle: 'Av. Siempreviva', numero: '742', piso: '3 B', localidad: 'CABA' };
+const cuerpoPedido = (items = [{ variante_id: 'P1-S', cantidad: 2 }, { variante_id: 'P2-L', cantidad: 1 }], opcion = 'retiro') => ({
   items,
-  envio: { cp: '1416', opcion: 'retiro' },
+  envio: { cp: '1416', opcion },
   clienta: { ...CLIENTA },
-  direccion: null,
+  direccion: opcion === 'retiro' ? null : { ...DIRECCION },
 });
 
 const gs = cargarAppsScript();
@@ -89,19 +90,20 @@ test('descuenta el stock sumando variantes repetidas y sin quedar negativo', () 
 
 /* --- Acción completa, con dobles de Google y Mercado Pago --- */
 
-function entorno({ lockLibre = true, variantes = VARIANTES } = {}) {
+function entorno({ lockLibre = true, variantes = VARIANTES, config = CONFIG } = {}) {
   const libro = new LibroFalso();
   const cargar = (nombre, valores) => libro.insertSheet(nombre).getRange(1, 1, valores.length, valores[0].length).setValues(valores);
   cargar('productos', PRODUCTOS);
   cargar('variantes', variantes);
   cargar('zonas_envio', ZONAS);
-  cargar('config', CONFIG);
+  cargar('config', config);
   cargar('pedidos', [CAB_PEDIDOS]);
   cargar('items_pedido', [CAB_ITEMS]);
 
   const pagos = {};
   const llamadas = [];
   const logs = [];
+  const mails = [];
   const lock = { libre: lockLibre, tomado: 0, liberado: 0 };
   const respuesta = (codigo, cuerpo) => ({ getResponseCode: () => codigo, getContentText: () => JSON.stringify(cuerpo) });
   const registrar = (...m) => logs.push(m.join(' '));
@@ -136,13 +138,19 @@ function entorno({ lockLibre = true, variantes = VARIANTES } = {}) {
         throw new Error('URL inesperada: ' + url);
       },
     },
+    MailApp: {
+      sendEmail: (m) => {
+        if (mails.falla) throw new Error('Service invoked too many times for one day: email. ' + m.to);
+        mails.push({ ...m, lockTomado: lock.tomado > lock.liberado });
+      },
+    },
     console: { error: registrar, log: registrar, warn: registrar, info: registrar },
   });
 
   const filaDe = (valores) => Object.fromEntries(CAB_PEDIDOS.map((c, i) => [c, valores[i]]));
   const pedidos = () => libro.getSheetByName('pedidos').valores().slice(1).map(filaDe);
-  const crearPedido = (items) => {
-    const r = plano(ctx.resolverPost({ action: 'pedido' }, JSON.stringify(cuerpoPedido(items))));
+  const crearPedido = (items, opcion) => {
+    const r = plano(ctx.resolverPost({ action: 'pedido' }, JSON.stringify(cuerpoPedido(items, opcion))));
     assert.equal(r.ok, true, JSON.stringify(r));
     return pedidos().at(-1);
   };
@@ -153,7 +161,7 @@ function entorno({ lockLibre = true, variantes = VARIANTES } = {}) {
   };
   const stock = () => Object.fromEntries(libro.getSheetByName('variantes').valores().slice(1).map((f) => [f[0], f[4]]));
   const consultas = () => llamadas.filter((l) => l.url.includes('/v1/payments/'));
-  return { ctx, libro, pagos, llamadas, logs, lock, pedidos, crearPedido, avisar, pagar, stock, consultas };
+  return { ctx, libro, pagos, llamadas, logs, mails, lock, pedidos, crearPedido, avisar, pagar, stock, consultas };
 }
 
 test('escenario 1: pago aprobado según la API: el pedido queda pagado y baja el stock de cada prenda y talle', () => {
@@ -352,4 +360,123 @@ test('SPEC §7.2: las escrituras se aplican (flush) antes de soltar el lock', ()
     e.avisar('1100');
     assert.deepEqual(e.libro.eventos, ['flush', 'release'], status);
   }
+});
+
+/* --- Issue #14: mail a las dueñas al pasar a pagado --- */
+
+test('#14 escenario 1: al pasar a pagado sale un mail a mail_avisos con pedido, prendas, envío, total y contacto', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  e.pagar('1200', pedido);
+  e.avisar('1200');
+  assert.equal(e.mails.length, 1);
+  const [m] = e.mails;
+  assert.equal(m.to, 'avisos@ejemplo.test');
+  assert.equal(m.name, 'Tienda SISA');
+  assert.equal(m.subject, `[PRUEBA] Pedido ${pedido.id} pagado`);
+  assert.equal(m.htmlBody, undefined);
+  for (const texto of [
+    pedido.id,
+    '- 2 × Remera de lino · Crudo · talle S · $ 25.000 c/u = $ 50.000',
+    '- 1 × Pantalón recto · Negro · talle L · $ 41.000 c/u = $ 41.000',
+    'Envío: Retiro en Villa del Parque: sin cargo',
+    'Total cobrado: $ 91.000',
+    ...Object.values(CLIENTA),
+    'Pago de Mercado Pago: 1200',
+  ]) assert.ok(m.body.includes(texto), texto);
+  assert.ok(!m.body.includes('ATENCIÓN'));
+  // El mail sale con el lock ya suelto y después de escribir la planilla.
+  assert.equal(m.lockTomado, false);
+  assert.equal(e.pedidos()[0].estado, 'pagado');
+});
+
+test('#14 escenario 2: un pedido pendiente, rechazado o que no cambia no manda mail', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  e.pagar('1300', pedido, { status: 'in_process' });
+  e.avisar('1300');
+  e.pagar('1301', pedido, { status: 'rejected' });
+  e.avisar('1301');
+  e.pagar('1302', pedido, { transaction_amount: 1 });
+  e.avisar('1302');
+  e.lock.libre = false;
+  e.pagar('1303', pedido);
+  e.avisar('1303');
+  assert.equal(e.pedidos()[0].estado, 'rechazado');
+  assert.equal(e.mails.length, 0);
+});
+
+test('#14: un aviso repetido o un segundo pago del mismo pedido no manda otro mail', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  e.pagar('1400', pedido);
+  for (let i = 0; i < 3; i++) e.avisar('1400');
+  e.pagar('1401', pedido);
+  e.avisar('1401');
+  assert.equal(e.mails.length, 1);
+});
+
+test('#14: el mail avisa que hay que devolver el dinero si al pagar no alcanzó el stock', () => {
+  const e = entorno();
+  const abandonado = e.crearPedido([{ variante_id: 'P1-S', cantidad: 2 }, { variante_id: 'P1-M', cantidad: 1 }]);
+  const otro = e.crearPedido([{ variante_id: 'P1-S', cantidad: 2 }]);
+  e.pagar('1500', otro);
+  e.avisar('1500');
+  e.pagar('1501', abandonado);
+  e.avisar('1501');
+  assert.equal(e.mails.length, 2);
+  const m = e.mails[1];
+  assert.equal(m.subject, `[PRUEBA] DEVOLVER DINERO · Pedido ${abandonado.id} pagado sin stock suficiente`);
+  assert.match(m.body, /ATENCIÓN: al pagar no alcanzó el stock de estas prendas:\n- Remera de lino · Crudo · talle S \(pidió 2\)\nHay que devolverle el dinero/);
+  assert.ok(!/ATENCIÓN[^]*talle M \(pidió/.test(m.body), 'la prenda con stock no se lista como faltante');
+});
+
+test('#14: con moto el mail dice que es a convenir por WhatsApp y que se cobra aparte', () => {
+  const e = entorno();
+  const pedido = e.crearPedido([{ variante_id: 'P2-L', cantidad: 1 }], 'moto');
+  assert.equal(pedido.metodo_envio, 'moto');
+  e.pagar('1600', pedido);
+  e.avisar('1600');
+  const [m] = e.mails;
+  assert.equal(m.subject, `[PRUEBA] Pedido ${pedido.id} pagado · moto a convenir`);
+  assert.ok(m.body.includes('Envío: Moto (CABA): a convenir por WhatsApp. Se cobra aparte, no está en el total.'));
+  assert.ok(m.body.includes('Total cobrado: $ 41.000'));
+  assert.ok(m.body.includes('Dirección: Av. Siempreviva 742, 3 B, CABA'));
+  assert.ok(m.body.includes('CP: 1416'));
+});
+
+test('#14: sin mail_avisos o si MailApp falla, el pedido queda pagado y el log no lleva datos de la clienta', () => {
+  const sinMail = entorno({ config: CONFIG.filter((f) => f[0] !== 'mail_avisos') });
+  const p1 = sinMail.crearPedido();
+  sinMail.pagar('1700', p1);
+  assert.deepEqual(sinMail.avisar('1700'), { ok: true });
+  assert.equal(sinMail.pedidos()[0].estado, 'pagado');
+  assert.equal(sinMail.mails.length, 0);
+  assert.match(sinMail.logs.join('\n'), new RegExp(`Pedido ${p1.id} pagado sin mail de aviso`));
+
+  const falla = entorno();
+  falla.mails.falla = true;
+  const p2 = falla.crearPedido();
+  falla.pagar('1701', p2);
+  assert.deepEqual(falla.avisar('1701'), { ok: true });
+  assert.equal(falla.pedidos()[0].estado, 'pagado');
+  assert.deepEqual(falla.stock(), { 'P1-S': 0, 'P1-M': 4, 'P2-L': 2 });
+  const salida = falla.logs.join('\n');
+  assert.match(salida, new RegExp(`No se pudo mandar el mail de aviso del pedido ${p2.id}`));
+  for (const v of [...Object.values(CLIENTA), 'avisos@ejemplo.test', TOKEN]) assert.ok(!salida.includes(v), v);
+  assert.equal(falla.lock.tomado, falla.lock.liberado);
+});
+
+test('#14: si leer los datos del mail falla, el pedido queda pagado, responde ok y el log no lleva datos', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  e.pagar('1800', pedido);
+  e.ctx.datosAvisoPedido = () => { throw new Error('lectura ' + CLIENTA.email); };
+  assert.deepEqual(e.avisar('1800'), { ok: true });
+  assert.equal(e.pedidos()[0].estado, 'pagado');
+  assert.equal(e.mails.length, 0);
+  const salida = e.logs.join('\n');
+  assert.match(salida, new RegExp(`Pedido ${pedido.id} pagado sin mail de aviso: no se pudieron leer`));
+  assert.ok(!salida.includes(CLIENTA.email));
+  assert.equal(e.lock.tomado, e.lock.liberado);
 });
