@@ -59,5 +59,6 @@ test('solo acepta un código con la forma del servidor', () => {
 test('explica en texto cada error y siempre ofrece otra salida', () => {
   assert.match(A.mensajeError('pedido_no_encontrado'), /No encontramos ese número de pedido/);
   assert.match(A.mensajeError('datos_invalidos'), /Revisá/);
+  assert.match(A.mensajeError('demasiadas_solicitudes'), /WhatsApp/);
   for (const c of ['ocupado', 'planilla_invalida', 'error_interno', '']) assert.match(A.mensajeError(c), /WhatsApp/);
 });

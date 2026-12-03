@@ -107,13 +107,28 @@ test('el mail avisa si el email no es el del pedido o si el pedido no está paga
   assert.ok(cuerpo.includes('ATENCIÓN: el email de la solicitud no es el del pedido.'));
 });
 
-test('un pedido tiene una sola solicitud: la segunda devuelve el mismo código, sin otra fila ni otro mail', () => {
+test('la misma solicitud (pedido y email) devuelve el mismo código, sin otra fila ni otro mail', () => {
   const e = entorno();
   const primera = e.pedir();
-  const segunda = e.pedir({ ...SOLICITUD, nombre: 'Otra Persona' });
+  const segunda = e.pedir({ ...SOLICITUD, nombre: 'Otra Persona', email: ' ANA@ejemplo.com' });
   assert.deepEqual(segunda, { ok: true, codigo: primera.codigo, repetida: true });
   assert.equal(e.filas().length, 1);
   assert.equal(e.mails.length, 1);
+  assert.equal(e.lock.liberado, e.lock.tomado);
+});
+
+test('con otro email se registra aparte (alguien pudo escribir antes el pedido de otra), hasta 3 por pedido', () => {
+  const e = entorno();
+  const codigos = ['ana@ejemplo.com', 'b@ejemplo.com', 'c@ejemplo.com'].map((email) => e.pedir({ ...SOLICITUD, email }));
+  assert.ok(codigos.every((r) => r.ok && !r.repetida));
+  assert.equal(new Set(codigos.map((r) => r.codigo)).size, 3);
+  assert.equal(e.filas().length, 3);
+  assert.equal(e.mails.length, 3);
+  assert.deepEqual(e.pedir({ ...SOLICITUD, email: 'd@ejemplo.com' }), { ok: false, error: 'demasiadas_solicitudes' });
+  // Una de las ya registradas sigue devolviendo su código.
+  assert.deepEqual(e.pedir({ ...SOLICITUD, email: 'b@ejemplo.com' }), { ok: true, codigo: codigos[1].codigo, repetida: true });
+  assert.equal(e.filas().length, 3);
+  assert.equal(e.mails.length, 3);
   assert.equal(e.lock.liberado, e.lock.tomado);
 });
 

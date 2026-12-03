@@ -67,6 +67,9 @@
     if (codigo === 'pedido_no_encontrado') {
       return 'No encontramos ese número de pedido. Revisalo: son 6 letras y números, por ejemplo ABC234, y está en la página de confirmación de tu compra. Si no lo encontrás, pedilo por WhatsApp.';
     }
+    if (codigo === 'demasiadas_solicitudes') {
+      return 'Ya recibimos varias solicitudes para ese pedido. Pedila por WhatsApp y la vemos con vos.';
+    }
     if (codigo === 'datos_invalidos') return 'Revisá el número de pedido, tu nombre y tu email y probá de nuevo.';
     return 'No pudimos registrar tu solicitud. Probá de nuevo en un rato o pedila por WhatsApp.';
   }

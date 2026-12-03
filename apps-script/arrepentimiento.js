@@ -10,9 +10,12 @@
  *
  * La clienta manda { pedido, nombre, email }. El pedido tiene que existir en
  * la planilla (si no, `pedido_no_encontrado`, para que corrija un número mal
- * escrito). Un pedido tiene una sola solicitud: si ya hay una, se devuelve el
- * mismo código, sin otra fila ni otro mail. Así el mail a las dueñas sale como
- * mucho una vez por pedido.
+ * escrito). La misma solicitud (pedido y email) se registra una sola vez: si
+ * ya está, se devuelve el mismo código, sin otra fila ni otro mail. Con otro
+ * email se registra aparte (si alguien escribió antes el pedido de otra
+ * persona, la clienta real igual queda registrada), hasta
+ * MAX_SOLICITUDES_POR_PEDIDO por pedido: después, `demasiadas_solicitudes` y
+ * la página ofrece WhatsApp. Así los mails a las dueñas quedan acotados.
  *
  * Las dueñas reciben un mail con el código, el pedido y los datos para
  * gestionarla. Nada de lo que manda la clienta se escribe en los logs ni
@@ -20,6 +23,7 @@
  */
 
 var PREFIJO_CODIGO_ARREPENTIMIENTO = 'ARR-';
+var MAX_SOLICITUDES_POR_PEDIDO = 3;
 
 /** Código de la solicitud: ARR- y 6 caracteres que se dictan bien. `azar` devuelve [0, 1). */
 function generarCodigoArrepentimiento(azar) {
@@ -53,17 +57,24 @@ function filaArrepentimiento(codigo, fecha, solicitud) {
 }
 
 /**
- * Código de la solicitud que ya existe para un pedido, o null. Lógica pura.
+ * Solicitudes ya registradas de un pedido. Lógica pura.
  * `valores`: la pestaña `arrepentimientos` con encabezados.
+ * Devuelve { cantidad, codigo }: `codigo` es el de la solicitud con ese mismo
+ * email (sin mayúsculas ni espacios de más), o null.
  */
-function codigoExistente(valores, idPedido) {
+function solicitudesDelPedido(valores, idPedido, email) {
   var columnas = encabezados('arrepentimientos');
   var colPedido = columnas.indexOf('pedido_id');
   var colCodigo = columnas.indexOf('codigo');
+  var colEmail = columnas.indexOf('email');
+  var cantidad = 0;
+  var codigo = null;
   for (var i = 1; i < valores.length; i++) {
-    if (String(valores[i][colPedido]).trim() === idPedido) return String(valores[i][colCodigo]).trim();
+    if (String(valores[i][colPedido]).trim() !== idPedido) continue;
+    cantidad++;
+    if (!codigo && String(valores[i][colEmail]).trim().toLowerCase() === email) codigo = String(valores[i][colCodigo]).trim();
   }
-  return null;
+  return { cantidad: cantidad, codigo: codigo };
 }
 
 /**
@@ -151,7 +162,8 @@ function mandarAvisoArrepentimiento(libro, codigo, solicitud, datos) {
 
 /**
  * Acción `arrepentimiento`: registra la solicitud y devuelve { codigo, repetida }.
- * Errores: datos_invalidos, pedido_no_encontrado, ocupado y planilla_invalida.
+ * Errores: datos_invalidos, pedido_no_encontrado, demasiadas_solicitudes,
+ * ocupado y planilla_invalida.
  */
 function registrarArrepentimiento(cuerpo) {
   var solicitud = validarSolicitudArrepentimiento(cuerpo);
@@ -171,8 +183,9 @@ function registrarArrepentimiento(cuerpo) {
     if (!fila) throw new ErrorSolicitud('pedido_no_encontrado');
 
     var valores = hoja.getDataRange().getValues();
-    var previo = codigoExistente(valores, solicitud.pedido);
-    if (previo) return { codigo: previo, repetida: true };
+    var previas = solicitudesDelPedido(valores, solicitud.pedido, solicitud.email);
+    if (previas.codigo) return { codigo: previas.codigo, repetida: true };
+    if (previas.cantidad >= MAX_SOLICITUDES_POR_PEDIDO) throw new ErrorSolicitud('demasiadas_solicitudes');
 
     var columnaCodigo = encabezados('arrepentimientos').indexOf('codigo');
     var usados = valores.slice(1).map(function (f) { return String(f[columnaCodigo]).trim(); });
