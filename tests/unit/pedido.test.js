@@ -139,6 +139,21 @@ test('datos de la clienta inválidos son datos_invalidos', () => {
   assert.throws(() => calcular(cuerpo({ clienta: { ...CLIENTA, email: { $ne: 1 } } })), codigo('datos_invalidos'));
 });
 
+test('un id de variante repetido en la planilla no se cobra con el precio de otra prenda: es sin_stock (#36)', () => {
+  const variantes = [...VARIANTES, ['P1-S', 'P2', 'Negro', 'M', 9]];
+  const calcularCon = (prendas) => gs.calcularPedido(cuerpo({ items: [{ variante_id: 'P1-S', cantidad: 1 }] }), prendas, ZONAS, CONFIG);
+  assert.throws(() => calcularCon(gs.armarCatalogo(PRODUCTOS, variantes)), codigo('sin_stock'));
+  // Aunque llegue un catálogo con el id dos veces, el servidor no elige uno.
+  const ambiguo = [
+    { nombre: 'Remera de lino', precio: 25000, talles: [{ id: 'P1-S', color: 'Crudo', talle: 'S', stock: 2 }] },
+    { nombre: 'Pantalón recto', precio: 41000, talles: [{ id: 'P1-S', color: 'Negro', talle: 'M', stock: 9 }] },
+  ];
+  assert.throws(() => calcularCon(ambiguo), codigo('sin_stock'));
+  // Las demás variantes siguen a la venta.
+  const ok = plano(gs.calcularPedido(cuerpo({ items: [{ variante_id: 'P2-L', cantidad: 1 }] }), gs.armarCatalogo(PRODUCTOS, variantes), ZONAS, CONFIG));
+  assert.equal(ok.subtotal, 41000);
+});
+
 test('sin stock suficiente, prenda inactiva o variante inexistente es sin_stock', () => {
   assert.throws(() => calcular(cuerpo({ items: [{ variante_id: 'P1-S', cantidad: 3 }] })), codigo('sin_stock'));
   assert.throws(() => calcular(cuerpo({ items: [{ variante_id: 'P1-M', cantidad: 1 }] })), codigo('sin_stock'));

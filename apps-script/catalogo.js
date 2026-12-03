@@ -47,7 +47,10 @@ function talleValido(valor) {
  * Una prenda se saltea si le falta id o nombre, si el precio no es un entero
  * mayor a 0, si no tiene ninguna foto https o si repite un id anterior.
  * Una variante se saltea si le falta el color, si su talle o su stock no son
- * válidos, o si repite color y talle de la misma prenda. El color se compara
+ * válidos, o si repite color y talle de la misma prenda. Un id de variante
+ * que aparece en más de una fila de `variantes` no sale en ninguna (#36): el
+ * pedido y el pago solo mandan ese id, así que si se repite no hay forma de
+ * saber a qué prenda, precio y fila de stock se refiere (SPEC §7.1, §7.2). El color se compara
  * sin mayúsculas, acentos ni espacios de más ("negro " = "Negro") y se muestra
  * como está escrito en la primera fila de ese color. Una prenda activa sin
  * variantes válidas aparece sin colores ni talles (sin stock).
@@ -85,13 +88,16 @@ function armarCatalogo(valoresProductos, valoresVariantes) {
     porId[id] = { prenda: prenda, colores: {}, combinaciones: {} };
   });
 
-  filasAObjetos(valoresVariantes).forEach(function (fila) {
+  var filasVariantes = filasAObjetos(valoresVariantes);
+  var repetidos = idsVarianteRepetidos(filasVariantes);
+
+  filasVariantes.forEach(function (fila) {
     var datos = porId[texto(fila.producto_id)];
     var id = texto(fila.id);
     var claveColor = normalizarTexto(fila.color).replace(/\s+/g, ' ');
     var talle = talleValido(fila.talle);
     var stock = aEntero(fila.stock);
-    if (!datos || !id || !claveColor || !talle || stock === null || stock < 0) return;
+    if (!datos || !id || repetidos[id] || !claveColor || !talle || stock === null || stock < 0) return;
     var combinacion = claveColor + '|' + talle;
     if (datos.combinaciones[combinacion]) return;
     datos.combinaciones[combinacion] = true;
@@ -109,6 +115,22 @@ function armarCatalogo(valoresProductos, valoresVariantes) {
     });
   });
   return prendas;
+}
+
+/**
+ * Ids de variante que aparecen en más de una fila (sin espacios de más),
+ * contando todas las filas: también las de prendas inactivas o mal cargadas.
+ */
+function idsVarianteRepetidos(filas) {
+  var vistos = Object.create(null);
+  var repetidos = Object.create(null);
+  filas.forEach(function (fila) {
+    var id = texto(fila.id);
+    if (!id) return;
+    if (vistos[id]) repetidos[id] = true;
+    vistos[id] = true;
+  });
+  return repetidos;
 }
 
 /** Lee la planilla vinculada y arma el catálogo. */

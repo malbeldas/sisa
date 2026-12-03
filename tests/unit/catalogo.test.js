@@ -120,6 +120,29 @@ test('saltea variantes inválidas, sin color, de otras prendas o con color y tal
   ]);
 });
 
+test('un id de variante repetido no sale en ninguna fila, aunque la otra sea de otra prenda o esté inactiva (#36)', () => {
+  const salida = catalogo(
+    productos(
+      ['P1', 'Remera', 'remeras', '', 10000, FOTO, 'sí'],
+      ['P2', 'Tapado', 'abrigos', '', 90000, FOTO, 'sí'],
+      ['P3', 'Vieja', 'remeras', '', 5000, FOTO, 'no'],
+    ),
+    variantes(
+      ['V1', 'P1', 'Negro', 'S', 4],
+      ['V1', 'P2', 'Rojo', 'M', 1],
+      ['V7', 'P3', 'Negro', 'S', 0],
+      [' V7 ', 'P1', 'Negro', 'M', 3],
+      ['V8', 'P1', 'Negro', 'L', 2],
+      ['', 'P1', 'Blanco', 'S', 1],
+      ['', 'P2', 'Blanco', 'S', 1],
+    ),
+  );
+  assert.deepEqual(salida.map((p) => p.talles), [
+    [{ id: 'V8', color: 'Negro', talle: 'L', stock: 2 }],
+    [],
+  ]);
+});
+
 test('una planilla vieja de variantes sin la columna color no arma el catálogo', () => {
   assert.throws(
     () => gs.armarCatalogo(productos(), [['id', 'producto_id', 'talle', 'stock'], ['P001-S', 'P001', 'S', 1]]),

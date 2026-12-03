@@ -255,7 +255,7 @@ var TEXTO_INSTRUCCIONES = [
   'activo: sí para que se vea en la tienda, no para ocultarla. Una prenda activa necesita al menos una foto.',
   '',
   'PESTAÑA variantes: una fila por cada color y talle de cada prenda',
-  'id: un código que no se repite. Conviene el id de la prenda más el color y el talle, por ejemplo P001-NEG-S. No lo cambies después de publicarlo.',
+  'id: un código que no se repite. Conviene el id de la prenda más el color y el talle, por ejemplo P001-NEG-S. No lo cambies después de publicarlo. Si se repite (por ejemplo, al copiar y pegar una fila), ninguna de esas filas sale en la tienda hasta que lo corrijas: Revisar planilla te las marca.',
   'producto_id: el id de la prenda tal cual está en la pestaña productos. Una remera que viene en tres colores es una sola prenda: se carga una vez en productos y tiene sus filas por color y talle acá.',
   'color: el nombre del color que ve la clienta, por ejemplo Negro. Escribilo siempre igual en todas las filas de ese color.',
   'talle: S, M o L. Cada prenda tiene una sola fila por color y talle.',

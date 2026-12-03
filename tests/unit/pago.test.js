@@ -88,6 +88,12 @@ test('descuenta el stock sumando variantes repetidas y sin quedar negativo', () 
   assert.deepEqual(falta, { cambios: [{ fila: 2, stock: 0 }], faltantes: ['P1-S', 'NO'] });
 });
 
+test('descontarStock no toca ninguna fila si el id de variante está repetido (#36)', () => {
+  const repetidas = [...VARIANTES, [' P1-S ', 'P2', 'Negro', 'M', 9]];
+  const r = plano(gs.descontarStock(repetidas, [{ variante_id: 'P1-S', cantidad: 1 }, { variante_id: 'P2-L', cantidad: 1 }]));
+  assert.deepEqual(r, { cambios: [{ fila: 4, stock: 2 }], faltantes: ['P1-S'] });
+});
+
 /* --- Acción completa, con dobles de Google y Mercado Pago --- */
 
 function entorno({ lockLibre = true, variantes = VARIANTES, config = CONFIG } = {}) {
