@@ -61,6 +61,20 @@ test('una prenda sin stock en ningún talle se marca sin stock', () => {
   assert.deepEqual(L.tallesConStock(prenda('X', 'a', 1, { L: 1, S: 1, M: 0 })), ['S', 'L']);
 });
 
+// #28: con varios colores, el talle se cuenta una vez si tiene stock en algún color.
+test('los talles con stock no se repiten entre colores y el filtro mira todos los colores', () => {
+  const p = {
+    id: 'P5', categoria: 'remeras', precio: 1, colores: ['Negro', 'Blanco'],
+    talles: [
+      { id: 'a', color: 'Negro', talle: 'S', stock: 1 }, { id: 'b', color: 'Negro', talle: 'M', stock: 0 },
+      { id: 'c', color: 'Blanco', talle: 'S', stock: 2 }, { id: 'd', color: 'Blanco', talle: 'M', stock: 3 },
+    ],
+  };
+  assert.deepEqual(L.tallesConStock(p), ['S', 'M']);
+  assert.deepEqual(ids(L.filtrarYOrdenar([p], { talle: 'M' })), ['P5']);
+  assert.deepEqual(ids(L.filtrarYOrdenar([p], { talle: 'L' })), []);
+});
+
 test('formatea el precio en pesos y cuenta resultados', () => {
   assert.equal(L.formatearPrecio(25000), '$ 25.000');
   assert.equal(L.formatearPrecio(1250000), '$ 1.250.000');

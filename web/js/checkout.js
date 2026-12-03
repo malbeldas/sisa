@@ -143,7 +143,7 @@
       li.appendChild(img);
       var datos = crear('div', 'resumen-linea__datos');
       datos.appendChild(crear('p', 'resumen-linea__nombre', l.nombre));
-      datos.appendChild(crear('p', 'resumen-linea__detalle', 'Talle ' + l.talle + ' · ' + (l.cantidad === 1 ? '1 unidad' : l.cantidad + ' unidades')));
+      datos.appendChild(crear('p', 'resumen-linea__detalle', C.textoVariante(l) + ' · ' + (l.cantidad === 1 ? '1 unidad' : l.cantidad + ' unidades')));
       li.appendChild(datos);
       li.appendChild(crear('p', 'resumen-linea__precio', formatearPrecio(l.precio * l.cantidad)));
       resumenLineas.appendChild(li);
@@ -314,7 +314,7 @@
             : sinStock.length + ' prendas de tu carrito se quedaron sin stock y las sacamos.', 'info');
         }
         ajustadas.forEach(function (l) {
-          aviso('Bajamos ' + l.nombre + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
+          aviso('Bajamos ' + l.nombre + (l.color ? ', ' + l.color : '') + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
         });
         dibujarLineas();
         estado.hidden = true;

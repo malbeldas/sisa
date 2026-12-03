@@ -66,7 +66,7 @@ test('escenario 4: elegir un talle con stock y agregar deja la prenda en el carr
   await expect(boton(page)).toHaveText('Agregar al carrito');
 
   await boton(page).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Agregaste Remera de lino, talle M, al carrito.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Agregaste Remera de lino, Negro, talle M, al carrito.' })).toBeVisible();
   expect(await carrito(page)).toEqual([{ producto_id: 'P1', variante_id: 'P1-M', cantidad: 1 }]);
 
   // M tiene 1 unidad: un segundo toque no pasa el stock.

@@ -52,15 +52,15 @@ test('escenario 2: la cantidad no pasa el stock ni baja de 1', async ({ page }) 
   await page.goto(PRENDAS);
   await abrir(page);
   const l = linea(page, 'Pantalón recto', 'L');
-  const restar = l.getByRole('button', { name: 'Restar una unidad de Pantalón recto, talle L' });
-  const sumar = l.getByRole('button', { name: 'Sumar una unidad de Pantalón recto, talle L' });
+  const restar = l.getByRole('button', { name: 'Restar una unidad de Pantalón recto, Negro, talle L' });
+  const sumar = l.getByRole('button', { name: 'Sumar una unidad de Pantalón recto, Negro, talle L' });
 
   await expect(restar).toBeDisabled();
   await sumar.click();
   await sumar.click();
   await expect(l.locator('.cantidad__numero')).toHaveText('3');
   await expect(sumar).toBeDisabled();
-  await expect(l).toContainText('No hay más unidades en este talle.');
+  await expect(l).toContainText('No hay más unidades en este color y talle.');
   await expect(subtotal(page)).toHaveText('$ 123.000');
   expect(await guardado(page)).toEqual([item('P2', 'P2-L', 3)]);
 
@@ -99,14 +99,14 @@ test('escenario 3: "Quitar" saca la prenda y el subtotal se actualiza', async ({
   await abrir(page);
   await expect(subtotal(page)).toHaveText('$ 91.000');
 
-  await page.getByRole('button', { name: 'Quitar Remera de lino, talle S' }).click();
+  await page.getByRole('button', { name: 'Quitar Remera de lino, Negro, talle S' }).click();
   await expect(lineas(page)).toHaveCount(1);
   await expect(panel(page)).not.toContainText('Remera de lino');
   await expect(subtotal(page)).toHaveText('$ 41.000');
   await expect(page.getByRole('heading', { name: 'Tu carrito' })).toBeFocused();
   expect(await guardado(page)).toEqual([item('P2', 'P2-L', 1)]);
 
-  await page.getByRole('button', { name: 'Quitar Pantalón recto, talle L' }).click();
+  await page.getByRole('button', { name: 'Quitar Pantalón recto, Negro, talle L' }).click();
   await expect(panel(page)).toContainText('Tu carrito está vacío');
   await expect(botonCarrito(page)).toHaveAccessibleName('Carrito, 0 prendas');
 });

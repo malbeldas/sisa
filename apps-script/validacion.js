@@ -162,6 +162,8 @@ function validarVariantes(valores, valoresProductos) {
 
   errores = errores.concat(validarUnicos('variantes', filas, 'id', 'Este id ya existe'));
 
+  // Una sola fila por prenda, color y talle (#28). El color se compara sin
+  // mayúsculas, acentos ni espacios de más, como en el catálogo.
   var combinaciones = {};
   filas.forEach(function (fila) {
     if (estaVacio(fila.producto_id)) return;
@@ -169,10 +171,10 @@ function validarVariantes(valores, valoresProductos) {
     if (!productos[productoId]) {
       errores.push({ pestana: 'variantes', fila: fila._fila, columna: 'producto_id', mensaje: 'No hay ninguna prenda con id "' + productoId + '" en la pestaña productos.' });
     }
-    if (estaVacio(fila.talle)) return;
-    var clave = productoId + '|' + normalizarTexto(fila.talle);
+    if (estaVacio(fila.talle) || estaVacio(fila.color)) return;
+    var clave = productoId + '|' + normalizarTexto(fila.color).replace(/\s+/g, ' ') + '|' + normalizarTexto(fila.talle);
     if (combinaciones[clave]) {
-      errores.push({ pestana: 'variantes', fila: fila._fila, columna: 'talle', mensaje: 'Esta prenda ya tiene el talle ' + String(fila.talle).trim() + ' en la fila ' + combinaciones[clave] + '. Sumá el stock en una sola fila.' });
+      errores.push({ pestana: 'variantes', fila: fila._fila, columna: 'talle', mensaje: 'Esta prenda ya tiene el color ' + String(fila.color).trim() + ' en talle ' + String(fila.talle).trim() + ' en la fila ' + combinaciones[clave] + '. Sumá el stock en una sola fila.' });
     } else {
       combinaciones[clave] = fila._fila;
     }

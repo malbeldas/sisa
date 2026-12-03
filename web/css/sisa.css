@@ -330,7 +330,7 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
   .ficha__precio { font-size: 20px; }
 }
 
-/* Selector de talle: chips cuadrados de 44 px */
+/* Selectores de color y talle: chips de 44 px (el de color, con el nombre) */
 .talles { border: 0; margin: 0; padding: 0; min-width: 0; }
 .talles legend { padding: 0; margin-bottom: 8px; }
 .talles__opciones { display: flex; flex-wrap: wrap; gap: 16px; }
@@ -346,6 +346,7 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
   background: var(--white);
   font-weight: 500;
 }
+.talle__chip--texto { width: auto; min-width: 44px; padding: 0 16px; }
 .talle:hover .talle__chip { border-color: var(--espresso); }
 .talle input:checked + .talle__chip { background: var(--espresso); border-color: var(--espresso); color: var(--lino); }
 .talle input:focus-visible + .talle__chip { outline: 2px solid var(--cacao); outline-offset: 2px; }
@@ -357,6 +358,7 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 }
 .talle__nota { font-size: 14px; color: var(--cacao); }
 .talles__elegido { font-size: 14px; margin: 8px 0 0; min-height: 21px; }
+.talles__elegido + .talles { margin-top: 16px; }
 
 /* Agregar al carrito: en celular queda fijo abajo para verse sin scroll */
 .ficha__accion { margin-top: 16px; }

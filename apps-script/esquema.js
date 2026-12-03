@@ -13,9 +13,9 @@
  *
  * `requerido` indica que la celda no puede quedar vacía.
  * `editaSistema` marca las pestañas que escribe el Apps Script y no las dueñas.
- *
- * Pendiente de SPEC §9, pregunta 1 al cliente: dónde va la columna `color`
- * (en `variantes` o en `productos`). No se agrega hasta tener la respuesta.
+ * `agregada` marca una columna sumada después de que la planilla ya podía
+ * existir: "Armar planilla" la inserta en su lugar si la pestaña tiene los
+ * encabezados de antes (planilla.js, `columnasParaAgregar`).
  */
 var ESQUEMA = [
   {
@@ -35,6 +35,8 @@ var ESQUEMA = [
     columnas: [
       { clave: 'id', tipo: 'texto', requerido: true },
       { clave: 'producto_id', tipo: 'texto', requerido: true },
+      // Una prenda viene en varios colores y se publica una sola vez (#28).
+      { clave: 'color', tipo: 'texto', requerido: true, agregada: true },
       { clave: 'talle', tipo: 'opcion', requerido: true, opciones: ['S', 'M', 'L'] },
       { clave: 'stock', tipo: 'entero', requerido: true, min: 0 }
     ]
@@ -77,6 +79,7 @@ var ESQUEMA = [
       { clave: 'pedido_id', tipo: 'texto' },
       { clave: 'variante_id', tipo: 'texto' },
       { clave: 'nombre_snapshot', tipo: 'texto' },
+      { clave: 'color', tipo: 'texto', agregada: true },
       { clave: 'talle', tipo: 'texto' },
       { clave: 'precio_unitario_snapshot', tipo: 'entero' },
       { clave: 'cantidad', tipo: 'entero' }

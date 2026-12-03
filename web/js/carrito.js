@@ -3,7 +3,7 @@
  * Panel lateral en escritorio y pantalla completa en celular (sisa.css, .panel).
  *
  * En el navegador se guarda solo { producto_id, variante_id, cantidad }
- * (carrito-logica.js). Nombre, foto, talle, precio y stock se piden al
+ * (carrito-logica.js). Nombre, foto, color, talle, precio y stock se piden al
  * catálogo (`?action=catalogo`, SPEC §4) cada vez que se abre el panel. El
  * subtotal es informativo: el servidor recalcula todo al crear el pedido
  * (SPEC §7.1).
@@ -144,8 +144,13 @@
     mostrarEstado('No pudimos leer el carrito en este navegador. Revisá que no esté en modo privado.');
   }
 
+  /* Nombre para lectores de pantalla: "Remera, Negro, talle M". Sin color o
+     talle (variante que ya no está), se omiten en vez de quedar vacíos. */
   function etiqueta(linea) {
-    return linea.nombre + ', talle ' + linea.talle;
+    var partes = [linea.nombre];
+    if (linea.color) partes.push(linea.color);
+    if (linea.talle) partes.push('talle ' + linea.talle);
+    return partes.join(', ');
   }
 
   function botonCantidad(texto, accion, linea, deshabilitado) {
@@ -171,9 +176,9 @@
     datos.appendChild(grupo);
 
     if (linea.ajustada) {
-      datos.appendChild(crear('p', 'linea__nota', 'Bajamos la cantidad a ' + linea.cantidad + ': no hay más unidades en este talle.'));
+      datos.appendChild(crear('p', 'linea__nota', 'Bajamos la cantidad a ' + linea.cantidad + ': no hay más unidades en este color y talle.'));
     } else if (linea.cantidad >= linea.stock) {
-      datos.appendChild(crear('p', 'linea__nota', 'No hay más unidades en este talle.'));
+      datos.appendChild(crear('p', 'linea__nota', 'No hay más unidades en este color y talle.'));
     }
   }
 
@@ -205,7 +210,7 @@
       datos.appendChild(crear('p', 'linea__nombre', 'Prenda que ya no está a la venta'));
     }
 
-    if (linea.talle) datos.appendChild(crear('p', 'linea__talle', 'Talle ' + linea.talle));
+    if (linea.talle) datos.appendChild(crear('p', 'linea__talle', C.textoVariante(linea)));
 
     if (linea.disponible) {
       datos.appendChild(crear('p', 'linea__precio', formatearPrecio(linea.precio)));
