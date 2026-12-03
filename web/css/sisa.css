@@ -376,6 +376,8 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
     border-top: 1px solid var(--khaki);
   }
   .con-barra .pagina { padding-bottom: 160px; }
+  /* El pie va después de main: también deja lugar para la barra fija (#16). */
+  .con-barra .pie__interior { padding-bottom: 160px; }
 }
 
 .aviso {

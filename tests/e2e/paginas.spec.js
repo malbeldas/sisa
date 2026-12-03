@@ -109,3 +109,15 @@ for (const ruta of PAGINAS) {
     expect(await sinScrollHorizontal(page)).toBe(true);
   });
 }
+
+test('en la ficha, la barra fija no tapa el final del pie', async ({ page }) => {
+  await prepararSitio(page, api);
+  await page.goto(`${ORIGEN}prenda.html?id=P1`);
+  const ultimo = page.locator('footer#pie a').last();
+  await expect(ultimo).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const link = await ultimo.boundingBox();
+  const barra = await page.locator('.ficha__accion').boundingBox();
+  const fija = await page.locator('.ficha__accion').evaluate((b) => getComputedStyle(b).position === 'fixed');
+  if (fija) expect(link.y + link.height).toBeLessThanOrEqual(barra.y);
+});
