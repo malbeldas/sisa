@@ -82,7 +82,7 @@ Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Check
 
 Portada, páginas informativas y pie (#16):
 - Todas las páginas, también el checkout y la página del pedido, empiezan con una franja con el link "Botón de arrepentimiento" a `arrepentimiento.html`, antes del header, visible en la primera pantalla y sin registro (Disposición 954/2025, §8). Todas terminan con el pie: medios de pago (Mercado Pago: dinero en cuenta, transferencia, débito o crédito), Prendas, Envíos, Cambios y devoluciones, Botón de arrepentimiento, Nosotras, WhatsApp e Instagram @sisa.tienda. El pie lo dibuja `web/js/pie.js` con los datos de `web/js/contacto.js` (el WhatsApp de `config` está copiado ahí y en los links de las páginas; un test verifica que coincidan).
-- Inicio (`index.html`): título "Prendas simples para todos tus días" (pendiente de aprobación, §9 pregunta 3 para Maxi), texto de la marca, "Ver prendas" al catálogo, hasta 4 prendas con stock en el orden de la planilla (pide `catalogo`; si no carga o no hay prendas con stock, esa sección no aparece) y "Cómo comprar" (pago, envíos, cambios).
+- Inicio (`index.html`): título "Prendas simples para todos tus días" [Maxi 03/12], texto de la marca, "Ver prendas" al catálogo, hasta 4 prendas con stock en el orden de la planilla (pide `catalogo`; si no carga o no hay prendas con stock, esa sección no aparece) y "Cómo comprar" (pago, envíos, cambios).
 - Nosotras (`nosotras.html`): el texto "Nosotras" de la guía de marca.
 - Envíos (`envios.html`): retiro sin cargo en Villa del Parque, listo en 24/48 h hábiles de lunes a viernes, con aviso por WhatsApp; moto en CABA y GBA en 24/48 h, a convenir por WhatsApp y pagada aparte; Correo Argentino a domicilio o sucursal con el precio que muestra el carrito por CP; pago con Mercado Pago, sin efectivo. Sin montos escritos: los precios salen siempre de `envio`.
 - Cambios y devoluciones (`cambios.html`): el texto del cliente de `contenido/cambios.md` con el WhatsApp, y un link al arrepentimiento como derecho distinto.
@@ -168,10 +168,14 @@ Portada, páginas informativas y pie (#16):
 - Factura: no van a facturar por ahora (§5).
 - Dominio: quieren uno propio y lo pagan ellas (§6).
 
+### Resueltas el 03/12 (Maxi)
+- Título de la portada: "Prendas simples para todos tus días" (§4).
+- Instagram de la tienda: @sisa.tienda (pie y páginas, §4).
+- Textos de cambios y arrepentimiento: aprobados por Maxi; igual los tiene que revisar un profesional (pregunta 4 para el cliente, §8).
+
 ### Para Maxi
 1. Nombre de la organización de GitHub y del repo.
 2. Colores de error (#9A3B2E) y ok (#4F6B4A): son provisionales, la guía no los define.
-3. Título de la portada "Prendas simples para todos tus días": lo escribió Figma Make, falta aprobarlo o reemplazarlo.
 4. Contraseñas en la página 10 de la guía: ¿les pedís a las dueñas que las cambien y las saquen del PDF?
 5. Correo Argentino para el 15/12: ¿cotización en línea con la API de MiCorreo, o precio fijo y la API después? (decisión pendiente; #10 implementó el precio fijo de `config`, como dicen §5 y el issue)
 
