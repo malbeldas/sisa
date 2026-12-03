@@ -86,6 +86,18 @@ var ESQUEMA = [
     ]
   },
   {
+    // Solicitudes del Botón de arrepentimiento, una por pedido (#17).
+    nombre: 'arrepentimientos',
+    editaSistema: true,
+    columnas: [
+      { clave: 'codigo', tipo: 'texto' },
+      { clave: 'fecha', tipo: 'fecha' },
+      { clave: 'pedido_id', tipo: 'texto' },
+      { clave: 'nombre', tipo: 'texto' },
+      { clave: 'email', tipo: 'texto' }
+    ]
+  },
+  {
     nombre: 'config',
     columnas: [
       { clave: 'clave', tipo: 'texto', requerido: true },

@@ -98,7 +98,7 @@ Además, de `specs/SPEC.md` §4 y §5:
 | Capa | Test requerido | Obligatorio |
 |---|---|---|
 | Lógica pura (precio, envío por CP, totales del carrito, validación de datos) | Unitario con `node:test` | Sí, para todo código nuevo |
-| Acciones del Apps Script (`catalogo`, `envio`, `pedido`, `webhook_mp`, `estado`) | Unitario con `node:test` sobre la lógica extraída; las llamadas a Google y Mercado Pago se reemplazan por dobles | Sí, en todo cambio R2 |
+| Acciones del Apps Script (`catalogo`, `envio`, `pedido`, `webhook_mp`, `estado`, `arrepentimiento`) | Unitario con `node:test` sobre la lógica extraída; las llamadas a Google y Mercado Pago se reemplazan por dobles | Sí, en todo cambio R2 |
 | Flujo de compra en el sitio (catálogo → carrito → checkout → pago de prueba) | Playwright | Sí, antes del 15/12 |
 | Pantallas | Revisión a 375 y 1280 px contra las guías de accesibilidad: CUMPLE / CORREGIR / NO EVALUADO | Sí, en cada pantalla nueva |
 

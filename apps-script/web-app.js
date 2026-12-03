@@ -8,7 +8,8 @@
  *   planilla_invalida, error_interno y los de cada acción (envio: cp_invalido;
  *   pedido: pedido_invalido, cp_invalido, envio_invalido, datos_invalidos,
  *   sin_stock, ocupado, pago_no_disponible; estado: pedido_no_encontrado;
- *   webhook_mp: ocupado, pago_no_disponible).
+ *   webhook_mp: ocupado, pago_no_disponible; arrepentimiento: datos_invalidos,
+ *   pedido_no_encontrado, demasiadas_solicitudes, ocupado).
  *
  * Los códigos de error no llevan datos de clientas (SPEC §7.4).
  */
@@ -33,6 +34,9 @@ var ACCIONES_POST = {
   },
   webhook_mp: function (parametros, cuerpo) {
     return registrarPagoMp(parametros, cuerpo);
+  },
+  arrepentimiento: function (parametros, cuerpo) {
+    return registrarArrepentimiento(cuerpo);
   }
 };
 
