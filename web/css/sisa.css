@@ -940,3 +940,38 @@ html:has(.panel[open]) { overflow: hidden; }
   min-height: 44px;
 }
 .pie__lista a[aria-current="page"] { color: var(--espresso); }
+
+/* Formulario del Botón de arrepentimiento (#17) */
+.form-arrepentimiento { display: flex; flex-direction: column; gap: 16px; max-width: 480px; }
+.form-arrepentimiento[hidden] { display: none; }
+.form-arrepentimiento > p { margin: 0; }
+.form-arrepentimiento .aviso { margin: 0; }
+.form-arrepentimiento .aviso:focus { outline: none; }
+.form-arrepentimiento .aviso:focus-visible { outline: 2px solid var(--cacao); outline-offset: 2px; }
+.arrepentimiento-resultado {
+  max-width: 480px;
+  padding: 16px;
+  border: 1px solid var(--khaki);
+  border-left: 4px solid var(--espresso);
+  border-radius: var(--radio);
+  background: var(--white);
+}
+.arrepentimiento-resultado[hidden] { display: none; }
+.arrepentimiento-resultado h3 {
+  font-family: var(--fuente-titulo);
+  font-weight: 400;
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+.arrepentimiento-resultado h3:focus { outline: none; }
+.arrepentimiento-resultado h3:focus-visible { outline: 2px solid var(--cacao); outline-offset: 2px; }
+.arrepentimiento-resultado p { margin: 0 0 12px; }
+.arrepentimiento-resultado p:last-child { margin-bottom: 0; }
+.texto .arrepentimiento-resultado__codigo {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+}
+.texto .form-arrepentimiento .campo__ayuda { margin: 0; line-height: 1.4; }
+.texto .form-arrepentimiento .campo__error { margin: 4px 0 0; line-height: 1.4; }

@@ -10,7 +10,7 @@ function preparar() {
   return { libro, gs };
 }
 
-const PESTANAS = ['productos', 'variantes', 'zonas_envio', 'pedidos', 'items_pedido', 'config'];
+const PESTANAS = ['productos', 'variantes', 'zonas_envio', 'pedidos', 'items_pedido', 'arrepentimientos', 'config'];
 
 test('arma todas las pestañas de SPEC §3 con sus encabezados y deja instrucciones primero', () => {
   const { libro, gs } = preparar();
@@ -227,7 +227,7 @@ test('el armado desde el menú informa las pestañas creadas y las que no tocó'
   const gs = cargarAppsScript({ SpreadsheetApp: app });
   gs.armarPlanillaDesdeMenu();
   assert.equal(alertas.length, 1);
-  assert.match(alertas[0][1], /Pestañas creadas: productos, variantes, zonas_envio, items_pedido, config\./);
+  assert.match(alertas[0][1], /Pestañas creadas: productos, variantes, zonas_envio, items_pedido, arrepentimientos, config\./);
   assert.match(alertas[0][1], /No se tocaron estas pestañas .*: pedidos\./);
   assert.doesNotMatch(alertas[0][1], /[!¡]/);
 });

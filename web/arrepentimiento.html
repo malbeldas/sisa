@@ -38,13 +38,46 @@
       <h1 class="titulo">Botón de arrepentimiento</h1>
       <p>Si compraste en esta tienda, podés arrepentirte de la compra dentro de los 10 días corridos desde que recibís la prenda, sin dar explicaciones. No hace falta tener una cuenta ni registrarte.</p>
 
-      <h2>Cómo pedirlo</h2>
-      <p>Escribinos por WhatsApp con tu número de pedido (son 6 letras y números, por ejemplo ABC234; está en la página de confirmación de tu compra) y tu nombre.</p>
-      <p><a class="boton boton--primario" href="https://wa.me/5491164244895?text=Hola%2C%20quiero%20arrepentirme%20de%20mi%20compra.%20Mi%20n%C3%BAmero%20de%20pedido%20es%3A%20" rel="noopener">Pedir el arrepentimiento por WhatsApp</a></p>
+      <h2 id="pedirlo">Pedilo acá</h2>
+      <form id="form-arrepentimiento" class="form-arrepentimiento" method="post" novalidate aria-labelledby="pedirlo">
+        <p>Completá estos tres datos y te mostramos en el momento el código de tu solicitud.</p>
+        <div class="campos">
+          <div class="campo">
+            <label for="arr-pedido">Número de pedido</label>
+            <input class="campo__entrada" id="arr-pedido" name="pedido" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required aria-describedby="arr-pedido-ayuda">
+            <p class="campo__ayuda" id="arr-pedido-ayuda">Son 6 letras y números, por ejemplo ABC234. Está en la página de confirmación de tu compra.</p>
+            <p class="campo__error" id="arr-pedido-error" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="arr-nombre">Nombre y apellido</label>
+            <input class="campo__entrada" id="arr-nombre" name="nombre" type="text" autocomplete="name" maxlength="100" required>
+            <p class="campo__error" id="arr-nombre-error" hidden></p>
+          </div>
+          <div class="campo">
+            <label for="arr-email">Email</label>
+            <input class="campo__entrada" id="arr-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" spellcheck="false" required aria-describedby="arr-email-ayuda">
+            <p class="campo__ayuda" id="arr-email-ayuda">El que usaste en la compra, si te acordás.</p>
+            <p class="campo__error" id="arr-email-error" hidden></p>
+          </div>
+        </div>
+        <p class="aviso aviso--error" id="arrepentimiento-aviso" role="alert" tabindex="-1" hidden></p>
+        <button class="boton boton--primario" id="arrepentimiento-enviar" type="submit">Pedir el arrepentimiento</button>
+      </form>
+      <section class="arrepentimiento-resultado" id="arrepentimiento-resultado" aria-labelledby="arrepentimiento-resultado-titulo" hidden>
+        <h3 id="arrepentimiento-resultado-titulo" tabindex="-1">Registramos tu solicitud</h3>
+        <p id="arrepentimiento-repetida" hidden>Ya teníamos una solicitud para este pedido: este es su código.</p>
+        <p>Código de tu solicitud:</p>
+        <p class="arrepentimiento-resultado__codigo" id="arrepentimiento-codigo"></p>
+        <p>Guardalo o sacale una captura. Te escribimos para coordinar la devolución de la prenda.</p>
+      </section>
+
+      <h2>Otras formas de pedirlo</h2>
+      <p>También podés escribirnos por WhatsApp con tu número de pedido y tu nombre.</p>
+      <p><a class="boton boton--secundario" href="https://wa.me/5491164244895?text=Hola%2C%20quiero%20arrepentirme%20de%20mi%20compra.%20Mi%20n%C3%BAmero%20de%20pedido%20es%3A%20" rel="noopener">Pedir el arrepentimiento por WhatsApp</a></p>
       <p>Si no podés usar WhatsApp, escribinos por <a href="https://www.instagram.com/sisa.tienda/" rel="noopener">Instagram @sisa.tienda</a>.</p>
 
       <h2>Qué pasa después</h2>
-      <p>Dentro de las 24 h te mandamos un código que identifica tu solicitud. Coordinamos con vos la devolución de la prenda, que tiene que estar en las mismas condiciones en que la recibiste, y te devolvemos el dinero. El costo de la devolución corre por nuestra cuenta.</p>
+      <p>Si lo pedís con el formulario, ves el código de tu solicitud apenas lo mandás. Si lo pedís por WhatsApp o Instagram, te mandamos el código por ahí dentro de las 24 h. Coordinamos con vos la devolución de la prenda, que tiene que estar en las mismas condiciones en que la recibiste, y te devolvemos el dinero. El costo de la devolución corre por nuestra cuenta.</p>
 
       <h2>No es lo mismo que un cambio</h2>
       <p>Si lo que querés es otro talle o color, mirá <a href="cambios.html">Cambios y devoluciones</a>.</p>
@@ -61,5 +94,8 @@
   <script src="js/carrito.js"></script>
   <script src="js/contacto.js"></script>
   <script src="js/pie.js"></script>
+  <script src="js/checkout-logica.js"></script>
+  <script src="js/arrepentimiento-logica.js"></script>
+  <script src="js/arrepentimiento.js"></script>
 </body>
 </html>
