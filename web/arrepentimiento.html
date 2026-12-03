@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Botón de arrepentimiento | SISA</title>
+  <meta name="description" content="Cómo arrepentirte de tu compra en SISA, sin registrarte.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="franja">
+    <div class="franja__interior">
+      <a href="arrepentimiento.html" aria-current="page">Botón de arrepentimiento</a>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <article class="texto">
+      <h1 class="titulo">Botón de arrepentimiento</h1>
+      <p>Si compraste en esta tienda, podés arrepentirte de la compra dentro de los 10 días corridos desde que recibís la prenda, sin dar explicaciones. No hace falta tener una cuenta ni registrarte.</p>
+
+      <h2>Cómo pedirlo</h2>
+      <p>Escribinos por WhatsApp con tu número de pedido (son 6 letras y números, por ejemplo ABC234; está en la página de confirmación de tu compra) y tu nombre.</p>
+      <p><a class="boton boton--primario" href="https://wa.me/5491164244895?text=Hola%2C%20quiero%20arrepentirme%20de%20mi%20compra.%20Mi%20n%C3%BAmero%20de%20pedido%20es%3A%20" rel="noopener">Pedir el arrepentimiento por WhatsApp</a></p>
+      <p>Si no podés usar WhatsApp, escribinos por <a href="https://www.instagram.com/sisa.tienda/" rel="noopener">Instagram @sisa.tienda</a>.</p>
+
+      <h2>Qué pasa después</h2>
+      <p>Dentro de las 24 h te mandamos un código que identifica tu solicitud. Coordinamos con vos la devolución de la prenda, que tiene que estar en las mismas condiciones en que la recibiste, y te devolvemos el dinero. El costo de la devolución corre por nuestra cuenta.</p>
+
+      <h2>No es lo mismo que un cambio</h2>
+      <p>Si lo que querés es otro talle o color, mirá <a href="cambios.html">Cambios y devoluciones</a>.</p>
+    </article>
+  </main>
+
+  <footer id="pie" class="pie"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/carrito.js"></script>
+  <script src="js/contacto.js"></script>
+  <script src="js/pie.js"></script>
+</body>
+</html>

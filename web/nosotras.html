@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nosotras | SISA</title>
+  <meta name="description" content="Quiénes somos: Cintia y Sabrina, dos hermanas detrás de SISA.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="franja">
+    <div class="franja__interior">
+      <a href="arrepentimiento.html">Botón de arrepentimiento</a>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <article class="texto">
+      <h1 class="titulo">Nosotras</h1>
+      <p>SISA nace en noviembre de 2026, del sueño compartido de dos hermanas, Cintia y Sabrina. Mujeres, madres y emprendedoras, distintas en sus formas pero unidas por un mismo objetivo: crecer, aprender y construir algo propio, juntas.</p>
+      <p>En costura, la sisa es la abertura donde se une la manga al cuerpo de una prenda. Dos piezas distintas que, al coserse, se vuelven una sola.</p>
+      <p>SI, de Cintia. SA, de Sabrina. Dos nombres, dos historias y un mismo proyecto.</p>
+      <p>Creemos en una forma de vestir simple, versátil y atemporal: colores que combinan con todo, básicos que siempre encuentran su lugar y piezas que se transforman con pequeños detalles cuando la ocasión lo merece. Porque vestirse también es una forma de expresar quiénes somos.</p>
+      <p>Por eso seleccionamos cada prenda pensando en cómo se usa, cómo queda y cuidamos cada paso hasta que llega a tus manos.</p>
+      <p class="texto__lema">Hay uniones que dan forma a una prenda, y otras que dan forma a una historia.</p>
+      <p><a class="boton boton--primario" href="prendas.html">Ver prendas</a></p>
+    </article>
+  </main>
+
+  <footer id="pie" class="pie"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/carrito.js"></script>
+  <script src="js/contacto.js"></script>
+  <script src="js/pie.js"></script>
+</body>
+</html>

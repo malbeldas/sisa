@@ -376,6 +376,8 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
     border-top: 1px solid var(--khaki);
   }
   .con-barra .pagina { padding-bottom: 160px; }
+  /* El pie va después de main: también deja lugar para la barra fija (#16). */
+  .con-barra .pie__interior { padding-bottom: 160px; }
 }
 
 .aviso {
@@ -777,3 +779,164 @@ html:has(.panel[open]) { overflow: hidden; }
   .resultado__acciones { flex-direction: column; }
   .resultado__acciones .boton { width: 100%; }
 }
+
+/* Franja con el botón de arrepentimiento, arriba de todo (#16, Disposición 954/2025) */
+.franja {
+  background: var(--espresso);
+}
+.franja__interior {
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 0 var(--margen);
+  display: flex;
+  justify-content: flex-end;
+}
+.franja a {
+  color: var(--lino);
+  font-size: 14px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-underline-offset: 4px;
+}
+.franja a:focus-visible { outline-color: var(--lino); }
+
+/* Portada (#16) */
+.portada {
+  padding: 32px 0 48px;
+  max-width: 720px;
+}
+.portada__titulo {
+  font-family: var(--fuente-titulo);
+  font-weight: 400;
+  font-size: 40px;
+  line-height: 1.15;
+  margin: 0 0 16px;
+}
+.portada__texto {
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--cacao);
+  margin: 0 0 32px;
+}
+.portada__accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+@media (max-width: 767px) {
+  .portada__accion { width: 100%; }
+}
+@media (min-width: 1024px) {
+  .portada { padding: 64px 0 80px; }
+  .portada__titulo { font-size: 56px; }
+}
+
+.seccion {
+  padding: 32px 0;
+  border-top: 1px solid var(--khaki);
+}
+.seccion[hidden] { display: none; }
+.seccion__titulo {
+  font-family: var(--fuente-titulo);
+  font-weight: 400;
+  font-size: 24px;
+  margin: 0 0 24px;
+}
+@media (min-width: 1024px) {
+  .seccion__titulo { font-size: 28px; }
+}
+.seccion__mas { margin: 24px 0 0; }
+.seccion__mas a { display: inline-flex; align-items: center; min-height: 44px; }
+.seccion .card__nombre { font-size: 16px; }
+@media (min-width: 1024px) {
+  .seccion .card__nombre { font-size: 18px; }
+}
+
+.datos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 768px) {
+  .datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+}
+.datos__titulo {
+  font-family: var(--fuente-texto);
+  font-weight: 500;
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.datos__item p { margin: 0; line-height: 1.5; }
+
+/* Páginas de texto: Nosotras, Envíos, Cambios, Arrepentimiento (#16) */
+.texto { max-width: 680px; }
+.texto p { line-height: 1.6; margin: 0 0 16px; }
+.texto h2 {
+  font-family: var(--fuente-titulo);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 32px 0 12px;
+}
+@media (min-width: 1024px) {
+  .texto h2 { font-size: 28px; }
+}
+.texto .boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  text-align: center;
+}
+@media (max-width: 767px) {
+  .texto .boton { width: 100%; }
+}
+.texto__lema {
+  font-family: var(--fuente-titulo);
+  font-size: 24px;
+  line-height: 1.35;
+  margin: 32px 0;
+}
+
+/* Pie (#16) */
+.pie {
+  background: var(--white);
+  border-top: 1px solid var(--khaki);
+}
+.pie:empty { display: none; }
+.pie__interior {
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 32px var(--margen) 48px;
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 768px) {
+  .pie__interior { grid-template-columns: 2fr 1fr 1fr; }
+}
+.pie__logo {
+  font-family: var(--fuente-titulo);
+  font-size: 28px;
+  letter-spacing: 0.3em;
+  margin: 0 0 16px;
+}
+.pie__titulo {
+  font-family: var(--fuente-texto);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 8px;
+}
+.pie__texto { margin: 0; line-height: 1.5; max-width: 40ch; }
+.pie__lista { list-style: none; margin: 0; padding: 0; }
+.pie__lista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.pie__lista a[aria-current="page"] { color: var(--espresso); }

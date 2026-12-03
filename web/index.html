@@ -3,14 +3,79 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SISA</title>
-  <!-- Hasta que exista la portada (issue #16), el inicio lleva al catálogo. -->
-  <meta http-equiv="refresh" content="0; url=prendas.html">
+  <title>SISA · Prendas simples y atemporales</title>
+  <meta name="description" content="SISA: básicos simples, versátiles y atemporales, en lino y tonos tierra. Envíos a todo el país y retiro en Villa del Parque.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/sisa.css">
 </head>
 <body>
-  <main class="pagina">
-    <p><a href="prendas.html">Ver las prendas</a></p>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="franja">
+    <div class="franja__interior">
+      <a href="arrepentimiento.html">Botón de arrepentimiento</a>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <section class="portada" aria-labelledby="portada-titulo">
+      <h1 id="portada-titulo" class="portada__titulo">Prendas simples para todos tus días</h1>
+      <p class="portada__texto">Básicos simples, versátiles y atemporales, en lino y tonos tierra. Los elegimos pensando en cómo se usan y cómo quedan.</p>
+      <a class="boton boton--primario portada__accion" href="prendas.html">Ver prendas</a>
+    </section>
+
+    <section id="destacadas" class="seccion" aria-labelledby="destacadas-titulo" hidden>
+      <h2 id="destacadas-titulo" class="seccion__titulo">Algunas prendas</h2>
+      <ul id="destacadas-grilla" class="grilla"></ul>
+      <p class="seccion__mas"><a href="prendas.html">Ver todas las prendas</a></p>
+    </section>
+
+    <section class="seccion" aria-labelledby="como-titulo">
+      <h2 id="como-titulo" class="seccion__titulo">Cómo comprar</h2>
+      <ul class="datos">
+        <li class="datos__item">
+          <h3 class="datos__titulo">Pago</h3>
+          <p>Con Mercado Pago: dinero en cuenta, transferencia, débito o crédito. No hace falta crear una cuenta en SISA.</p>
+        </li>
+        <li class="datos__item">
+          <h3 class="datos__titulo">Envíos</h3>
+          <p>Retiro sin cargo en Villa del Parque, moto en CABA y Gran Buenos Aires y Correo Argentino al resto del país. <a href="envios.html">Ver envíos</a></p>
+        </li>
+        <li class="datos__item">
+          <h3 class="datos__titulo">Cambios</h3>
+          <p>Tenés 5 días desde que recibís la prenda para cambiarla. <a href="cambios.html">Ver cambios</a></p>
+        </li>
+      </ul>
+    </section>
   </main>
+
+  <footer id="pie" class="pie"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/tarjeta.js"></script>
+  <script src="js/portada.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/carrito.js"></script>
+  <script src="js/contacto.js"></script>
+  <script src="js/pie.js"></script>
 </body>
 </html>
