@@ -33,7 +33,7 @@ Un ambiente = una planilla de Google + su Apps Script + su sitio (SPEC §3 y §6
 ### 2. Publicar el Web App
 
 1. **Implementar > Nueva implementación > Aplicación web**, ejecutar como "Yo" y acceso "Cualquier usuario" (el manifiesto ya lo declara; Mercado Pago necesita llamar sin iniciar sesión). Con `clasp deploy` pide confirmación por guarda.
-2. Google pide autorizar los permisos: planilla, servicios externos (Mercado Pago) y **enviar mails** (`MailApp`, #14).
+2. Google pide autorizar los permisos: planilla, servicios externos (Mercado Pago y, si se configura, MiCorreo) y **enviar mails** (`MailApp`, #14).
 3. Guardar la URL que termina en `/exec`.
 
 > Cada vez que cambia el código hay que **actualizar la misma implementación** (Implementar > Gestionar implementaciones > editar > versión nueva). Una implementación nueva cambia la URL y rompe la `apiUrl` de `ambientes.json` y `WEBAPP_URL`.
@@ -49,13 +49,22 @@ En **Configuración del proyecto > Propiedades del script** (nunca en el repo ni
 | `SITIO_URL` | La dirección del sitio de pruebas, terminada en `/pruebas/` (paso 5), por ejemplo `https://malbeldas.github.io/sisa/pruebas/` |
 | `WEBAPP_URL` | La URL `/exec` del paso 2 |
 
+Opcional, para cotizar el correo en línea (#19, SPEC §4). Sin estas propiedades, el correo se cobra con el precio fijo de `config`:
+
+| Propiedad | Valor |
+|---|---|
+| `MICORREO_USUARIO` y `MICORREO_CLAVE` | Usuario y contraseña de la API que da Correo Argentino a la cuenta MiCorreo de las dueñas (formulario de MiCorreo). Los pega quien tenga acceso a la cuenta, directo acá: nunca por chat, mail, planilla ni repo. |
+| `MICORREO_CUSTOMER_ID` | Número de cliente de la cuenta MiCorreo. |
+| `MICORREO_AMBIENTE` | `pruebas` (API de prueba de Correo) o `produccion` (API real; solo cotiza, no genera envíos). Las credenciales de cada API son distintas. |
+
 ### 4. Datos de la planilla
 
 1. **SISA > Armar planilla**: crea las pestañas, desplegables, `instrucciones` y las claves de `config` que falten. Se puede volver a correr cuando cambie el esquema: no borra lo cargado.
-2. En `config`: revisar `mail_avisos` y cargar `envio_correo_domicilio` y `envio_correo_sucursal` (enteros, sin puntos). Sin ellos, los CP del interior solo ven el retiro. Montos provisorios hasta tener los reales: SPEC §9.
+2. En `config`: revisar `mail_avisos` y cargar `envio_correo_domicilio` y `envio_correo_sucursal` (enteros, sin puntos). Sin ellos, los CP del interior solo ven el retiro. Montos provisorios hasta tener los reales: SPEC §9. Son el respaldo cuando MiCorreo no cotiza.
+   Para la cotización en línea (#19), cargar también `correo_cp_origen` (CP desde donde salen los paquetes) y el paquete típico: `paquete_peso_g`, `paquete_alto_cm`, `paquete_ancho_cm` y `paquete_largo_cm` (enteros). Con todo eso y las propiedades de MiCorreo, un CP del interior ve el precio de Correo Argentino; si Correo no responde, ve el precio fijo.
 3. Cargar prendas en `productos`, una fila por color y talle en `variantes` (el color es obligatorio, #28) y los rangos de CP con moto en `zonas_envio`.
 4. **SISA > Revisar planilla** hasta que no muestre errores.
-5. **SISA > Revisar ambiente**: confirma que el token, `SITIO_URL` y `mail_avisos` corresponden a este ambiente. Nunca muestra el token.
+5. **SISA > Revisar ambiente**: confirma que el token, `SITIO_URL` y `mail_avisos` corresponden a este ambiente, y dice si el correo se cotiza con MiCorreo o con precio fijo. Nunca muestra el token ni la clave de MiCorreo.
 
 ### 5. Publicar el sitio (GitHub Pages)
 
@@ -92,6 +101,7 @@ Producción es **otra** planilla, **otro** Apps Script y **otra** implementació
    | `AMBIENTE` | `produccion` |
    | `SITIO_URL` | La dirección de la tienda, con `/` al final, por ejemplo `https://sisa.com.ar/` (sin `/pruebas/`) |
    | `WEBAPP_URL` | La URL `/exec` del Web App **de producción** |
+   | `MICORREO_*` | Opcional, como en pruebas, con `MICORREO_AMBIENTE` = `produccion` y las credenciales de la API real. |
 
 2. En `config`: `mail_avisos` = `sisa.tiendaweb@gmail.com`, los precios reales del correo y el WhatsApp. Cargar las prendas reales con su stock real.
 3. **SISA > Revisar planilla** y **SISA > Revisar ambiente** hasta que los dos digan que está todo en orden. Revisar ambiente tiene que decir "Ambiente: PRODUCCIÓN (pagos reales)".

@@ -231,19 +231,22 @@ function entorno({
   mp = {},
   lockLibre = true,
   pedidos = [CAB_PEDIDOS],
+  config = CONFIG,
+  micorreo = null,
 } = {}) {
   const libro = new LibroFalso();
   const cargar = (nombre, valores) => libro.insertSheet(nombre).getRange(1, 1, valores.length, valores[0].length).setValues(valores);
   cargar('productos', PRODUCTOS);
   cargar('variantes', VARIANTES);
   cargar('zonas_envio', ZONAS);
-  cargar('config', CONFIG);
+  cargar('config', config);
   cargar('pedidos', pedidos);
   cargar('items_pedido', [CAB_ITEMS]);
 
   const llamadas = [];
   const logs = [];
   const lock = { tomado: 0, liberado: 0 };
+  const orden = [];
   const respuestaMp = {
     users: mp.users || { codigo: 200, cuerpo: { id: 1, tags: ['normal'] } },
     preferencia: mp.preferencia || {
@@ -258,22 +261,28 @@ function entorno({
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in propiedades ? propiedades[k] : null) }) },
     LockService: {
       getScriptLock: () => ({
-        tryLock: () => { if (lockLibre) lock.tomado++; return lockLibre; },
+        tryLock: () => { orden.push('lock'); if (lockLibre) lock.tomado++; return lockLibre; },
         releaseLock: () => { lock.liberado++; },
       }),
     },
     UrlFetchApp: {
       fetch: (url, opciones) => {
         llamadas.push({ url, opciones, cuerpo: opciones.payload ? JSON.parse(opciones.payload) : null });
+        if (url.includes('correoargentino.com.ar')) {
+          orden.push('micorreo');
+          return micorreo(url);
+        }
         if (url.endsWith('/users/me')) return respuesta(respuestaMp.users);
         if (url.endsWith('/checkout/preferences')) return respuesta(respuestaMp.preferencia);
         throw new Error('URL inesperada');
       },
     },
+    CacheService: { getScriptCache: () => ({ get: () => null, put: () => {}, remove: () => {} }) },
+    Utilities: { base64Encode: (t) => Buffer.from(t).toString('base64'), Charset: { UTF_8: 'UTF-8' } },
     console: { error: registrar, log: registrar, warn: registrar, info: registrar },
   });
   const post = (c) => plano(ctx.resolverPost({ action: 'pedido' }, typeof c === 'string' ? c : JSON.stringify(c)));
-  return { ctx, libro, llamadas, logs, lock, post, hoja: (n) => libro.getSheetByName(n).valores() };
+  return { ctx, libro, llamadas, logs, lock, orden, post, hoja: (n) => libro.getSheetByName(n).valores() };
 }
 
 const fila = (cab, valores) => Object.fromEntries(cab.map((c, i) => [c, valores[i]]));
@@ -476,4 +485,49 @@ test('GET estado con un número que no existe o mal formado responde pedido_no_e
   assert.deepEqual(plano(e.ctx.resolverGet({ action: 'estado', id: 'ZZZZZZ' })), { ok: false, error: 'pedido_no_encontrado' });
   assert.deepEqual(plano(e.ctx.resolverGet({ action: 'estado', id: '<script>' })), { ok: false, error: 'pedido_no_encontrado' });
   assert.deepEqual(plano(e.ctx.resolverGet({ action: 'estado' })), { ok: false, error: 'pedido_no_encontrado' });
+});
+
+/* --- #19: cotización de MiCorreo en el pedido --- */
+
+const PROPS_MICORREO = {
+  MP_ACCESS_TOKEN: 'TEST-123', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test', WEBAPP_URL: 'https://script.google.com/macros/s/AKfy-123/exec',
+  MICORREO_USUARIO: 'u', MICORREO_CLAVE: 'c', MICORREO_CUSTOMER_ID: '0090000025', MICORREO_AMBIENTE: 'pruebas',
+};
+const CONFIG_PAQUETE = [...CONFIG, ['correo_cp_origen', '1417'], ['paquete_peso_g', 500], ['paquete_alto_cm', 5], ['paquete_ancho_cm', 25], ['paquete_largo_cm', 30]];
+const micorreoOk = (url) => (url.endsWith('/token')
+  ? { getResponseCode: () => 200, getContentText: () => JSON.stringify({ token: 'jwt' }) }
+  : { getResponseCode: () => 200, getContentText: () => JSON.stringify({ rates: [{ deliveredType: 'D', price: 11873.4 }, { deliveredType: 'S', price: 8120 }] }) });
+
+test('#19 calcularPedido usa el precio cotizado por MiCorreo y, si falta, el fijo', () => {
+  const c = cuerpo({ envio: { cp: '5000', opcion: 'correo_sucursal' } });
+  const r = plano(gs.calcularPedido(c, prendas(), ZONAS, CONFIG, { correo_domicilio: 11874, correo_sucursal: 8120 }));
+  assert.deepEqual(r.envio, { id: 'correo_sucursal', zona: '', precio: 8120 });
+  assert.equal(r.total, 91000 + 8120);
+  assert.equal(plano(gs.calcularPedido(c, prendas(), ZONAS, CONFIG, null)).envio.precio, 7000);
+});
+
+test('#19 SPEC §7.1: el pedido cobra el envío cotizado en el servidor, pedido antes del lock', () => {
+  const e = entorno({ propiedades: PROPS_MICORREO, config: CONFIG_PAQUETE, micorreo: micorreoOk });
+  const r = e.post(cuerpo({ envio: { cp: '5000', opcion: 'correo_domicilio', precio: 1 }, direccion: DIRECCION }));
+  assert.equal(r.ok, true);
+  const p = fila(CAB_PEDIDOS, e.hoja('pedidos')[1]);
+  assert.equal(p.precio_envio, 11874);
+  assert.equal(p.total, 91000 + 11874);
+  // La API externa nunca se llama con el lock tomado.
+  assert.deepEqual(e.orden, ['micorreo', 'micorreo', 'lock', 'lock']);
+  const pref = e.llamadas.find((l) => l.url.endsWith('/checkout/preferences'));
+  assert.ok(pref.cuerpo.items.some((i) => i.unit_price === 11874));
+});
+
+test('#19 escenario 2: con Correo caído, el pedido cobra el precio fijo', () => {
+  const e = entorno({ propiedades: PROPS_MICORREO, config: CONFIG_PAQUETE, micorreo: () => { throw new Error('Timeout'); } });
+  assert.equal(e.post(cuerpo({ envio: { cp: '5000', opcion: 'correo_domicilio' }, direccion: DIRECCION })).ok, true);
+  assert.equal(fila(CAB_PEDIDOS, e.hoja('pedidos')[1]).precio_envio, 9000);
+  assert.ok(e.logs.every((m) => !m.includes('5000') && !m.includes('Ana')));
+});
+
+test('#19 un pedido con moto o retiro en CABA no llama a MiCorreo', () => {
+  const e = entorno({ propiedades: PROPS_MICORREO, config: CONFIG_PAQUETE, micorreo: () => { throw new Error('no'); } });
+  assert.equal(e.post(cuerpo()).ok, true);
+  assert.equal(e.orden.includes('micorreo'), false);
 });

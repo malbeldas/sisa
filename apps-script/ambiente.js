@@ -10,6 +10,8 @@
  * - SITIO_URL apunta al sitio del ambiente: producción en la raíz y pruebas
  *   en /pruebas/ (scripts/armar-sitio.js).
  * - La pestaña config tiene mail_avisos.
+ * - Correo Argentino (#19): si la cotización con MiCorreo está activa o si se
+ *   usa el precio fijo, y si faltan propiedades de MiCorreo a medio cargar.
  *
  * Nunca muestra ni registra el token (SPEC §7.3).
  */
@@ -49,7 +51,31 @@ function revisarAmbiente(propiedades, valoresConfig) {
   if (!valoresConfig || !destinatarioAvisos(valoresConfig)) {
     errores.push('Falta o está mal mail_avisos en la pestaña config: las dueñas no recibirían los pedidos.');
   }
-  return { ambiente: ambiente, errores: errores };
+  return { ambiente: ambiente, errores: errores, correo: revisarMiCorreo(propiedades, valoresConfig, ambiente, errores) };
+}
+
+/**
+ * Estado de la cotización de Correo Argentino (#19). Suma a `errores` lo que
+ * hay que corregir y devuelve la línea que lo explica. No llama a MiCorreo y
+ * nunca muestra el usuario ni la clave.
+ */
+function revisarMiCorreo(propiedades, valoresConfig, ambiente, errores) {
+  var faltan = faltantesMiCorreo(propiedades);
+  if (faltan.length === 4) {
+    return 'Correo Argentino: precio fijo de config (la cotización con MiCorreo no está configurada).';
+  }
+  if (faltan.length) {
+    errores.push('Faltan o están mal estas propiedades de MiCorreo: ' + faltan.join(', ') + '. Mientras tanto, el correo se cobra con el precio fijo.');
+    return 'Correo Argentino: precio fijo de config (MiCorreo a medio configurar).';
+  }
+  var config = configMiCorreo(propiedades);
+  if (ambiente === 'produccion' && config.ambiente !== 'produccion') {
+    errores.push('MICORREO_AMBIENTE tiene que ser produccion en la tienda real.');
+  }
+  if (!valoresConfig || !paqueteDesdeConfig(valoresConfig)) {
+    return 'Correo Argentino: precio fijo de config (falta el paquete típico en config; Revisar planilla dice qué).';
+  }
+  return 'Correo Argentino: se cotiza en línea con MiCorreo (' + config.ambiente + '); si no responde, se usa el precio fijo de config.';
 }
 
 /** Texto de la ventana con el resultado de la revisión. */
@@ -63,6 +89,7 @@ function describirRevisionAmbiente(resultado) {
     lineas.push('Hay que corregir en Configuración del proyecto > Propiedades del script o en config:');
     resultado.errores.forEach(function (e) { lineas.push('- ' + e); });
   }
+  if (resultado.correo) lineas.push(resultado.correo);
   return lineas.join('\n');
 }
 
