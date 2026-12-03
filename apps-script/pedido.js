@@ -99,15 +99,19 @@ function calcularPedido(cuerpo, prendas, valoresZonas, valoresConfig) {
   // La dirección se pide según la opción calculada en el servidor.
   var datos = validarDatosClienta(cuerpo.clienta, cuerpo.direccion, opcion.domicilio);
 
-  var variantes = {};
+  // Un id que aparece dos veces no se vende: no se sabe qué prenda y precio
+  // eligió la clienta (#36). El catálogo ya no los publica; esto es por las dudas.
+  var variantes = Object.create(null);
+  var ambiguos = Object.create(null);
   prendas.forEach(function (p) {
     p.talles.forEach(function (t) {
+      if (t.id in variantes) ambiguos[t.id] = true;
       variantes[t.id] = { nombre: p.nombre, precio: p.precio, color: t.color, talle: t.talle, stock: t.stock };
     });
   });
 
   var lineas = items.map(function (it) {
-    var v = Object.prototype.hasOwnProperty.call(variantes, it.variante_id) ? variantes[it.variante_id] : null;
+    var v = it.variante_id in variantes && !(it.variante_id in ambiguos) ? variantes[it.variante_id] : null;
     if (!v || v.stock < it.cantidad) throw new ErrorSolicitud('sin_stock');
     return { variante_id: it.variante_id, nombre: v.nombre, color: v.color, talle: v.talle, precio: v.precio, cantidad: it.cantidad };
   });

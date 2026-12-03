@@ -84,7 +84,8 @@ function itemsDeUnPedido(valoresItems, idPedido) {
  * Stock nuevo de cada variante del pedido. Lógica pura.
  * `valoresVariantes`: la pestaña `variantes` con encabezados.
  * Devuelve { cambios: [{ fila, stock }] (fila de la planilla, desde 1),
- * faltantes: [variante_id] (sin fila o sin stock suficiente) }.
+ * faltantes: [variante_id] (sin fila, en más de una fila o sin stock
+ * suficiente) }.
  * El stock nunca queda negativo.
  */
 function descontarStock(valoresVariantes, items) {
@@ -105,11 +106,15 @@ function descontarStock(valoresVariantes, items) {
   var cambios = [];
   var faltantes = [];
   orden.forEach(function (id) {
+    // Con el id en más de una fila no se toca ninguna: no se sabe cuál es (#36).
     var fila = -1;
+    var repetido = false;
     for (var i = 1; i < valoresVariantes.length; i++) {
-      if (String(valoresVariantes[i][colId]).trim() === id) { fila = i; break; }
+      if (String(valoresVariantes[i][colId]).trim() !== id) continue;
+      if (fila !== -1) { repetido = true; break; }
+      fila = i;
     }
-    if (fila === -1) {
+    if (fila === -1 || repetido) {
       faltantes.push(id);
       return;
     }
