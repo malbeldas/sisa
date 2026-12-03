@@ -1,3 +1,7 @@
 node_modules/
 test-results/
 playwright-report/
+
+# Credenciales y configuración local de clasp (el repo es público)
+.clasp.json
+.clasprc.json
