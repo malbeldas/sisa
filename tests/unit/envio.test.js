@@ -6,15 +6,16 @@ const { LibroFalso, spreadsheetAppFalso } = require('../helpers/planilla-falsa')
 
 const plano = (v) => JSON.parse(JSON.stringify(v));
 
-const CAB_ZONAS = ['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio'];
+const CAB_ZONAS = ['cp_desde', 'cp_hasta', 'zona', 'metodo'];
 const CAB_CONFIG = ['clave', 'valor'];
 
-// Precios de prueba, no son los de SISA (SPEC §9, pregunta 2 al cliente).
+// Issue #30: la tabla solo dice qué CP tienen moto; la moto es "a convenir".
 const ZONAS = [
   CAB_ZONAS,
-  [1000, 1499, 'CABA', 'moto', 12000],
-  [1600, 1699, 'GBA', 'moto', 15000],
+  [1000, 1499, 'CABA', 'moto'],
+  [1600, 1699, 'GBA', 'moto'],
 ];
+const moto = (zona) => ({ id: 'moto', zona, precio: 0, a_convenir: true, domicilio: true });
 const CONFIG = [
   CAB_CONFIG,
   ['mail_avisos', 'sisa.tiendaweb@gmail.com'],
@@ -35,13 +36,24 @@ test('escenario 1: el retiro sale siempre, sin cargo', () => {
   }
 });
 
-// Escenario 2: moto con el precio de su zona.
-test('escenario 2: un CP de la tabla ve la moto con el precio de su zona y no ve el correo', () => {
-  assert.deepEqual(opciones('1416'), {
-    cp: '1416',
-    opciones: [RETIRO, { id: 'moto', zona: 'CABA', precio: 12000, domicilio: true }],
-  });
-  assert.deepEqual(opciones('1650').opciones[1], { id: 'moto', zona: 'GBA', precio: 15000, domicilio: true });
+// #30 escenario 1: moto a convenir, sin precio, con su zona.
+test('#30 escenario 1: un CP de la tabla ve la moto a convenir (precio 0) y no ve el correo', () => {
+  assert.deepEqual(opciones('1416'), { cp: '1416', opciones: [RETIRO, moto('CABA')] });
+  assert.deepEqual(opciones('1650').opciones[1], moto('GBA'));
+});
+
+test('#30: si quedó una columna precio vieja en zonas_envio, se ignora y la moto sigue a convenir', () => {
+  const vieja = [['cp_desde', 'cp_hasta', 'zona', 'metodo', 'precio'], [1000, 1499, 'CABA', 'moto', 12000]];
+  assert.deepEqual(opciones('1416', vieja).opciones[1], moto('CABA'));
+});
+
+// #30 escenario 6: las demás opciones no cambian.
+test('#30 escenario 6: retiro sin cargo y correo con precio; solo la moto es a convenir', () => {
+  for (const cp of ['1416', '5000']) {
+    const r = opciones(cp).opciones;
+    assert.deepEqual(r.filter((o) => o.a_convenir).map((o) => o.id), r.some((o) => o.id === 'moto') ? ['moto'] : []);
+  }
+  assert.ok(opciones('5000').opciones.filter((o) => o.id !== 'retiro').every((o) => o.precio > 0));
 });
 
 test('escenario 2: los bordes del rango cuentan', () => {
@@ -70,11 +82,11 @@ test('escenario 4: si falta un precio de correo, esa opción no sale (nunca "a c
   assert.deepEqual(ids(opciones('5000', ZONAS, soloSucursal)), ['retiro', 'correo_sucursal']);
 });
 
-test('escenario 4: toda opción tiene un precio entero desde 0', () => {
+test('escenario 4: toda opción tiene un precio entero desde 0; 0 solo el retiro o la moto a convenir', () => {
   for (const cp of ['1416', '1650', '5000']) {
     for (const o of opciones(cp).opciones) {
       assert.ok(Number.isInteger(o.precio) && o.precio >= 0, `${cp} ${o.id}`);
-      assert.ok(o.precio > 0 || o.id === 'retiro');
+      assert.ok(o.precio > 0 || o.id === 'retiro' || (o.id === 'moto' && o.a_convenir === true));
     }
   }
 });
@@ -82,10 +94,10 @@ test('escenario 4: toda opción tiene un precio entero desde 0', () => {
 test('una fila de zonas mal cargada se saltea', () => {
   const zonas = [
     CAB_ZONAS,
-    [1000, 1499, 'CABA', 'moto', ''],
-    [1600, 1500, 'GBA', 'moto', 15000],
-    [1700, 1799, 'Interior', 'moto', 15000],
-    [1800, 1899, 'GBA', 'bici', 15000],
+    [1000, 1499, 'CABA', ''],
+    [1600, 1500, 'GBA', 'moto'],
+    [1700, 1799, 'Interior', 'moto'],
+    [1800, 1899, 'GBA', 'bici'],
   ];
   for (const cp of ['1416', '1550', '1750', '1850']) {
     assert.deepEqual(ids(opciones(cp, zonas)), ['retiro', 'correo_domicilio', 'correo_sucursal'], cp);
@@ -93,8 +105,8 @@ test('una fila de zonas mal cargada se saltea', () => {
 });
 
 test('zona y método aceptan minúsculas y espacios; el precio puede venir como texto', () => {
-  const zonas = [CAB_ZONAS, ['1000', '1499', ' caba ', 'Moto', '12000']];
-  assert.deepEqual(opciones('1416', zonas).opciones[1], { id: 'moto', zona: 'CABA', precio: 12000, domicilio: true });
+  const zonas = [CAB_ZONAS, ['1000', '1499', ' caba ', 'Moto']];
+  assert.deepEqual(opciones('1416', zonas).opciones[1], moto('CABA'));
 });
 
 // Escenario 5: código mal formado.
@@ -136,7 +148,7 @@ test('GET ?action=envio responde ok con las opciones', () => {
   assert.deepEqual(plano(ctx.resolverGet({ action: 'envio', cp: '1650' })), {
     ok: true,
     cp: '1650',
-    opciones: [RETIRO, { id: 'moto', zona: 'GBA', precio: 15000, domicilio: true }],
+    opciones: [RETIRO, moto('GBA')],
   });
 });
 

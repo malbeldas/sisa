@@ -14,8 +14,8 @@ const RETIRO = { id: 'retiro', precio: 0, domicilio: false };
 function respuestaEnvio(cp) {
   if (!/^\d{4}$/.test(cp)) return { ok: false, error: 'cp_invalido' };
   const n = Number(cp);
-  if (n >= 1000 && n <= 1499) return { ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'CABA', precio: 12000, domicilio: true }] };
-  if (n >= 1600 && n <= 1699) return { ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'GBA', precio: 15000, domicilio: true }] };
+  if (n >= 1000 && n <= 1499) return { ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'CABA', precio: 0, a_convenir: true, domicilio: true }] };
+  if (n >= 1600 && n <= 1699) return { ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'GBA', precio: 0, a_convenir: true, domicilio: true }] };
   return {
     ok: true,
     cp,
@@ -72,19 +72,29 @@ test('escenario 1: con cualquier CP ve el retiro sin cargo, listo en 24/48 h há
   await expect(page.locator('#carrito-total')).toHaveText('$ 66.000');
 });
 
-test('escenario 2: un CP de CABA ve la moto con el precio de su zona y el total la suma', async ({ page }) => {
+test('#30 escenarios 1 y 2: un CP de CABA ve la moto a convenir y el total no la suma', async ({ page }) => {
   await preparar(page);
   await calcularCp(page, '1416');
   await expect(radios(page)).toHaveCount(2);
   const moto = opciones(page).locator('.opcion').filter({ hasText: 'Moto a domicilio' });
-  await expect(moto).toContainText('$ 12.000');
+  await expect(moto.locator('.opcion__precio')).toHaveText('A convenir');
   await expect(moto).toContainText('CABA');
+  await expect(moto).toContainText('24/48 h');
+  await expect(moto).toContainText('A convenir por WhatsApp');
+  await expect(moto).toContainText('se paga aparte');
   await expect(opciones(page)).not.toContainText('Correo');
+  await expect(page.locator('#carrito-nota-envio')).toHaveCount(0);
 
   await moto.click();
   await expect(moto.getByRole('radio')).toBeChecked();
-  await expect(page.locator('#carrito-envio')).toHaveText('$ 12.000');
-  await expect(page.locator('#carrito-total')).toHaveText('$ 78.000');
+  await expect(page.locator('#carrito-envio')).toHaveText('A convenir');
+  await expect(page.locator('#carrito-total')).toHaveText('$ 66.000');
+  await expect(page.locator('#carrito-nota-envio')).toContainText('El envío en moto se paga aparte');
+
+  // #30 escenario 6: el retiro sigue sin cargo y sin nota.
+  await radios(page).first().check();
+  await expect(page.locator('#carrito-envio')).toHaveText('Sin cargo');
+  await expect(page.locator('#carrito-nota-envio')).toHaveCount(0);
 });
 
 test('escenario 3: un CP fuera de la tabla ve correo a domicilio y a sucursal, cada uno con precio', async ({ page }) => {
@@ -157,7 +167,7 @@ test('cambiar la cantidad actualiza el total sin perder el envío', async ({ pag
   await calcularCp(page, '1416');
   await opciones(page).locator('.opcion').filter({ hasText: 'Moto' }).click();
   await panel(page).getByRole('button', { name: 'Sumar una unidad de Remera de lino, talle S' }).click();
-  await expect(page.locator('#carrito-total')).toHaveText('$ 103.000');
+  await expect(page.locator('#carrito-total')).toHaveText('$ 91.000');
   await expect(radios(page).nth(1)).toBeChecked();
 });
 
@@ -172,23 +182,23 @@ test('otro CP borra la opción elegida', async ({ page }) => {
 
 test('al volver a abrir, recalcula el CP guardado con los precios del servidor', async ({ page }) => {
   const pedidos = [];
-  let precio = 12000;
+  let precio = 9000;
   await preparar(page, {
     pedidos,
-    envio: (cp) => ({ ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'CABA', precio, domicilio: true }] }),
+    envio: (cp) => ({ ok: true, cp, opciones: [RETIRO, { id: 'correo_domicilio', precio, domicilio: true }] }),
   });
-  await calcularCp(page, '1416');
-  await opciones(page).locator('.opcion').filter({ hasText: 'Moto' }).click();
+  await calcularCp(page, '5000');
+  await opciones(page).locator('.opcion').filter({ hasText: 'Correo' }).click();
   const guardado = await page.evaluate(() => sessionStorage.getItem('sisa-envio'));
-  expect(JSON.parse(guardado)).toEqual({ cp: '1416', opcion: 'moto' });
+  expect(JSON.parse(guardado)).toEqual({ cp: '5000', opcion: 'correo_domicilio' });
 
-  precio = 13000;
+  precio = 9500;
   await page.reload();
   await page.locator('#abrir-carrito').click();
-  await expect(campoCp(page)).toHaveValue('1416');
+  await expect(campoCp(page)).toHaveValue('5000');
   await expect(radios(page).nth(1)).toBeChecked();
-  await expect(page.locator('#carrito-envio')).toHaveText('$ 13.000');
-  expect(pedidos).toEqual(['1416', '1416']);
+  await expect(page.locator('#carrito-envio')).toHaveText('$ 9.500');
+  expect(pedidos).toEqual(['5000', '5000']);
 });
 
 test('el CP no aparece en la consola', async ({ page }) => {

@@ -579,6 +579,7 @@ html:has(.panel[open]) { overflow: hidden; }
   margin: 0;
 }
 .resumen__fila--total { font-weight: 600; font-size: 18px; }
+.resumen__nota { margin: 0; font-size: 14px; color: var(--cacao); }
 
 /* Envío en el carrito (issue #10): código postal, "Calcular" y opciones */
 .envio { padding: 16px 0 24px; border-top: 1px solid var(--khaki); }

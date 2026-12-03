@@ -8,7 +8,7 @@ const { formatearPrecio } = require('../../web/js/catalogo-logica.js');
 const DATOS = { nombre: 'Ana Pérez', email: 'ana@ejemplo.com', telefono: '11 2345-6789', dni: '30.123.456' };
 const DIRECCION = { calle: 'Av. Siempreviva', numero: '742', piso: '', localidad: 'Villa del Parque' };
 const RETIRO = { id: 'retiro', precio: 0, domicilio: false };
-const MOTO = { id: 'moto', precio: 12000, domicilio: true, zona: 'CABA' };
+const MOTO = { id: 'moto', precio: 0, a_convenir: true, domicilio: true, zona: 'CABA' };
 const SUCURSAL = { id: 'correo_sucursal', precio: 7000, domicilio: false };
 
 test('escenario 1: con datos válidos y un envío elegido no falta nada', () => {

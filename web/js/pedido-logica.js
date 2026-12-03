@@ -60,6 +60,10 @@
     if (metodo === 'retiro') {
       return 'Lo preparamos para retirar en Villa del Parque: está listo en 24/48 h hábiles, de lunes a viernes, y te avisamos por WhatsApp.';
     }
+    if (metodo === 'moto') {
+      // Moto a convenir (#30): se paga aparte, fuera de Mercado Pago.
+      return 'Te escribimos por WhatsApp para coordinar el día, el horario y el costo de la moto. El envío se paga aparte: Mercado Pago cobró solo las prendas.';
+    }
     return 'Lo preparamos y te escribimos para coordinar la entrega.';
   }
 

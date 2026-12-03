@@ -34,30 +34,53 @@
     return n >= 1000 && n <= 9999 ? m[1] : null;
   }
 
+  var NOTA_MOTO = 'El envío en moto se paga aparte: el costo lo arreglamos por WhatsApp.';
+
+  /** La moto es "a convenir" (#30): sin precio en la tienda, se paga aparte. */
+  function aConvenir(opcion) {
+    return Boolean(opcion) && opcion.id === 'moto';
+  }
+
   /**
    * Filtra la respuesta del servidor: solo opciones conocidas, con precio
-   * entero (0 solo para el retiro). Una opción sin precio no se muestra nunca
-   * (no hay "a confirmar").
+   * entero. Precio 0 solo para el retiro (sin cargo) y la moto, que tiene que
+   * venir con `a_convenir: true`; la moto nunca suma un precio. Fuera de la
+   * moto no hay "a confirmar" (SPEC §4, acción `envio`).
    */
   function opcionesValidas(opciones) {
     if (!Array.isArray(opciones)) return [];
     return opciones.filter(function (o) {
       if (!o || !Object.prototype.hasOwnProperty.call(NOMBRES, o.id)) return false;
+      if (o.id === 'moto') return o.precio === 0 && o.a_convenir === true;
       if (!Number.isInteger(o.precio) || o.precio < 0) return false;
       return o.precio > 0 || o.id === 'retiro';
     });
   }
 
-  /** Textos de una opción: nombre, precio ("Sin cargo" o "$ 12.000") y detalle. */
+  /** Precio de una opción para mostrar: "Sin cargo", "A convenir" o "$ 12.000". */
+  function textoPrecio(opcion, formatearPrecio) {
+    if (aConvenir(opcion)) return 'A convenir';
+    return opcion.precio === 0 ? 'Sin cargo' : formatearPrecio(opcion.precio);
+  }
+
+  /** Textos de una opción: nombre, precio y detalle. */
   function textos(opcion, formatearPrecio) {
     var detalle = '';
     if (opcion.id === 'retiro') detalle = 'Listo en 24/48 h hábiles, de lunes a viernes. Te avisamos por WhatsApp.';
-    if (opcion.id === 'moto') detalle = ZONAS[opcion.zona] || '';
+    if (opcion.id === 'moto') {
+      detalle = (ZONAS[opcion.zona] ? ZONAS[opcion.zona] + '. ' : '') +
+        'Llega en 24/48 h. A convenir por WhatsApp: el día, el horario y el costo los arreglamos con vos y el envío se paga aparte.';
+    }
     return {
       nombre: NOMBRES[opcion.id],
-      precio: opcion.precio === 0 ? 'Sin cargo' : formatearPrecio(opcion.precio),
+      precio: textoPrecio(opcion, formatearPrecio),
       detalle: detalle
     };
+  }
+
+  /** Aclaración debajo del total: solo con la moto, que no está en el total. */
+  function notaTotal(opcion) {
+    return aConvenir(opcion) ? NOTA_MOTO : '';
   }
 
   function buscar(opciones, id) {
@@ -67,9 +90,13 @@
     return null;
   }
 
-  /** Total informativo: subtotal más el envío elegido (null si no eligió). */
+  /**
+   * Total informativo: subtotal más el envío elegido (null si no eligió).
+   * La moto no suma: se paga aparte.
+   */
   function total(subtotal, opcion) {
-    return opcion ? subtotal + opcion.precio : null;
+    if (!opcion) return null;
+    return aConvenir(opcion) ? subtotal : subtotal + opcion.precio;
   }
 
   /** Lee la elección guardada; si está rota, devuelve null. */
@@ -96,7 +123,10 @@
     ERROR_CP: ERROR_CP,
     normalizarCp: normalizarCp,
     opcionesValidas: opcionesValidas,
+    aConvenir: aConvenir,
+    textoPrecio: textoPrecio,
     textos: textos,
+    notaTotal: notaTotal,
     buscar: buscar,
     total: total,
     leer: leer,

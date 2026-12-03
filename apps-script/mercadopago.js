@@ -95,8 +95,8 @@ function verificarAmbienteMp(config) {
   }
 }
 
+// La moto no está: es "a convenir", precio 0, y se paga aparte (#30, SPEC §3).
 var NOMBRES_ENVIO = {
-  moto: 'Envío en moto',
   correo_domicilio: 'Correo Argentino a domicilio',
   correo_sucursal: 'Correo Argentino a sucursal'
 };

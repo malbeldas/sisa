@@ -11,7 +11,7 @@ const RETIRO = { id: 'retiro', precio: 0, domicilio: false };
 function respuestaEnvio(cp) {
   if (!/^\d{4}$/.test(cp)) return { ok: false, error: 'cp_invalido' };
   const n = Number(cp);
-  if (n >= 1000 && n <= 1499) return { ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'CABA', precio: 12000, domicilio: true }] };
+  if (n >= 1000 && n <= 1499) return { ok: true, cp, opciones: [RETIRO, { id: 'moto', zona: 'CABA', precio: 0, a_convenir: true, domicilio: true }] };
   return {
     ok: true,
     cp,
@@ -135,7 +135,8 @@ test('escenario 2: moto pide la dirección completa; retiro y sucursal no', asyn
   await page.getByLabel('Altura').fill('742');
   await page.getByLabel('Piso y depto (opcional)').fill('3 B');
   await page.getByLabel('Localidad').fill('Villa del Parque');
-  await expect(pagar(page)).toHaveText('Pagar $ 78.000');
+  // #30: la moto no suma, se paga solo lo de las prendas.
+  await expect(pagar(page)).toHaveText('Pagar $ 66.000');
   await pagar(page).click();
   await expect(page).toHaveURL(PAGO);
   expect(JSON.parse(enviados[0].cuerpo).direccion).toEqual({ calle: 'Av. Siempreviva', numero: '742', piso: '3 B', localidad: 'Villa del Parque' });
@@ -201,7 +202,7 @@ test('Enter en un campo no paga', async ({ page }) => {
   expect(enviados).toHaveLength(0);
 });
 
-test('escenario 4: el resumen muestra prendas, envío y total', async ({ page }) => {
+test('escenario 4 y #30 escenario 2: el resumen muestra prendas, envío y total; la moto dice "A convenir" y no suma', async ({ page }) => {
   await preparar(page, { envio: { cp: '1416', opcion: 'moto' } });
   await abrir(page);
   await verResumen(page);
@@ -211,8 +212,9 @@ test('escenario 4: el resumen muestra prendas, envío y total', async ({ page })
   await expect(resumen.locator('.resumen-linea').first()).toContainText('Talle S · 1 unidad');
   await expect(resumen.locator('.resumen-linea').first()).toContainText('$ 25.000');
   await expect(page.locator('#checkout-subtotal')).toHaveText('$ 66.000');
-  await expect(page.locator('#checkout-envio')).toHaveText('$ 12.000');
-  await expect(page.locator('#checkout-total')).toHaveText('$ 78.000');
+  await expect(page.locator('#checkout-envio')).toHaveText('A convenir');
+  await expect(page.locator('#checkout-total')).toHaveText('$ 66.000');
+  await expect(page.locator('#checkout-nota-envio')).toContainText('El envío en moto se paga aparte');
 });
 
 test('escenario 4: en celular el resumen es desplegable; en escritorio está a la vista', async ({ page }, info) => {
@@ -246,7 +248,19 @@ test('cambiar el envío en el checkout actualiza el total', async ({ page }) => 
   await verResumen(page);
   await expect(page.locator('#checkout-total')).toHaveText('$ 66.000');
   await page.getByRole('radio', { name: /Moto a domicilio/ }).check();
-  await expect(page.locator('#checkout-total')).toHaveText('$ 78.000');
+  await expect(page.locator('#checkout-envio')).toHaveText('A convenir');
+  await expect(page.locator('#checkout-total')).toHaveText('$ 66.000');
+  await expect(page.locator('#checkout-nota-envio')).toBeVisible();
+  await page.getByRole('radio', { name: /Retiro/ }).check();
+  await expect(page.locator('#checkout-nota-envio')).toHaveCount(0);
+});
+
+test('con correo el total suma el envío', async ({ page }) => {
+  await preparar(page, { envio: { cp: '5000', opcion: 'correo_domicilio' } });
+  await abrir(page);
+  await verResumen(page);
+  await expect(page.locator('#checkout-envio')).toHaveText('$ 9.000');
+  await expect(page.locator('#checkout-total')).toHaveText('$ 75.000');
 });
 
 test('una prenda que se quedó sin stock sale de la compra con aviso', async ({ page }) => {

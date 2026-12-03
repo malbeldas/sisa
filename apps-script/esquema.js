@@ -45,8 +45,7 @@ var ESQUEMA = [
       { clave: 'cp_desde', tipo: 'entero', requerido: true, min: 1000, max: 9999 },
       { clave: 'cp_hasta', tipo: 'entero', requerido: true, min: 1000, max: 9999 },
       { clave: 'zona', tipo: 'opcion', requerido: true, opciones: ['CABA', 'GBA'] },
-      { clave: 'metodo', tipo: 'opcion', requerido: true, opciones: ['moto'] },
-      { clave: 'precio', tipo: 'entero', requerido: true, min: 1 }
+      { clave: 'metodo', tipo: 'opcion', requerido: true, opciones: ['moto'] }
     ]
   },
   {
@@ -98,7 +97,7 @@ var ESQUEMA = [
  */
 var CONFIG_INICIAL = [
   ['mail_avisos', 'sisa.tiendaweb@gmail.com'],
-  ['whatsapp', ''],
+  ['whatsapp', '11 6424 4895'],
   ['instagram', ''],
   ['texto_cambios', ''],
   ['texto_arrepentimiento', ''],
