@@ -11,12 +11,13 @@ const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascrip
 // PNG de 1×1, para las fotos de prueba.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
 
-async function prepararSitio(page, respuestaApi) {
+// `ambiente`: 'produccion' por defecto; 'pruebas' muestra la franja y cambia las claves (#18).
+async function prepararSitio(page, respuestaApi, ambiente = 'produccion') {
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.href.startsWith(ORIGEN)) {
       if (url.pathname === '/js/config.js') {
-        return route.fulfill({ contentType: 'text/javascript', body: `window.SISA_CONFIG = { apiUrl: '${API}' };` });
+        return route.fulfill({ contentType: 'text/javascript', body: `window.SISA_CONFIG = { apiUrl: '${API}', ambiente: '${ambiente}' };` });
       }
       const archivo = path.join(WEB, path.normalize(url.pathname));
       if (!archivo.startsWith(WEB) || !fs.existsSync(archivo)) return route.fulfill({ status: 404 });

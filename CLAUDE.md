@@ -27,7 +27,7 @@ No hay glosario separado: el vocabulario está en `specs/SPEC.md`.
 - Tests: `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra.
 - Diseño: Figma Make "SISA Foundations y Home" y las guías de diseño (ver §3).
 
-Estructura de carpetas (confirmada en #15): `web/` (sitio estático), `apps-script/` (código del Apps Script, todos los archivos comparten el ámbito global como en Google), `tests/unit/` (`node:test`, corre con `npm test`), `tests/helpers/` (carga de `apps-script/` en un contexto `vm` y dobles de los servicios de Google), `tests/e2e/` (Playwright, cuando exista), `specs/`.
+Estructura de carpetas (confirmada en #15): `web/` (sitio estático), `apps-script/` (código del Apps Script, todos los archivos comparten el ámbito global como en Google), `tests/unit/` (`node:test`, corre con `npm test`), `tests/helpers/` (carga de `apps-script/` en un contexto `vm` y dobles de los servicios de Google), `tests/e2e/` (Playwright), `scripts/` (armado de la carpeta que publica GitHub Pages, #18), `specs/`. `ambientes.json` tiene la URL del Web App de cada ambiente.
 
 ---
 

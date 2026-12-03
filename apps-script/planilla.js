@@ -8,6 +8,7 @@
  *   Nunca borra ni pisa filas cargadas.
  * - Revisar planilla: busca errores en productos, variantes, zonas y config
  *   y los muestra en una ventana.
+ * - Revisar ambiente: revisa las propiedades del script (ambiente.js, #18).
  */
 
 var FILAS_CON_VALIDACION = 1000;
@@ -17,6 +18,7 @@ function onOpen() {
     .createMenu('SISA')
     .addItem('Armar planilla', 'armarPlanillaDesdeMenu')
     .addItem('Revisar planilla', 'revisarPlanillaDesdeMenu')
+    .addItem('Revisar ambiente', 'revisarAmbienteDesdeMenu')
     .addToUi();
 }
 
