@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Envíos | SISA</title>
+  <meta name="description" content="Cómo te llega tu compra: retiro en Villa del Parque, moto en CABA y Gran Buenos Aires y Correo Argentino.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="franja">
+    <div class="franja__interior">
+      <a href="arrepentimiento.html">Botón de arrepentimiento</a>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <article class="texto">
+      <h1 class="titulo">Envíos</h1>
+      <p>En el carrito ponés tu código postal y ves las opciones para tu zona, con su precio, antes de pagar.</p>
+
+      <h2>Retiro en Villa del Parque</h2>
+      <p>Sin cargo. Tu pedido está listo en 24/48 h hábiles, de lunes a viernes. Te avisamos por WhatsApp cuando esté armado para coordinar el retiro.</p>
+
+      <h2>Moto en CABA y Gran Buenos Aires</h2>
+      <p>Llega en 24/48 h. El costo varía según el barrio, así que es a convenir: te escribimos por WhatsApp para coordinar el día, el horario y el precio. La moto se paga aparte, no está incluida en el total que pagás con Mercado Pago.</p>
+
+      <h2>Correo Argentino al resto del país</h2>
+      <p>A domicilio o a sucursal. El precio lo ves en el carrito al poner tu código postal y se suma al total. Después del pago te escribimos para coordinar la entrega.</p>
+
+      <h2>Pago</h2>
+      <p>Pagás con Mercado Pago: dinero en cuenta, transferencia, débito o crédito. No aceptamos efectivo.</p>
+
+      <p>¿Dudas sobre tu envío? Escribinos por <a href="https://wa.me/5491164244895" rel="noopener">WhatsApp al 11 6424 4895</a>.</p>
+    </article>
+  </main>
+
+  <footer id="pie" class="pie"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/carrito.js"></script>
+  <script src="js/contacto.js"></script>
+  <script src="js/pie.js"></script>
+</body>
+</html>

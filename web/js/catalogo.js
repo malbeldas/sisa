@@ -43,36 +43,6 @@
     return { categoria: el.categoria.value, talle: el.talle.value, orden: el.orden.value };
   }
 
-  function tarjeta(prenda) {
-    var item = crear('li', 'card');
-    var agotada = L.sinStock(prenda);
-    if (agotada) item.classList.add('card--sin-stock');
-
-    var foto = crear('img', 'card__foto');
-    foto.src = prenda.fotos[0];
-    foto.alt = prenda.nombre;
-    foto.width = 600;
-    foto.height = 600;
-    foto.loading = 'lazy';
-    foto.decoding = 'async';
-    item.appendChild(foto);
-
-    // El nombre lleva a la ficha; el link cubre toda la card (ver .card__link en sisa.css).
-    var titulo = crear('h2', 'card__nombre');
-    var link = crear('a', 'card__link', prenda.nombre);
-    link.href = 'prenda.html?id=' + encodeURIComponent(prenda.id);
-    titulo.appendChild(link);
-    item.appendChild(titulo);
-    item.appendChild(crear('p', 'card__precio', L.formatearPrecio(prenda.precio)));
-
-    if (agotada) {
-      item.appendChild(crear('p', 'card__sin-stock', 'Sin stock'));
-    } else {
-      item.appendChild(crear('p', 'card__talles', 'Talles: ' + L.tallesConStock(prenda).join(' · ')));
-    }
-    return item;
-  }
-
   function mostrarEstado(mensaje, accion) {
     el.estado.replaceChildren();
     el.estado.hidden = false;
@@ -94,7 +64,7 @@
     var filtros = filtrosActuales();
     var lista = L.filtrarYOrdenar(prendas, filtros);
     el.resultados.textContent = L.textoResultados(lista.length);
-    el.grilla.replaceChildren.apply(el.grilla, lista.map(tarjeta));
+    el.grilla.replaceChildren.apply(el.grilla, lista.map(function (p) { return window.SisaTarjeta(p, 'h2'); }));
 
     if (lista.length > 0) {
       ocultarEstado();

@@ -91,6 +91,15 @@
     return '$ ' + String(Math.round(precio)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 
+  /**
+   * Prendas para la portada (#16): las primeras `cantidad` con stock, en el
+   * orden de la planilla. Las sin stock no se destacan.
+   */
+  function destacadas(prendas, cantidad) {
+    var n = cantidad == null ? 4 : cantidad;
+    return (prendas || []).filter(function (p) { return !sinStock(p); }).slice(0, n);
+  }
+
   function textoResultados(cantidad) {
     return cantidad === 1 ? '1 prenda' : cantidad + ' prendas';
   }
@@ -105,6 +114,7 @@
     filtrarYOrdenar: filtrarYOrdenar,
     hayFiltros: hayFiltros,
     formatearPrecio: formatearPrecio,
+    destacadas: destacadas,
     textoResultados: textoResultados
   };
 
