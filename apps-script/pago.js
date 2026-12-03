@@ -24,8 +24,12 @@
  *
  * Si al pagar ya no alcanza el stock (por ejemplo, se vendió en Marketplace o
  * dos clientas pagaron la última unidad, porque un pedido sin pago no reserva
- * stock), el pedido queda pagado igual, el stock baja hasta 0 y el log lo
- * avisa: hay que devolver el dinero (SPEC §8).
+ * stock), el pedido queda pagado igual, el stock baja hasta 0 y el mail a las
+ * dueñas lo avisa: hay que devolver el dinero (SPEC §8).
+ *
+ * Al pasar a pagado, y solo entonces, sale el mail a las dueñas (aviso.js,
+ * issue #14). Se manda después de soltar el lock; si falla, el pedido sigue
+ * pagado y el log lo dice.
  *
  * Los logs llevan solo números de pedido, de pago y de variante: nunca datos
  * de la clienta ni el token (SPEC §7.3 y §7.4).
@@ -154,6 +158,7 @@ function registrarPagoMp(parametros, cuerpo) {
   }
 
   var libro = SpreadsheetApp.getActiveSpreadsheet();
+  var aviso = null;
   var lock = tomarLock();
   try {
     var hojaPedidos = hojaDelLibro(libro, 'pedidos');
@@ -186,7 +191,8 @@ function registrarPagoMp(parametros, cuerpo) {
     var hojaVariantes = hojaDelLibro(libro, 'variantes');
     revisarEncabezadosHoja(hojaItems, 'items_pedido');
     revisarEncabezadosHoja(hojaVariantes, 'variantes');
-    var items = itemsDeUnPedido(hojaItems.getDataRange().getValues(), idPedido);
+    var valoresItems = hojaItems.getDataRange().getValues();
+    var items = itemsDeUnPedido(valoresItems, idPedido);
     var stock = descontarStock(hojaVariantes.getDataRange().getValues(), items);
 
     // Primero el estado: si algo falla después, un aviso repetido no vuelve
@@ -202,8 +208,10 @@ function registrarPagoMp(parametros, cuerpo) {
     // Apps Script junta las escrituras y las aplica al terminar: sin flush, otro
     // aviso que tome el lock leería el estado y el stock viejos (SPEC §7.2).
     SpreadsheetApp.flush();
+    aviso = { datos: datosAvisoPedido(hojaPedidos, fila, valoresItems, idPedido), faltantes: stock.faltantes };
   } finally {
     lock.releaseLock();
   }
+  if (aviso) mandarAvisoPedido(libro, aviso.datos, aviso.faltantes, mp.ambiente);
   return {};
 }

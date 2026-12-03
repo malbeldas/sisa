@@ -269,7 +269,7 @@ var TEXTO_INSTRUCCIONES = [
   'Un mismo código postal no puede estar en dos filas. Los códigos que no estén en esta tabla se envían por Correo Argentino, con el precio de la pestaña config. El retiro en Villa del Parque es sin cargo y no va acá.',
   '',
   'PESTAÑA config: datos generales de la tienda',
-  'mail_avisos: el mail que recibe el aviso de cada pedido pagado.',
+  'mail_avisos: una sola dirección de mail, que recibe el aviso de cada pedido pagado con las prendas, el envío y los datos de la clienta. Si el asunto dice DEVOLVER DINERO, al pagar no alcanzó el stock y hay que devolver lo que falta desde Mercado Pago.',
   'whatsapp, instagram, texto_cambios y texto_arrepentimiento: completar el valor en la columna valor. No cambies la columna clave.',
   'envio_correo_domicilio y envio_correo_sucursal: precio fijo en pesos del envío por Correo Argentino a domicilio y a sucursal, para los códigos postales que no están en zonas_envio. Número entero, sin puntos ni signo $. Si falta uno, la tienda no ofrece esa opción.',
   '',
