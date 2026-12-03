@@ -78,18 +78,20 @@ function itemsDelPedido(items) {
  * - `cuerpo`: lo que mandó el checkout.
  * - `prendas`: el resultado de `armarCatalogo` (solo prendas activas y bien cargadas).
  * - `valoresZonas`, `valoresConfig`: pestañas para `opcionesEnvio`.
+ * - `cotizacion` (opcional): precios de MiCorreo para el CP (#19), pedidos
+ *   antes de tomar el lock con `cotizacionCorreo`.
  *
  * Devuelve { lineas, subtotal, envio: { id, zona, precio }, cp, total, clienta, direccion }.
  * Errores (ErrorSolicitud): pedido_invalido, cp_invalido, envio_invalido,
  * datos_invalidos y sin_stock.
  */
-function calcularPedido(cuerpo, prendas, valoresZonas, valoresConfig) {
+function calcularPedido(cuerpo, prendas, valoresZonas, valoresConfig, cotizacion) {
   if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) throw new ErrorSolicitud('pedido_invalido');
   var items = itemsDelPedido(cuerpo.items);
 
   var envioPedido = cuerpo.envio && typeof cuerpo.envio === 'object' ? cuerpo.envio : {};
   if (typeof envioPedido.cp !== 'string' && typeof envioPedido.cp !== 'number') throw new ErrorSolicitud('cp_invalido');
-  var calculado = opcionesEnvio(envioPedido.cp, valoresZonas, valoresConfig);
+  var calculado = opcionesEnvio(envioPedido.cp, valoresZonas, valoresConfig, cotizacion);
   var opcion = null;
   calculado.opciones.forEach(function (o) {
     if (o.id === envioPedido.opcion) opcion = o;
@@ -245,11 +247,22 @@ function crearPedido(cuerpo) {
   var id;
   var calculo;
 
+  // La cotización de MiCorreo (#19) se pide antes del lock, para que una API
+  // lenta no frene los otros pedidos ni los avisos de pago. Sale de la caché
+  // de la cotización que vio la clienta en el carrito, si sigue vigente.
+  var envioPedido = cuerpo && typeof cuerpo === 'object' && cuerpo.envio && typeof cuerpo.envio === 'object' ? cuerpo.envio : {};
+  var cotizacion = null;
+  if (typeof envioPedido.cp === 'string' || typeof envioPedido.cp === 'number') {
+    var configAntes = leer('config');
+    revisarEncabezados('config', configAntes);
+    cotizacion = cotizacionCorreo(envioPedido.cp, leer('zonas_envio'), configAntes, cotizarConGoogle);
+  }
+
   // El lock hace que el stock leído y el pedido guardado sean de la misma foto
   // de la planilla, y que dos pedidos no reciban el mismo número.
   var lock = tomarLock();
   try {
-    calculo = calcularPedido(cuerpo, armarCatalogo(leer('productos'), leer('variantes')), leer('zonas_envio'), leer('config'));
+    calculo = calcularPedido(cuerpo, armarCatalogo(leer('productos'), leer('variantes')), leer('zonas_envio'), leer('config'), cotizacion);
     var hojaPedidos = hojaDelLibro(libro, 'pedidos');
     var hojaItems = hojaDelLibro(libro, 'items_pedido');
     revisarEncabezadosHoja(hojaPedidos, 'pedidos');

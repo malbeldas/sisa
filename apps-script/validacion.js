@@ -245,6 +245,29 @@ function validarConfig(valores) {
       errores.push({ pestana: 'config', fila: fila._fila, columna: 'valor', mensaje: 'El precio de ' + c.clave + ' tiene que ser un número entero mayor a 0, sin puntos ni signo $.' });
     }
   });
+
+  // Paquete típico para cotizar con MiCorreo (#19): es opcional (sin él se usa
+  // el precio fijo), pero si se cargó algo, tiene que estar completo y bien.
+  var paquete = CLAVES_PAQUETE.map(function (c) {
+    for (var i = 0; i < filas.length; i++) {
+      if (String(filas[i].clave == null ? '' : filas[i].clave).trim() === c.clave) return { def: c, fila: filas[i] };
+    }
+    return { def: c, fila: null };
+  });
+  var algunoCargado = paquete.some(function (p) { return p.fila && !estaVacio(p.fila.valor); });
+  if (algunoCargado) {
+    paquete.forEach(function (p) {
+      var c = p.def;
+      if (!p.fila || estaVacio(p.fila.valor)) {
+        errores.push({ pestana: 'config', fila: p.fila ? p.fila._fila : 0, columna: p.fila ? 'valor' : '', mensaje: 'Falta ' + c.clave + ' (' + c.nombre + '): sin todos los datos del paquete, el correo se cobra con el precio fijo.' });
+        return;
+      }
+      var n = aEntero(p.fila.valor);
+      if (n === null || n < c.min || n > c.max) {
+        errores.push({ pestana: 'config', fila: p.fila._fila, columna: 'valor', mensaje: c.clave + ' tiene que ser ' + c.nombre + ', número entero sin puntos.' });
+      }
+    });
+  }
   return errores;
 }
 
