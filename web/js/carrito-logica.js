@@ -95,10 +95,10 @@
 
   /**
    * Cruza el carrito con el catálogo (acción `catalogo`, SPEC §4) para
-   * mostrarlo: nombre, foto, talle, precio y stock salen del catálogo, nunca
+   * mostrarlo: nombre, foto, color, talle, precio y stock salen del catálogo, nunca
    * del navegador. Devuelve { lineas, items }:
    * - lineas: una por ítem, en el orden del carrito, con
-   *   { producto_id, variante_id, nombre, foto, talle, precio, stock, cantidad,
+   *   { producto_id, variante_id, nombre, foto, color, talle, precio, stock, cantidad,
    *     disponible, ajustada }. `disponible` es false si la prenda o el talle
    *   ya no están en el catálogo o no tienen stock. `ajustada` es true si la
    *   cantidad guardada pasaba el stock y se bajó al stock.
@@ -120,6 +120,7 @@
         variante_id: it.variante_id,
         nombre: prenda ? prenda.nombre : '',
         foto: prenda && prenda.fotos && prenda.fotos[0] ? prenda.fotos[0] : '',
+        color: variante && variante.color ? variante.color : '',
         talle: variante ? variante.talle : '',
         precio: prenda ? prenda.precio : 0,
         stock: stock,
@@ -152,6 +153,12 @@
     return n === 1 ? '1 prenda' : n + ' prendas';
   }
 
+  /** Color y talle de una línea, para el carrito y el checkout: "Negro · Talle M" (#28). */
+  function textoVariante(linea) {
+    var talle = 'Talle ' + linea.talle;
+    return linea.color ? linea.color + ' · ' + talle : talle;
+  }
+
   var api = {
     CLAVE: CLAVE,
     leer: leer,
@@ -162,7 +169,8 @@
     quitar: quitar,
     armarLineas: armarLineas,
     subtotal: subtotal,
-    textoCantidad: textoCantidad
+    textoCantidad: textoCantidad,
+    textoVariante: textoVariante
   };
 
   if (typeof module === 'object' && module.exports) {

@@ -39,14 +39,18 @@ function talleValido(valor) {
 }
 
 /**
- * Arma el catálogo: prendas activas, en el orden de la planilla, cada una con
- * sus talles ordenados S, M, L.
+ * Arma el catálogo: prendas activas, en el orden de la planilla. Cada una
+ * lleva `colores` (en el orden en que aparecen en `variantes`) y `talles`,
+ * una entrada por variante { id, color, talle, stock }, ordenadas por color
+ * y dentro de cada color S, M, L (#28).
  *
  * Una prenda se saltea si le falta id o nombre, si el precio no es un entero
  * mayor a 0, si no tiene ninguna foto https o si repite un id anterior.
- * Una variante se saltea si su talle o su stock no son válidos, o si repite el
- * talle de la misma prenda. Una prenda activa sin variantes válidas aparece
- * sin talles (sin stock).
+ * Una variante se saltea si le falta el color, si su talle o su stock no son
+ * válidos, o si repite color y talle de la misma prenda. El color se compara
+ * sin mayúsculas, acentos ni espacios de más ("negro " = "Negro") y se muestra
+ * como está escrito en la primera fila de ese color. Una prenda activa sin
+ * variantes válidas aparece sin colores ni talles (sin stock).
  */
 function armarCatalogo(valoresProductos, valoresVariantes) {
   revisarEncabezados('productos', valoresProductos);
@@ -74,25 +78,35 @@ function armarCatalogo(valoresProductos, valoresVariantes) {
       descripcion: texto(fila.descripcion),
       precio: precio,
       fotos: fotos,
+      colores: [],
       talles: []
     };
     prendas.push(prenda);
-    porId[id] = prenda;
+    porId[id] = { prenda: prenda, colores: {}, combinaciones: {} };
   });
 
   filasAObjetos(valoresVariantes).forEach(function (fila) {
-    var prenda = porId[texto(fila.producto_id)];
+    var datos = porId[texto(fila.producto_id)];
     var id = texto(fila.id);
+    var claveColor = normalizarTexto(fila.color).replace(/\s+/g, ' ');
     var talle = talleValido(fila.talle);
     var stock = aEntero(fila.stock);
-    if (!prenda || !id || !talle || stock === null || stock < 0) return;
-    var repetido = prenda.talles.some(function (t) { return t.talle === talle; });
-    if (repetido) return;
-    prenda.talles.push({ id: id, talle: talle, stock: stock });
+    if (!datos || !id || !claveColor || !talle || stock === null || stock < 0) return;
+    var combinacion = claveColor + '|' + talle;
+    if (datos.combinaciones[combinacion]) return;
+    datos.combinaciones[combinacion] = true;
+    if (!datos.colores[claveColor]) {
+      datos.colores[claveColor] = texto(fila.color).replace(/\s+/g, ' ');
+      datos.prenda.colores.push(datos.colores[claveColor]);
+    }
+    datos.prenda.talles.push({ id: id, color: datos.colores[claveColor], talle: talle, stock: stock });
   });
 
   prendas.forEach(function (prenda) {
-    prenda.talles.sort(function (a, b) { return TALLES_ORDEN.indexOf(a.talle) - TALLES_ORDEN.indexOf(b.talle); });
+    prenda.talles.sort(function (a, b) {
+      return prenda.colores.indexOf(a.color) - prenda.colores.indexOf(b.color) ||
+        TALLES_ORDEN.indexOf(a.talle) - TALLES_ORDEN.indexOf(b.talle);
+    });
   });
   return prendas;
 }

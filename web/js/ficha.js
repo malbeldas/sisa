@@ -1,7 +1,8 @@
 /**
  * Pantalla de ficha de prenda (issue #8). Lee el id de la URL
  * (prenda.html?id=P001), pide el catálogo al Apps Script (`?action=catalogo`,
- * SPEC §4) y muestra fotos, precio, talles y medidas. "Agregar al carrito"
+ * SPEC §4) y muestra fotos, precio, colores, talles y medidas (#28: primero
+ * el color, después el talle con el stock de ese color). "Agregar al carrito"
  * guarda en el navegador solo la variante y la cantidad (ver carrito-logica.js).
  */
 (function () {
@@ -21,6 +22,8 @@
     nombre: document.getElementById('nombre'),
     precio: document.getElementById('precio'),
     form: document.getElementById('form-talle'),
+    colores: document.getElementById('colores'),
+    colorElegido: document.getElementById('color-elegido'),
     talles: document.getElementById('talles'),
     elegido: document.getElementById('talle-elegido'),
     boton: document.getElementById('agregar'),
@@ -59,17 +62,31 @@
     }
   }
 
-  function talleActual() {
-    var marcado = el.form.querySelector('input[name="talle"]:checked');
-    return marcado ? marcado.value : '';
+  function marcado(nombre) {
+    var input = el.form.querySelector('input[name="' + nombre + '"]:checked');
+    return input ? input.value : '';
   }
 
   function actualizarBoton() {
-    var talle = talleActual();
-    var estado = F.estadoBoton(prenda, talle);
+    var color = marcado('color');
+    var talle = marcado('talle');
+    var estado = F.estadoBoton(prenda, color, talle);
     el.boton.disabled = !estado.habilitado;
     el.boton.textContent = estado.texto;
-    el.elegido.textContent = F.opcionElegida(prenda, talle) ? 'Talle elegido: ' + talle : '';
+    el.colorElegido.textContent = color ? 'Color elegido: ' + color : '';
+    var talleOk = F.opcionesTalle(prenda, color).some(function (o) { return o.talle === talle && o.disponible; });
+    el.elegido.textContent = talleOk ? 'Talle elegido: ' + talle : '';
+  }
+
+  /* Vuelve a dibujar los talles con el stock del color elegido. Si el talle
+     marcado no tiene stock en ese color, queda sin elegir. */
+  function renderTalles() {
+    var color = marcado('color');
+    var talle = marcado('talle');
+    var opciones = F.opcionesTalle(prenda, color);
+    el.talles.replaceChildren.apply(el.talles, opciones.map(function (o) {
+      return opcionChip('talle', o.talle, o.disponible, o.disponible && o.talle === talle);
+    }));
   }
 
   function mostrarConfirmacion(texto, tipo) {
@@ -78,16 +95,19 @@
     el.confirmacion.hidden = false;
   }
 
-  function opcionTalle(opcion) {
-    var label = crear('label', 'talle' + (opcion.disponible ? '' : ' talle--sin-stock'));
+  /* Chip de radio para color o talle. Sin stock: tachado, con "Sin stock" y
+     sin poder elegirse. */
+  function opcionChip(nombre, valor, disponible, elegido) {
+    var label = crear('label', 'talle' + (disponible ? '' : ' talle--sin-stock'));
     var input = crear('input', 'visualmente-oculto');
     input.type = 'radio';
-    input.name = 'talle';
-    input.value = opcion.talle;
-    input.disabled = !opcion.disponible;
+    input.name = nombre;
+    input.value = valor;
+    input.disabled = !disponible;
+    input.checked = Boolean(elegido);
     label.appendChild(input);
-    label.appendChild(crear('span', 'talle__chip', opcion.talle));
-    if (!opcion.disponible) label.appendChild(crear('span', 'talle__nota', 'Sin stock'));
+    label.appendChild(crear('span', 'talle__chip' + (nombre === 'color' ? ' talle__chip--texto' : ''), valor));
+    if (!disponible) label.appendChild(crear('span', 'talle__nota', 'Sin stock'));
     return label;
   }
 
@@ -118,7 +138,11 @@
       el.fotos.setAttribute('aria-label', 'Fotos de ' + prenda.nombre + ' (' + prenda.fotos.length + ')');
     }
 
-    el.talles.replaceChildren.apply(el.talles, F.opcionesTalle(prenda).map(opcionTalle));
+    var inicial = F.colorInicial(prenda);
+    el.colores.replaceChildren.apply(el.colores, F.opcionesColor(prenda).map(function (o) {
+      return opcionChip('color', o.color, o.disponible, o.color === inicial);
+    }));
+    renderTalles();
 
     el.seccionDescripcion.hidden = !prenda.descripcion;
     el.descripcion.textContent = prenda.descripcion || '';
@@ -129,8 +153,9 @@
 
   function agregar(evento) {
     evento.preventDefault();
-    var talle = talleActual();
-    var opcion = F.opcionElegida(prenda, talle);
+    var color = marcado('color');
+    var talle = marcado('talle');
+    var opcion = F.opcionElegida(prenda, color, talle);
     if (!opcion) return;
     var items = leerCarrito();
     if (items === null) {
@@ -143,7 +168,7 @@
       return;
     }
     if (window.SisaCarritoPanel) window.SisaCarritoPanel.actualizarContador();
-    mostrarConfirmacion(F.textoConfirmacion(prenda, talle, r.resultado), r.resultado === 'agregado' ? 'ok' : '');
+    mostrarConfirmacion(F.textoConfirmacion(prenda, color, talle, r.resultado), r.resultado === 'agregado' ? 'ok' : '');
   }
 
   function mostrarEstado(mensaje, accion) {
@@ -189,8 +214,9 @@
       .catch(errorDeCarga);
   }
 
-  el.form.addEventListener('change', function () {
+  el.form.addEventListener('change', function (evento) {
     el.confirmacion.hidden = true;
+    if (evento.target && evento.target.name === 'color') renderTalles();
     actualizarBoton();
   });
   el.form.addEventListener('submit', agregar);

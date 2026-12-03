@@ -62,9 +62,11 @@ test('leer descarta texto roto e ítems mal formados', () => {
 // #9: cantidades, quitar, cruce con el catálogo y subtotal.
 const CATALOGO = [
   { id: 'P1', nombre: 'Remera de lino', precio: 25000, fotos: ['https://img.test/P1.png'],
-    talles: [{ id: 'P1-S', talle: 'S', stock: 2 }, { id: 'P1-M', talle: 'M', stock: 1 }, { id: 'P1-L', talle: 'L', stock: 0 }] },
+    colores: ['Crudo', 'Negro'],
+    talles: [{ id: 'P1-S', color: 'Crudo', talle: 'S', stock: 2 }, { id: 'P1-M', color: 'Crudo', talle: 'M', stock: 1 },
+      { id: 'P1-L', color: 'Crudo', talle: 'L', stock: 0 }, { id: 'P1-NEG-S', color: 'Negro', talle: 'S', stock: 1 }] },
   { id: 'P2', nombre: 'Pantalón recto', precio: 41000, fotos: ['https://img.test/P2.png'],
-    talles: [{ id: 'P2-L', talle: 'L', stock: 3 }] },
+    colores: ['Negro'], talles: [{ id: 'P2-L', color: 'Negro', talle: 'L', stock: 3 }] },
 ];
 const item = (producto_id, variante_id, cantidad) => ({ producto_id, variante_id, cantidad });
 
@@ -94,12 +96,25 @@ test('escenario 3: quitar saca la variante y el subtotal se actualiza', () => {
   assert.deepEqual(C.quitar(sinRemera, 'P2-L'), []);
 });
 
-test('escenario 1: cada línea trae foto, nombre, talle, precio y cantidad del catálogo', () => {
+test('escenario 1: cada línea trae foto, nombre, color, talle, precio y cantidad del catálogo', () => {
   const { lineas } = C.armarLineas([item('P1', 'P1-S', 2)], CATALOGO);
   assert.deepEqual(lineas, [{
     producto_id: 'P1', variante_id: 'P1-S', nombre: 'Remera de lino', foto: 'https://img.test/P1.png',
-    talle: 'S', precio: 25000, stock: 2, cantidad: 2, disponible: true, ajustada: false,
+    color: 'Crudo', talle: 'S', precio: 25000, stock: 2, cantidad: 2, disponible: true, ajustada: false,
   }]);
+});
+
+// #28 escenario 5: la misma prenda en dos colores son dos líneas, cada una con su color y talle.
+test('la misma prenda y talle en otro color es otra línea, con su stock', () => {
+  const r = C.agregar([item('P1', 'P1-S', 2)], 'P1', 'P1-NEG-S', 1);
+  assert.equal(r.resultado, 'agregado');
+  const { lineas } = C.armarLineas(r.items, CATALOGO);
+  assert.deepEqual(lineas.map((l) => [l.color, l.talle, l.stock, l.cantidad]), [['Crudo', 'S', 2, 2], ['Negro', 'S', 1, 1]]);
+  assert.deepEqual(lineas.map(C.textoVariante), ['Crudo · Talle S', 'Negro · Talle S']);
+});
+
+test('textoVariante sin color (carrito de antes de #28 con una variante vieja) dice solo el talle', () => {
+  assert.equal(C.textoVariante({ color: '', talle: 'M' }), 'Talle M');
 });
 
 test('una cantidad guardada mayor al stock se baja al stock y se avisa', () => {

@@ -166,7 +166,7 @@ test('cambiar la cantidad actualiza el total sin perder el envío', async ({ pag
   await preparar(page);
   await calcularCp(page, '1416');
   await opciones(page).locator('.opcion').filter({ hasText: 'Moto' }).click();
-  await panel(page).getByRole('button', { name: 'Sumar una unidad de Remera de lino, talle S' }).click();
+  await panel(page).getByRole('button', { name: 'Sumar una unidad de Remera de lino, Negro, talle S' }).click();
   await expect(page.locator('#carrito-total')).toHaveText('$ 91.000');
   await expect(radios(page).nth(1)).toBeChecked();
 });

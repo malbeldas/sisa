@@ -1,4 +1,5 @@
 // Issue #15: lo que cargan las dueñas se revisa antes de que lo lea la tienda.
+// Issue #28: variantes por color y talle.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { cargarAppsScript } = require('../helpers/apps-script');
@@ -8,7 +9,7 @@ const gs = cargarAppsScript();
 const plano = (v) => JSON.parse(JSON.stringify(v));
 
 const CAB_PRODUCTOS = ['id', 'nombre', 'categoria', 'descripcion', 'precio', 'fotos', 'activo'];
-const CAB_VARIANTES = ['id', 'producto_id', 'talle', 'stock'];
+const CAB_VARIANTES = ['id', 'producto_id', 'color', 'talle', 'stock'];
 const CAB_ZONAS = ['cp_desde', 'cp_hasta', 'zona', 'metodo'];
 const CAB_CONFIG = ['clave', 'valor'];
 
@@ -23,9 +24,9 @@ function datosValidos() {
     ],
     variantes: [
       CAB_VARIANTES,
-      ['P001-S', 'P001', 'S', 3],
-      ['P001-M', 'P001', 'M', 0],
-      ['P002-L', 'P002', 'L', '2'],
+      ['P001-S', 'P001', 'Negro', 'S', 3],
+      ['P001-M', 'P001', 'Negro', 'M', 0],
+      ['P002-L', 'P002', 'Negro', 'L', '2'],
     ],
     zonas_envio: [
       CAB_ZONAS,
@@ -98,7 +99,7 @@ test('alta: campos obligatorios vacíos', () => {
 test('alta: ids de prenda y de variante no se repiten', () => {
   const datos = datosValidos();
   datos.productos.push(['P001', 'Otra', 'remeras', '', 1000, FOTO, 'no']);
-  datos.variantes.push(['P001-S', 'P002', 'M', 1]);
+  datos.variantes.push(['P001-S', 'P002', 'Negro', 'M', 1]);
   const e = errores(datos);
   assert.equal(e.length, 2);
   assert.match(e[0].mensaje, /ya está en la fila 2/);
@@ -107,32 +108,56 @@ test('alta: ids de prenda y de variante no se repiten', () => {
 
 test('alta: talle fuera de S, M o L y stock negativo o con decimales', () => {
   const datos = datosValidos();
-  datos.variantes.push(['P002-XL', 'P002', 'XL', -1]);
-  datos.variantes.push(['P002-S', 'P002', 'S', 1.5]);
+  datos.variantes.push(['P002-XL', 'P002', 'Negro', 'XL', -1]);
+  datos.variantes.push(['P002-S', 'P002', 'Negro', 'S', 1.5]);
   const e = errores(datos);
   assert.deepEqual(e.map((x) => [x.fila, x.columna]), [[5, 'talle'], [5, 'stock'], [6, 'stock']]);
 });
 
 test('alta: la variante tiene que apuntar a una prenda existente', () => {
   const datos = datosValidos();
-  datos.variantes.push(['P999-S', 'P999', 'S', 1]);
+  datos.variantes.push(['P999-S', 'P999', 'Negro', 'S', 1]);
   const e = errores(datos);
   assert.equal(e.length, 1);
   assert.match(e[0].mensaje, /No hay ninguna prenda con id "P999"/);
 });
 
-test('alta: una prenda no puede tener dos filas del mismo talle', () => {
+// #28 escenario 1: una prenda no repite color y talle; el color es obligatorio.
+test('alta: una prenda no puede tener dos filas del mismo color y talle', () => {
   const datos = datosValidos();
-  datos.variantes.push(['P001-S2', 'P001', 's', 1]);
+  datos.variantes.push(['P001-S2', 'P001', ' negro ', 's', 1]);
   const e = errores(datos);
   assert.equal(e.length, 1);
-  assert.match(e[0].mensaje, /ya tiene el talle s en la fila 2/);
+  assert.equal(e[0].columna, 'talle');
+  assert.match(e[0].mensaje, /ya tiene el color negro en talle s en la fila 2/);
+});
+
+test('alta: el mismo talle en otro color es válido', () => {
+  const datos = datosValidos();
+  datos.variantes.push(['P001-BLA-S', 'P001', 'Blanco', 'S', 1]);
+  assert.deepEqual(errores(datos), []);
+});
+
+test('alta: una variante sin color es un error', () => {
+  const datos = datosValidos();
+  datos.variantes.push(['P001-L', 'P001', '', 'L', 1]);
+  const e = errores(datos);
+  assert.deepEqual(e.map((x) => [x.pestana, x.fila, x.columna, x.mensaje]), [['variantes', 5, 'color', 'No puede quedar vacía.']]);
+});
+
+test('una pestaña variantes sin la columna color pide volver a armar la planilla', () => {
+  const datos = datosValidos();
+  datos.variantes = [['id', 'producto_id', 'talle', 'stock'], ['P001-S', 'P001', 'S', 3]];
+  const e = errores(datos);
+  assert.equal(e.length, 1);
+  assert.equal(e[0].columna, 'color');
+  assert.match(e[0].mensaje, /Armar planilla/);
 });
 
 // Escenario 2: baja con stock 0 o activo en no es una carga válida.
 test('baja: stock 0 y activo en no son valores válidos', () => {
   const datos = datosValidos();
-  datos.variantes[1][3] = 0;
+  datos.variantes[1][4] = 0;
   datos.productos[1][6] = 'no';
   assert.deepEqual(errores(datos), []);
 });

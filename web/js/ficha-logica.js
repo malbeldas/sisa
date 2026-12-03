@@ -1,9 +1,12 @@
 /**
- * Lógica pura de la ficha de prenda (issue #8): talles, textos del botón y
- * de la confirmación. Sin DOM ni red, para poder testearla con node:test.
+ * Lógica pura de la ficha de prenda (issues #8 y #28): colores, talles, textos
+ * del botón y de la confirmación. Sin DOM ni red, para poder testearla con
+ * node:test.
  *
  * Una prenda es la que devuelve la acción `catalogo` del Apps Script
- * (SPEC §4): { id, nombre, categoria, descripcion, precio, fotos, talles: [{ id, talle, stock }] }.
+ * (SPEC §4): { id, nombre, categoria, descripcion, precio, fotos, colores,
+ * talles: [{ id, color, talle, stock }] }. Cada entrada de `talles` es una
+ * variante: un color en un talle.
  */
 (function (raiz) {
   'use strict';
@@ -20,41 +23,89 @@
     return null;
   }
 
+  function variantes(prenda) {
+    return Array.isArray(prenda.talles) ? prenda.talles : [];
+  }
+
+  function stockDe(v) {
+    return v && Number.isInteger(v.stock) && v.stock > 0 ? v.stock : 0;
+  }
+
   /**
-   * Opciones del selector: siempre S, M y L, en ese orden. Un talle que la
-   * prenda no tiene cargado, o con stock 0, sale como no disponible: se
-   * muestra tachado con "Sin stock" en vez de ocultarse.
+   * Opciones del selector de color, en el orden de la planilla. Un color sin
+   * stock en ningún talle sale como no disponible: se muestra tachado con
+   * "Sin stock" y no se puede elegir (#28 escenario 4).
    */
-  function opcionesTalle(prenda) {
-    var porTalle = {};
-    (prenda.talles || []).forEach(function (t) { porTalle[t.talle] = t; });
+  function opcionesColor(prenda) {
+    var lista = Array.isArray(prenda.colores) ? prenda.colores : [];
+    return lista.map(function (color) {
+      var disponible = variantes(prenda).some(function (v) { return v.color === color && stockDe(v) > 0; });
+      return { color: color, disponible: disponible };
+    });
+  }
+
+  /** Color ya elegido al abrir la ficha: el único, si la prenda tiene uno solo (#28 escenario 6). */
+  function colorInicial(prenda) {
+    var lista = opcionesColor(prenda);
+    return lista.length === 1 && lista[0].disponible ? lista[0].color : '';
+  }
+
+  /** El color, solo si existe y tiene stock en algún talle. */
+  function colorValido(prenda, color) {
+    var lista = opcionesColor(prenda);
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].color === color && lista[i].disponible) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Opciones del selector de talle: siempre S, M y L, en ese orden. Con un
+   * color elegido, el stock de cada talle es el de ese color. Sin color, un
+   * talle está disponible si algún color lo tiene, para poder elegir el talle
+   * primero. Un talle sin fila o con stock 0 sale tachado con "Sin stock".
+   */
+  function opcionesTalle(prenda, color) {
+    var conColor = colorValido(prenda, color);
     return TALLES.map(function (talle) {
-      var v = porTalle[talle];
-      var stock = v && v.stock > 0 ? v.stock : 0;
-      return { talle: talle, varianteId: v ? v.id : null, stock: stock, disponible: stock > 0 };
+      var delTalle = variantes(prenda).filter(function (v) {
+        return v.talle === talle && (!conColor || v.color === color);
+      });
+      var stock = delTalle.reduce(function (max, v) { return Math.max(max, stockDe(v)); }, 0);
+      var variante = conColor && delTalle.length ? delTalle[0] : null;
+      return { talle: talle, varianteId: variante ? variante.id : null, stock: stock, disponible: stock > 0 };
     });
   }
 
   function hayStock(prenda) {
-    return opcionesTalle(prenda).some(function (o) { return o.disponible; });
+    return opcionesColor(prenda).some(function (o) { return o.disponible; });
   }
 
-  /** Busca la opción elegida, solo si está disponible. */
-  function opcionElegida(prenda, talle) {
-    var lista = opcionesTalle(prenda);
-    for (var i = 0; i < lista.length; i++) {
-      if (lista[i].talle === talle && lista[i].disponible) return lista[i];
+  /** Talle disponible en las opciones dadas, o null. */
+  function talleDisponible(opciones, talle) {
+    for (var i = 0; i < opciones.length; i++) {
+      if (opciones[i].talle === talle && opciones[i].disponible) return opciones[i];
     }
     return null;
+  }
+
+  /** La variante elegida (color y talle con stock), o null. */
+  function opcionElegida(prenda, color, talle) {
+    if (!colorValido(prenda, color)) return null;
+    return talleDisponible(opcionesTalle(prenda, color), talle);
   }
 
   /**
    * Estado del botón de agregar: { habilitado, texto }.
    * Deshabilitado dice qué falta (guía visual-system, componente Botón).
    */
-  function estadoBoton(prenda, talle) {
+  function estadoBoton(prenda, color, talle) {
     if (!hayStock(prenda)) return { habilitado: false, texto: 'Sin stock' };
-    if (!opcionElegida(prenda, talle)) return { habilitado: false, texto: 'Elegí un talle' };
+    var faltaColor = !colorValido(prenda, color);
+    var faltaTalle = !talleDisponible(opcionesTalle(prenda, color), talle);
+    if (faltaColor && faltaTalle) return { habilitado: false, texto: 'Elegí un color y un talle' };
+    if (faltaColor) return { habilitado: false, texto: 'Elegí un color' };
+    if (faltaTalle) return { habilitado: false, texto: 'Elegí un talle' };
     return { habilitado: true, texto: 'Agregar al carrito' };
   }
 
@@ -65,15 +116,18 @@
   }
 
   /** Texto que confirma el resultado de agregar al carrito. */
-  function textoConfirmacion(prenda, talle, resultado) {
-    if (resultado === 'agregado') return 'Agregaste ' + prenda.nombre + ', talle ' + talle + ', al carrito.';
-    if (resultado === 'tope') return 'Ya tenés en el carrito todas las unidades disponibles de ' + prenda.nombre + ', talle ' + talle + '.';
-    return 'No hay stock de ' + prenda.nombre + ', talle ' + talle + '.';
+  function textoConfirmacion(prenda, color, talle, resultado) {
+    var cual = prenda.nombre + ', ' + color + ', talle ' + talle;
+    if (resultado === 'agregado') return 'Agregaste ' + cual + ', al carrito.';
+    if (resultado === 'tope') return 'Ya tenés en el carrito todas las unidades disponibles de ' + cual + '.';
+    return 'No hay stock de ' + cual + '.';
   }
 
   var api = {
     TALLES: TALLES,
     buscarPrenda: buscarPrenda,
+    opcionesColor: opcionesColor,
+    colorInicial: colorInicial,
     opcionesTalle: opcionesTalle,
     hayStock: hayStock,
     opcionElegida: opcionElegida,

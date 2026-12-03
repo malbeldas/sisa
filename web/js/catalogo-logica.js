@@ -3,7 +3,8 @@
  * Sin DOM ni red, para poder testearla con node:test.
  *
  * Una prenda es la que devuelve la acción `catalogo` del Apps Script
- * (SPEC §4): { id, nombre, categoria, descripcion, precio, fotos, talles: [{ id, talle, stock }] }.
+ * (SPEC §4): { id, nombre, categoria, descripcion, precio, fotos, colores,
+ * talles: [{ id, color, talle, stock }] }: una entrada por color y talle (#28).
  */
 (function (raiz) {
   'use strict';
@@ -44,11 +45,12 @@
     return lista.sort(function (a, b) { return a.valor.localeCompare(b.valor, 'es'); });
   }
 
-  /** Talles con stock, en orden S, M, L. */
+  /** Talles con stock en algún color, sin repetir, en orden S, M, L. */
   function tallesConStock(prenda) {
     return (prenda.talles || [])
       .filter(function (t) { return t.stock > 0; })
       .map(function (t) { return t.talle; })
+      .filter(function (talle, i, lista) { return lista.indexOf(talle) === i; })
       .sort(function (a, b) { return TALLES.indexOf(a) - TALLES.indexOf(b); });
   }
 

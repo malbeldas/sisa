@@ -17,11 +17,11 @@ const PRODUCTOS = [
   ['P3', 'Camisa vieja', 'camisas', '', 30000, FOTO, 'no'],
 ];
 const VARIANTES = [
-  ['id', 'producto_id', 'talle', 'stock'],
-  ['P1-S', 'P1', 'S', 2],
-  ['P1-M', 'P1', 'M', 0],
-  ['P2-L', 'P2', 'L', 3],
-  ['P3-S', 'P3', 'S', 5],
+  ['id', 'producto_id', 'color', 'talle', 'stock'],
+  ['P1-S', 'P1', 'Crudo', 'S', 2],
+  ['P1-M', 'P1', 'Crudo', 'M', 0],
+  ['P2-L', 'P2', 'Negro', 'L', 3],
+  ['P3-S', 'P3', 'Negro', 'S', 5],
 ];
 const ZONAS = [
   ['cp_desde', 'cp_hasta', 'zona', 'metodo'],
@@ -34,7 +34,7 @@ const CONFIG = [
 ];
 const CAB_PEDIDOS = ['id', 'fecha', 'estado', 'nombre', 'email', 'telefono', 'dni', 'metodo_envio', 'direccion', 'cp', 'zona',
   'precio_envio', 'subtotal', 'total', 'mp_preference_id', 'mp_payment_id'];
-const CAB_ITEMS = ['pedido_id', 'variante_id', 'nombre_snapshot', 'talle', 'precio_unitario_snapshot', 'cantidad'];
+const CAB_ITEMS = ['pedido_id', 'variante_id', 'nombre_snapshot', 'color', 'talle', 'precio_unitario_snapshot', 'cantidad'];
 
 const CLIENTA = { nombre: 'Ana Pérez', email: 'ana@ejemplo.com', telefono: '11 2345 6789', dni: '30123456' };
 const DIRECCION = { calle: 'Av. Siempreviva', numero: '742', piso: '3 B', localidad: 'Villa del Parque' };
@@ -92,8 +92,8 @@ test('escenario 1: precios, envío y total salen de la planilla, no del navegado
   });
   const r = calcular(c);
   assert.deepEqual(r.lineas, [
-    { variante_id: 'P1-S', nombre: 'Remera de lino', talle: 'S', precio: 25000, cantidad: 2 },
-    { variante_id: 'P2-L', nombre: 'Pantalón recto', talle: 'L', precio: 41000, cantidad: 1 },
+    { variante_id: 'P1-S', nombre: 'Remera de lino', color: 'Crudo', talle: 'S', precio: 25000, cantidad: 2 },
+    { variante_id: 'P2-L', nombre: 'Pantalón recto', color: 'Negro', talle: 'L', precio: 41000, cantidad: 1 },
   ]);
   assert.equal(r.subtotal, 91000);
   assert.deepEqual(r.envio, { id: 'moto', zona: 'CABA', precio: 0 });
@@ -290,8 +290,9 @@ test('POST pedido guarda el pedido pendiente_pago con el total del servidor y de
   assert.equal(p.mp_payment_id, '');
 
   assert.deepEqual(e.hoja('items_pedido').slice(1), [
-    [p.id, 'P1-S', 'Remera de lino', 'S', 25000, 2],
-    [p.id, 'P2-L', 'Pantalón recto', 'L', 41000, 1],
+    // #28 escenario 5: items_pedido guarda el color.
+    [p.id, 'P1-S', 'Remera de lino', 'Crudo', 'S', 25000, 2],
+    [p.id, 'P2-L', 'Pantalón recto', 'Negro', 'L', 41000, 1],
   ]);
 
   const pref = e.llamadas.find((l) => l.url.endsWith('/checkout/preferences'));

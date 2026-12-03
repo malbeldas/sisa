@@ -22,6 +22,7 @@ class RangoFalso {
   setFontWeight() { return this; }
   setNumberFormat(formato) { this.hoja.formatos.push({ col: this.col, formato }); return this; }
   setDataValidation(regla) { this.hoja.validaciones.push({ col: this.col, regla }); return this; }
+  clearDataValidations() { this.hoja.validaciones.push({ col: this.col, regla: null }); return this; }
   protect() {
     const proteccion = new ProteccionFalsa('RANGE');
     this.hoja.protecciones.push(proteccion);
@@ -65,6 +66,16 @@ class HojaFalsa {
   getMaxRows() { return this.maxFilas; }
   getMaxColumns() { return this.maxColumnas; }
   insertRowsAfter(_despues, cuantas) { this.maxFilas += cuantas; }
+  // Como Google: corre a la derecha las celdas desde esa columna.
+  insertColumnBefore(col) {
+    const corridas = new Map();
+    for (const [clave, v] of this.celdas) {
+      const [f, c] = clave.split(',').map(Number);
+      corridas.set(`${f},${c >= col ? c + 1 : c}`, v);
+    }
+    this.celdas = corridas;
+    this.maxColumnas += 1;
+  }
   appendRow(fila) {
     const n = this.getLastRow() + 1;
     if (n > this.maxFilas) this.maxFilas = n;

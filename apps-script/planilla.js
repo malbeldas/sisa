@@ -26,7 +26,7 @@ function onOpen() {
  */
 function armarPlanilla() {
   var libro = SpreadsheetApp.getActiveSpreadsheet();
-  var resumen = { creadas: [], conProblemas: [] };
+  var resumen = { creadas: [], actualizadas: [], conProblemas: [] };
 
   ESQUEMA.forEach(function (definicion) {
     var hoja = libro.getSheetByName(definicion.nombre);
@@ -39,8 +39,13 @@ function armarPlanilla() {
     if (hoja.getLastRow() === 0) {
       hoja.getRange(1, 1, 1, claves.length).setValues([claves]);
     } else {
-      var actuales = hoja.getRange(1, 1, 1, claves.length).getValues()[0]
-        .map(function (c) { return String(c).trim(); });
+      var actuales = leerCabecera(hoja, claves.length);
+      var nuevas = columnasParaAgregar(definicion, actuales);
+      if (nuevas.length) {
+        nuevas.forEach(function (n) { agregarColumna(hoja, n.posicion, n.clave); });
+        resumen.actualizadas.push(definicion.nombre);
+        actuales = leerCabecera(hoja, claves.length);
+      }
       var iguales = claves.every(function (c, i) { return actuales[i] === c; });
       if (!iguales) {
         // No se tocan los datos: la dueña o Maxi lo corrigen a mano.
@@ -62,12 +67,52 @@ function armarPlanilla() {
   return resumen;
 }
 
+function leerCabecera(hoja, columnas) {
+  return hoja.getRange(1, 1, 1, columnas).getValues()[0].map(function (c) { return String(c).trim(); });
+}
+
+/**
+ * Columnas `agregada` del esquema que le faltan a una pestaña armada antes de
+ * que existieran (por ejemplo `color` en variantes e items_pedido, #28).
+ * Lógica pura: si la fila 1 tiene exactamente los encabezados de antes, en
+ * orden, devuelve [{ clave, posicion }] con la posición final de cada columna
+ * (de menor a mayor, para insertarlas en ese orden). Si no, devuelve [].
+ */
+function columnasParaAgregar(definicion, actuales) {
+  var nuevas = [];
+  var viejas = [];
+  definicion.columnas.forEach(function (col, i) {
+    if (col.agregada) nuevas.push({ clave: col.clave, posicion: i + 1 });
+    else viejas.push(col.clave);
+  });
+  if (!nuevas.length) return [];
+  var tieneLasDeAntes = viejas.every(function (clave, i) { return actuales[i] === clave; });
+  var yaTieneAlguna = nuevas.some(function (n) { return actuales.indexOf(n.clave) !== -1; });
+  return tieneLasDeAntes && !yaTieneAlguna ? nuevas : [];
+}
+
+/**
+ * Inserta una columna vacía con su encabezado. Las filas cargadas se corren a
+ * la derecha sin perder datos. Se le sacan los desplegables que pudiera
+ * heredar de la columna vecina (por ejemplo S, M, L).
+ */
+function agregarColumna(hoja, posicion, clave) {
+  hoja.insertColumnBefore(posicion);
+  hoja.getRange(1, posicion).setValue(clave);
+  asegurarFilas(hoja, FILAS_CON_VALIDACION + 1);
+  hoja.getRange(2, posicion, FILAS_CON_VALIDACION, 1).clearDataValidations();
+}
+
 /** Texto para la dueña con lo que hizo el armado. */
 function describirArmado(resumen) {
   var lineas = [];
   lineas.push(resumen.creadas.length
     ? 'Pestañas creadas: ' + resumen.creadas.join(', ') + '.'
     : 'No hubo que crear pestañas.');
+  if (resumen.actualizadas.length) {
+    lineas.push('Se agregaron columnas nuevas en: ' + resumen.actualizadas.join(', ') +
+      '. En variantes, completá la columna color de cada fila: sin color, ese talle no se ve en la tienda.');
+  }
   if (resumen.conProblemas.length) {
     lineas.push('No se tocaron estas pestañas porque sus encabezados no coinciden con los esperados: ' +
       resumen.conProblemas.join(', ') + '. Revisá la fila 1 de cada una o avisale a Maxi.');
@@ -209,10 +254,11 @@ var TEXTO_INSTRUCCIONES = [
   'fotos: las direcciones de las fotos, que empiezan con https://. Una por línea (para pasar de línea dentro de la celda: Ctrl + Enter, o Cmd + Enter en Mac). La primera es la principal.',
   'activo: sí para que se vea en la tienda, no para ocultarla. Una prenda activa necesita al menos una foto.',
   '',
-  'PESTAÑA variantes: una fila por cada talle de cada prenda',
-  'id: un código que no se repite. Conviene el id de la prenda más el talle, por ejemplo P001-S.',
-  'producto_id: el id de la prenda tal cual está en la pestaña productos.',
-  'talle: S, M o L. Cada prenda tiene una sola fila por talle.',
+  'PESTAÑA variantes: una fila por cada color y talle de cada prenda',
+  'id: un código que no se repite. Conviene el id de la prenda más el color y el talle, por ejemplo P001-NEG-S. No lo cambies después de publicarlo.',
+  'producto_id: el id de la prenda tal cual está en la pestaña productos. Una remera que viene en tres colores es una sola prenda: se carga una vez en productos y tiene sus filas por color y talle acá.',
+  'color: el nombre del color que ve la clienta, por ejemplo Negro. Escribilo siempre igual en todas las filas de ese color.',
+  'talle: S, M o L. Cada prenda tiene una sola fila por color y talle.',
   'stock: cuántas unidades hay. 0 significa sin stock.',
   '',
   'PESTAÑA zonas_envio: códigos postales con envío en moto',
@@ -232,8 +278,9 @@ var TEXTO_INSTRUCCIONES = [
   'estado: pendiente_pago es que la clienta todavía no pagó (no reserva stock); pagado es que Mercado Pago confirmó el pago y la tienda ya bajó el stock; rechazado es que el pago no pasó; cancelado es que no se pudo crear el link de pago.',
   '',
   'Cosas de todos los días',
-  'Dar de alta una prenda: cargá la fila en productos con activo en sí, y una fila por talle en variantes con su stock.',
-  'Se vendió en Marketplace: bajá el stock de ese talle (a 0 si era la última) o poné activo en no para ocultar toda la prenda.',
+  'Dar de alta una prenda: cargá la fila en productos con activo en sí, y una fila por cada color y talle en variantes con su stock.',
+  'Llegó un color nuevo de una prenda que ya está: sumá sus filas en variantes con el mismo producto_id. Las fotos son las de la prenda.',
+  'Se vendió en Marketplace: bajá el stock de ese color y talle (a 0 si era la última) o poné activo en no para ocultar toda la prenda.',
   'Cambiar un precio: cambialo en productos. Los pedidos ya hechos guardan el precio que pagó la clienta.',
   'No borres filas de prendas que ya se vendieron por la web: mejor poné activo en no.'
 ];

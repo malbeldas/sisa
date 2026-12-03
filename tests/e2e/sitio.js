@@ -32,11 +32,22 @@ async function prepararSitio(page, respuestaApi) {
   });
 }
 
+// Prenda de un solo color (Negro): ids de variante `${id}-${talle}`.
 const prenda = (id, nombre, categoria, precio, talles, extra = {}) => ({
   id, nombre, categoria, descripcion: '', precio,
   fotos: [`https://img.test/${id}.png`],
   ...extra,
-  talles: Object.entries(talles).map(([talle, stock]) => ({ id: `${id}-${talle}`, talle, stock })),
+  colores: ['Negro'],
+  talles: Object.entries(talles).map(([talle, stock]) => ({ id: `${id}-${talle}`, color: 'Negro', talle, stock })),
+});
+
+// Prenda de varios colores (#28): `stock` = { color: { talle: stock } }; ids `${id}-${color}-${talle}`.
+const prendaColores = (id, nombre, categoria, precio, stock) => ({
+  id, nombre, categoria, descripcion: '', precio,
+  fotos: [`https://img.test/${id}.png`],
+  colores: Object.keys(stock),
+  talles: Object.entries(stock).flatMap(([color, porTalle]) =>
+    Object.entries(porTalle).map(([talle, n]) => ({ id: `${id}-${color}-${talle}`, color, talle, stock: n }))),
 });
 
 // Datos de prueba, no son prendas reales.
@@ -54,4 +65,11 @@ const CATALOGO = {
   ],
 };
 
-module.exports = { ORIGEN, CATALOGO, prepararSitio };
+// #28: una remera en tres colores; el rojo no tiene stock en ningún talle.
+const CON_COLORES = prendaColores('P6', 'Remera rayada', 'remeras', 27000, {
+  Negro: { S: 2, M: 0 },
+  Blanco: { M: 1, L: 3 },
+  Rojo: { S: 0, M: 0, L: 0 },
+});
+
+module.exports = { ORIGEN, CATALOGO, CON_COLORES, prepararSitio };

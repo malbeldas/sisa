@@ -19,7 +19,8 @@ test('arma todas las pestañas de SPEC §3 con sus encabezados y deja instruccio
   assert.deepEqual(resumen.conProblemas, []);
   assert.equal(libro.nombres()[0], 'instrucciones');
   assert.deepEqual(libro.getSheetByName('productos').valores()[0], ['id', 'nombre', 'categoria', 'descripcion', 'precio', 'fotos', 'activo']);
-  assert.deepEqual(libro.getSheetByName('variantes').valores()[0], ['id', 'producto_id', 'talle', 'stock']);
+  assert.deepEqual(libro.getSheetByName('variantes').valores()[0], ['id', 'producto_id', 'color', 'talle', 'stock']);
+  assert.deepEqual(libro.getSheetByName('items_pedido').valores()[0], ['pedido_id', 'variante_id', 'nombre_snapshot', 'color', 'talle', 'precio_unitario_snapshot', 'cantidad']);
   assert.deepEqual(libro.getSheetByName('zonas_envio').valores()[0], ['cp_desde', 'cp_hasta', 'zona', 'metodo']);
   for (const nombre of PESTANAS) assert.equal(libro.getSheetByName(nombre).filasFijas, 1, nombre);
 });
@@ -38,9 +39,10 @@ test('desplegables para talle, activo, zona y método; números enteros con mín
   const reglas = (nombre) => libro.getSheetByName(nombre).validaciones.map((v) => [v.col, JSON.parse(JSON.stringify(v.regla))]);
 
   const variantes = Object.fromEntries(reglas('variantes'));
-  assert.deepEqual(variantes[3].lista, ['S', 'M', 'L']);
-  assert.equal(variantes[4].min, 0);
-  assert.equal(variantes[4].permiteInvalido, false);
+  assert.equal(variantes[3], undefined, 'color es texto libre');
+  assert.deepEqual(variantes[4].lista, ['S', 'M', 'L']);
+  assert.equal(variantes[5].min, 0);
+  assert.equal(variantes[5].permiteInvalido, false);
 
   const productos = Object.fromEntries(reglas('productos'));
   assert.deepEqual(productos[7].lista, ['sí', 'no']);
@@ -103,6 +105,70 @@ test('si una pestaña existe con otros encabezados, no la toca y lo informa', ()
   assert.deepEqual(resumen.conProblemas, ['productos']);
   assert.deepEqual(vieja.valores(), [['codigo', 'titulo'], ['X', 'Algo']]);
   assert.equal(vieja.validaciones.length, 0);
+});
+
+// #28 escenario 1: una planilla armada antes de #28 recibe la columna color sin perder lo cargado.
+test('volver a armar una planilla sin color inserta la columna en variantes e items_pedido', () => {
+  const { libro, gs } = preparar();
+  const variantes = libro.insertSheet('variantes');
+  variantes.getRange(1, 1, 3, 4).setValues([
+    ['id', 'producto_id', 'talle', 'stock'],
+    ['P001-S', 'P001', 'S', 3],
+    ['P001-M', 'P001', 'M', 0],
+  ]);
+  variantes.getRange(2, 3).setDataValidation({ lista: ['S', 'M', 'L'] });
+  const items = libro.insertSheet('items_pedido');
+  items.getRange(1, 1, 2, 6).setValues([
+    ['pedido_id', 'variante_id', 'nombre_snapshot', 'talle', 'precio_unitario_snapshot', 'cantidad'],
+    ['ABC234', 'P001-S', 'Remera', 'S', 25000, 1],
+  ]);
+
+  const resumen = JSON.parse(JSON.stringify(gs.armarPlanilla()));
+
+  assert.deepEqual(resumen.actualizadas, ['variantes', 'items_pedido']);
+  assert.deepEqual(resumen.conProblemas, []);
+  assert.deepEqual(variantes.valores(), [
+    ['id', 'producto_id', 'color', 'talle', 'stock'],
+    ['P001-S', 'P001', '', 'S', 3],
+    ['P001-M', 'P001', '', 'M', 0],
+  ]);
+  assert.deepEqual(items.valores(), [
+    ['pedido_id', 'variante_id', 'nombre_snapshot', 'color', 'talle', 'precio_unitario_snapshot', 'cantidad'],
+    ['ABC234', 'P001-S', 'Remera', '', 'S', 25000, 1],
+  ]);
+  // La columna nueva no hereda el desplegable de talle.
+  const ultimaDeColor = variantes.validaciones.filter((v) => v.col === 3).at(-1);
+  assert.equal(ultimaDeColor.regla, null);
+
+  // Revisar planilla pide completar el color de las filas viejas.
+  const errores = JSON.parse(JSON.stringify(gs.revisarPlanilla()));
+  assert.deepEqual(errores.filter((e) => e.pestana === 'variantes' && e.columna === 'color').map((e) => [e.fila, e.columna]), [[2, 'color'], [3, 'color']]);
+
+  // Una segunda vez no inserta de nuevo.
+  const otra = JSON.parse(JSON.stringify(gs.armarPlanilla()));
+  assert.deepEqual(otra.actualizadas, []);
+  assert.equal(variantes.valores()[0].length, 5);
+});
+
+test('columnasParaAgregar solo actúa con los encabezados de antes exactos', () => {
+  const { gs } = preparar();
+  const def = gs.pestanaPorNombre('variantes');
+  const plano = (v) => JSON.parse(JSON.stringify(v));
+  assert.deepEqual(plano(gs.columnasParaAgregar(def, ['id', 'producto_id', 'talle', 'stock', ''])), [{ clave: 'color', posicion: 3 }]);
+  assert.deepEqual(plano(gs.columnasParaAgregar(def, ['id', 'producto_id', 'color', 'talle', 'stock'])), []);
+  assert.deepEqual(plano(gs.columnasParaAgregar(def, ['codigo', 'producto_id', 'talle', 'stock', ''])), []);
+  assert.deepEqual(plano(gs.columnasParaAgregar(gs.pestanaPorNombre('productos'), ['id'])), []);
+});
+
+test('el armado desde el menú avisa que hay que completar el color', () => {
+  const libro = new LibroFalso();
+  const app = spreadsheetAppFalso(libro);
+  const alertas = [];
+  app.getUi = () => ({ alert: (titulo, texto) => alertas.push([titulo, texto]), ButtonSet: { OK: 'OK' } });
+  libro.insertSheet('variantes').getRange(1, 1, 1, 4).setValues([['id', 'producto_id', 'talle', 'stock']]);
+  const gs = cargarAppsScript({ SpreadsheetApp: app });
+  gs.armarPlanillaDesdeMenu();
+  assert.match(alertas[0][1], /Se agregaron columnas nuevas en: variantes\. En variantes, completá la columna color/);
 });
 
 // Escenario 4: instrucciones que explican cada pestaña.

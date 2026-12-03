@@ -102,14 +102,14 @@ function calcularPedido(cuerpo, prendas, valoresZonas, valoresConfig) {
   var variantes = {};
   prendas.forEach(function (p) {
     p.talles.forEach(function (t) {
-      variantes[t.id] = { nombre: p.nombre, precio: p.precio, talle: t.talle, stock: t.stock };
+      variantes[t.id] = { nombre: p.nombre, precio: p.precio, color: t.color, talle: t.talle, stock: t.stock };
     });
   });
 
   var lineas = items.map(function (it) {
     var v = Object.prototype.hasOwnProperty.call(variantes, it.variante_id) ? variantes[it.variante_id] : null;
     if (!v || v.stock < it.cantidad) throw new ErrorSolicitud('sin_stock');
-    return { variante_id: it.variante_id, nombre: v.nombre, talle: v.talle, precio: v.precio, cantidad: it.cantidad };
+    return { variante_id: it.variante_id, nombre: v.nombre, color: v.color, talle: v.talle, precio: v.precio, cantidad: it.cantidad };
   });
 
   var subtotal = lineas.reduce(function (s, l) { return s + l.precio * l.cantidad; }, 0);
@@ -166,6 +166,7 @@ function filasItemsPedido(id, calculo) {
       pedido_id: celdaTexto(id),
       variante_id: celdaTexto(l.variante_id),
       nombre_snapshot: celdaTexto(l.nombre),
+      color: celdaTexto(l.color),
       talle: l.talle,
       precio_unitario_snapshot: l.precio,
       cantidad: l.cantidad

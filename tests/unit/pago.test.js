@@ -17,16 +17,16 @@ const PRODUCTOS = [
   ['P2', 'Pantalón recto', 'pantalones', '', 41000, FOTO, 'sí'],
 ];
 const VARIANTES = [
-  ['id', 'producto_id', 'talle', 'stock'],
-  ['P1-S', 'P1', 'S', 2],
-  ['P1-M', 'P1', 'M', 4],
-  ['P2-L', 'P2', 'L', 3],
+  ['id', 'producto_id', 'color', 'talle', 'stock'],
+  ['P1-S', 'P1', 'Crudo', 'S', 2],
+  ['P1-M', 'P1', 'Crudo', 'M', 4],
+  ['P2-L', 'P2', 'Negro', 'L', 3],
 ];
 const ZONAS = [['cp_desde', 'cp_hasta', 'zona', 'metodo'], [1000, 1499, 'CABA', 'moto']];
 const CONFIG = [['clave', 'valor'], ['envio_correo_domicilio', 9000], ['envio_correo_sucursal', 7000]];
 const CAB_PEDIDOS = ['id', 'fecha', 'estado', 'nombre', 'email', 'telefono', 'dni', 'metodo_envio', 'direccion', 'cp', 'zona',
   'precio_envio', 'subtotal', 'total', 'mp_preference_id', 'mp_payment_id'];
-const CAB_ITEMS = ['pedido_id', 'variante_id', 'nombre_snapshot', 'talle', 'precio_unitario_snapshot', 'cantidad'];
+const CAB_ITEMS = ['pedido_id', 'variante_id', 'nombre_snapshot', 'color', 'talle', 'precio_unitario_snapshot', 'cantidad'];
 const CLIENTA = { nombre: 'Ana Pérez', email: 'ana@ejemplo.com', telefono: '11 2345 6789', dni: '30123456' };
 
 const cuerpoPedido = (items = [{ variante_id: 'P1-S', cantidad: 2 }, { variante_id: 'P2-L', cantidad: 1 }]) => ({
@@ -151,7 +151,7 @@ function entorno({ lockLibre = true, variantes = VARIANTES } = {}) {
   const pagar = (idPago, pedido, extra = {}) => {
     pagos[idPago] = { id: Number(idPago), status: 'approved', currency_id: 'ARS', transaction_amount: pedido.total, external_reference: pedido.id, ...extra };
   };
-  const stock = () => Object.fromEntries(libro.getSheetByName('variantes').valores().slice(1).map((f) => [f[0], f[3]]));
+  const stock = () => Object.fromEntries(libro.getSheetByName('variantes').valores().slice(1).map((f) => [f[0], f[4]]));
   const consultas = () => llamadas.filter((l) => l.url.includes('/v1/payments/'));
   return { ctx, libro, pagos, llamadas, logs, lock, pedidos, crearPedido, avisar, pagar, stock, consultas };
 }
