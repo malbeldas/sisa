@@ -144,8 +144,13 @@
     mostrarEstado('No pudimos leer el carrito en este navegador. Revisá que no esté en modo privado.');
   }
 
+  /* Nombre para lectores de pantalla: "Remera, Negro, talle M". Sin color o
+     talle (variante que ya no está), se omiten en vez de quedar vacíos. */
   function etiqueta(linea) {
-    return linea.nombre + ', ' + linea.color + ', talle ' + linea.talle;
+    var partes = [linea.nombre];
+    if (linea.color) partes.push(linea.color);
+    if (linea.talle) partes.push('talle ' + linea.talle);
+    return partes.join(', ');
   }
 
   function botonCantidad(texto, accion, linea, deshabilitado) {

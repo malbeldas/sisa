@@ -314,7 +314,7 @@
             : sinStock.length + ' prendas de tu carrito se quedaron sin stock y las sacamos.', 'info');
         }
         ajustadas.forEach(function (l) {
-          aviso('Bajamos ' + l.nombre + ', ' + l.color + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
+          aviso('Bajamos ' + l.nombre + (l.color ? ', ' + l.color : '') + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
         });
         dibujarLineas();
         estado.hidden = true;
