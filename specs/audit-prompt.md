@@ -47,7 +47,7 @@ Para cada issue del rango, verificar en el historial de ediciones que su descrip
 - PRs R2 del rango sin `revisor-riesgo` antes del merge.
 - Hallazgos del revisor y cuáles se corrigieron; bugs posteriores que el revisor no vio.
 - Rondas de corrección por PR: más de 2 indica decisiones abiertas al planificar.
-- Cupo del plan por issue, según la línea de cada PR.
+- Cupo del plan por issue, según la línea de cada PR (`n/d` cuenta como dato faltante, no como violación).
 - Guardas que bloquearon algo, y si el bloqueo era correcto.
 
 ## 📘 Reporte esperado
