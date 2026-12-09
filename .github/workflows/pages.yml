@@ -1,14 +1,14 @@
-# Publica el sitio estático (web/) en GitHub Pages (SPEC §6, #35).
+# Publica el sitio estático en GitHub Pages (SPEC §6, #35 y #18):
+# producción en la raíz y pruebas en /pruebas/, con la apiUrl de ambientes.json.
 # Requiere Settings > Pages > Source: GitHub Actions.
-# Dos jobs (build y deploy), como el workflow de ejemplo de GitHub: el deploy
-# busca el artefacto recién subido y, en el mismo job, a veces todavía no lo ve.
-# Con jobs separados, volver a correr solo el deploy no duplica el artefacto.
+# Dos jobs (build y deploy), como el workflow de ejemplo de GitHub: así, volver
+# a correr solo el deploy no sube el artefacto dos veces.
 name: Pages
 
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/pages.yml']
+    paths: ['web/**', 'ambientes.json', 'scripts/armar-sitio.js', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,10 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/armar-sitio.js _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web
+          path: _site
 
   deploy:
     needs: build

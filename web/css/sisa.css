@@ -780,6 +780,16 @@ html:has(.panel[open]) { overflow: hidden; }
   .resultado__acciones .boton { width: 100%; }
 }
 
+/* Aviso del ambiente de pruebas, arriba de todo (#18): solo lo dibuja ambiente.js en pruebas */
+.aviso-ambiente {
+  margin: 0;
+  padding: 8px var(--margen);
+  background: var(--khaki);
+  color: var(--espresso);
+  font-size: 14px;
+  text-align: center;
+}
+
 /* Franja con el botón de arrepentimiento, arriba de todo (#16, Disposición 954/2025) */
 .franja {
   background: var(--espresso);

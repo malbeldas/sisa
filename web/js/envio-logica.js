@@ -9,7 +9,7 @@
 (function (raiz) {
   'use strict';
 
-  var CLAVE = 'sisa-envio';
+  var CLAVE = raiz.SisaAmbiente ? raiz.SisaAmbiente.clave('sisa-envio') : 'sisa-envio';
 
   var NOMBRES = {
     retiro: 'Retiro en Villa del Parque',

@@ -27,7 +27,7 @@ No hay glosario separado: el vocabulario está en `specs/SPEC.md`.
 - Tests: `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra.
 - Diseño: Figma Make "SISA Foundations y Home" y las guías de diseño (ver §3).
 
-Estructura de carpetas (confirmada en #15): `web/` (sitio estático), `apps-script/` (código del Apps Script, todos los archivos comparten el ámbito global como en Google), `tests/unit/` (`node:test`, corre con `npm test`), `tests/helpers/` (carga de `apps-script/` en un contexto `vm` y dobles de los servicios de Google), `tests/e2e/` (Playwright, cuando exista), `specs/`.
+Estructura de carpetas (confirmada en #15): `web/` (sitio estático), `apps-script/` (código del Apps Script, todos los archivos comparten el ámbito global como en Google), `tests/unit/` (`node:test`, corre con `npm test`), `tests/helpers/` (carga de `apps-script/` en un contexto `vm` y dobles de los servicios de Google), `tests/e2e/` (Playwright), `scripts/` (armado de la carpeta que publica GitHub Pages, #18), `specs/`. `ambientes.json` tiene la URL del Web App de cada ambiente.
 
 ---
 
@@ -133,7 +133,7 @@ Al cerrar cada deliverable (cada milestone: ambiente de pruebas del 15/12 y sali
 - Contratos detallados de las acciones del Apps Script (formato de request, response y errores): solo hay la lista de `specs/SPEC.md` §4.
 - Design system dentro del repo: las guías viven en los archivos del proyecto y en Figma Make; colores de error y ok son provisionales.
 - Convenciones de nombres del código (la estructura de carpetas está en §2).
-- Integración con la API de MiCorreo de Correo Argentino: pendiente de decisión y de credenciales.
+- Integración con la API de MiCorreo de Correo Argentino: la cotización está en `apps-script/micorreo.js` (#19, `specs/SPEC.md` §4); el contrato sale de un cliente no oficial y falta validarlo con credenciales reales. La creación de envíos en MiCorreo no está.
 - Textos legales finales de cambios y arrepentimiento (pendiente de revisión profesional, `specs/SPEC.md` §8).
 
 ---
