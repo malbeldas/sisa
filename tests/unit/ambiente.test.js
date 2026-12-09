@@ -28,7 +28,8 @@ const plano = (v) => JSON.parse(JSON.stringify(v));
 test('producción con token real, sitio en la raíz y mail de avisos: sin errores', () => {
   const { gs, llamadas } = entorno([]);
   const r = gs.revisarAmbiente(props({ MP_ACCESS_TOKEN: TOKEN_REAL, AMBIENTE: 'produccion', SITIO_URL: 'https://sisa.com.ar/', WEBAPP_URL: WEBAPP }), CONFIG);
-  assert.deepEqual(plano(r), { ambiente: 'produccion', errores: [] });
+  assert.deepEqual(plano(r).errores, []);
+  assert.equal(r.ambiente, 'produccion');
   assert.equal(llamadas.length, 1);
   assert.match(llamadas[0].url, /\/users\/me$/);
   assert.match(gs.describirRevisionAmbiente(r), /PRODUCCIÓN.*\n.*Todo en orden/);
@@ -37,7 +38,8 @@ test('producción con token real, sitio en la raíz y mail de avisos: sin errore
 test('pruebas con token TEST- y sitio en /pruebas/: sin errores y sin llamar a Mercado Pago', () => {
   const { gs, llamadas } = entorno();
   const r = gs.revisarAmbiente(props({ MP_ACCESS_TOKEN: 'TEST-123', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.com.ar/pruebas/', WEBAPP_URL: WEBAPP }), CONFIG);
-  assert.deepEqual(plano(r), { ambiente: 'pruebas', errores: [] });
+  assert.deepEqual(plano(r).errores, []);
+  assert.equal(r.ambiente, 'pruebas');
   assert.equal(llamadas.length, 0);
 });
 

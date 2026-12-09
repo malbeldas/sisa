@@ -74,7 +74,10 @@ test('config arranca con el mail de avisos, el WhatsApp y las claves pendientes 
   const config = libro.getSheetByName('config').valores();
   assert.deepEqual(config[1], ['mail_avisos', 'sisa.tiendaweb@gmail.com']);
   assert.deepEqual(config[2], ['whatsapp', '11 6424 4895']);
-  assert.deepEqual(config.slice(1).map((f) => f[0]), ['mail_avisos', 'whatsapp', 'instagram', 'texto_cambios', 'texto_arrepentimiento', 'envio_correo_domicilio', 'envio_correo_sucursal']);
+  assert.deepEqual(config.slice(1).map((f) => f[0]), ['mail_avisos', 'whatsapp', 'instagram', 'texto_cambios', 'texto_arrepentimiento', 'envio_correo_domicilio', 'envio_correo_sucursal',
+    'correo_cp_origen', 'paquete_peso_g', 'paquete_alto_cm', 'paquete_ancho_cm', 'paquete_largo_cm']);
+  // #19: el paquete típico arranca vacío (SPEC §9, pregunta 2 para el cliente): no se inventan medidas.
+  assert.ok(config.slice(8).every((f) => f[1] === ''));
 });
 
 test('volver a armar no borra lo cargado ni duplica config ni protecciones', () => {
@@ -88,7 +91,7 @@ test('volver a armar no borra lo cargado ni duplica config ni protecciones', () 
   gs.armarPlanilla();
 
   assert.deepEqual(productos.valores()[1], ['P001', 'Remera', 'remeras', '', 25000, 'https://a.test/1.jpg', 'sí']);
-  assert.equal(config.valores().length, 8);
+  assert.equal(config.valores().length, 13);
   assert.deepEqual(config.valores()[2], ['whatsapp', '1100000000']);
   assert.equal(productos.protecciones.length, 1);
   assert.equal(libro.nombres().filter((n) => n === 'instrucciones').length, 1);

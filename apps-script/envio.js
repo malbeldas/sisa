@@ -11,8 +11,9 @@
  * - Si el CP cae en un rango de `zonas_envio`, sale la moto "a convenir" (#30):
  *   precio 0 y `a_convenir: true`. No suma al total ni a Mercado Pago; el día,
  *   el horario y el costo se arreglan por WhatsApp y se paga aparte (SPEC §3, §5).
- * - Si no, sale Correo Argentino a domicilio y a sucursal, con el precio fijo
- *   de `config` (SPEC §5: no se cotiza en línea).
+ * - Si no, sale Correo Argentino a domicilio y a sucursal. El precio de cada
+ *   una es el que cotizó MiCorreo para ese CP (#19, `apps-script/micorreo.js`)
+ *   o, si no hay cotización, el precio fijo de `config` (respaldo).
  * - Nunca sale una opción sin precio ("a confirmar"): si falta un precio de
  *   correo, esa opción no sale y la dueña lo ve con "Revisar planilla". La moto
  *   es la única excepción (SPEC §4, acción `envio`).
@@ -83,14 +84,16 @@ function precioConfig(valoresConfig, clave) {
 }
 
 /**
- * Devuelve { cp, opciones } para el código postal. Cada opción tiene
+ * Devuelve { cp, opciones } para el código postal.
+ * `cotizacion` (opcional) = { correo_domicilio, correo_sucursal } con el precio
+ * de MiCorreo de cada opción o null; la que no tiene precio usa el de `config`. Cada opción tiene
  * id (retiro | moto | correo_domicilio | correo_sucursal), precio en pesos
  * (0 = sin cargo o, en la moto, a convenir) y domicilio (si hace falta la
  * dirección de la clienta); la moto lleva además su zona (CABA | GBA) y
  * `a_convenir: true`.
  * Tira ErrorSolicitud('cp_invalido') si el código está mal formado.
  */
-function opcionesEnvio(valorCp, valoresZonas, valoresConfig) {
+function opcionesEnvio(valorCp, valoresZonas, valoresConfig, cotizacion) {
   var cp = normalizarCp(valorCp);
   if (!cp) throw new ErrorSolicitud('cp_invalido');
   revisarEncabezados('config', valoresConfig);
@@ -101,11 +104,34 @@ function opcionesEnvio(valorCp, valoresZonas, valoresConfig) {
     opciones.push({ id: 'moto', zona: zona, precio: 0, a_convenir: true, domicilio: true });
   } else {
     CLAVES_CORREO.forEach(function (c) {
-      var precio = precioConfig(valoresConfig, c.clave);
+      var cotizado = cotizacion ? cotizacion[c.id] : null;
+      var valido = typeof cotizado === 'number' && Number.isInteger(cotizado) && cotizado >= 1;
+      var precio = valido ? cotizado : precioConfig(valoresConfig, c.clave);
       if (precio !== null) opciones.push({ id: c.id, precio: precio, domicilio: c.domicilio });
     });
   }
   return { cp: cp, opciones: opciones };
+}
+
+/**
+ * Cotización de MiCorreo para el CP (#19), o null si el CP es inválido, tiene
+ * moto o MiCorreo no cotizó. `cotizar(cp, valoresConfig)` hace la llamada.
+ * Se llama antes de tomar el lock: la API externa nunca lo retiene.
+ */
+function cotizacionCorreo(valorCp, valoresZonas, valoresConfig, cotizar) {
+  var cp = normalizarCp(valorCp);
+  if (!cp || zonaMoto(cp, valoresZonas)) return null;
+  return cotizar(cp, valoresConfig);
+}
+
+/** Cotiza con MiCorreo usando los servicios de Google; ante cualquier falla, null (precio fijo). */
+function cotizarConGoogle(cp, valoresConfig) {
+  try {
+    return cotizarMiCorreo(cp, valoresConfig, serviciosMiCorreo());
+  } catch (err) {
+    console.warn('MiCorreo no cotizó (servicios de Google no disponibles): se usa el precio fijo del correo.');
+    return null;
+  }
 }
 
 /** Lee la planilla vinculada y calcula las opciones del CP. */
@@ -118,5 +144,8 @@ function envioDesdePlanilla(valorCp) {
     if (!hoja) throw new ErrorPlanilla('Falta la pestaña ' + nombre + '.');
     return hoja.getDataRange().getValues();
   };
-  return opcionesEnvio(valorCp, leer('zonas_envio'), leer('config'));
+  var zonas = leer('zonas_envio');
+  var config = leer('config');
+  revisarEncabezados('config', config);
+  return opcionesEnvio(valorCp, zonas, config, cotizacionCorreo(valorCp, zonas, config, cotizarConGoogle));
 }

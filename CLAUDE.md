@@ -133,7 +133,7 @@ Al cerrar cada deliverable (cada milestone: ambiente de pruebas del 15/12 y sali
 - Contratos detallados de las acciones del Apps Script (formato de request, response y errores): solo hay la lista de `specs/SPEC.md` §4.
 - Design system dentro del repo: las guías viven en los archivos del proyecto y en Figma Make; colores de error y ok son provisionales.
 - Convenciones de nombres del código (la estructura de carpetas está en §2).
-- Integración con la API de MiCorreo de Correo Argentino: pendiente de decisión y de credenciales.
+- Integración con la API de MiCorreo de Correo Argentino: la cotización está en `apps-script/micorreo.js` (#19, `specs/SPEC.md` §4); el contrato sale de un cliente no oficial y falta validarlo con credenciales reales. La creación de envíos en MiCorreo no está.
 - Textos legales finales de cambios y arrepentimiento (pendiente de revisión profesional, `specs/SPEC.md` §8).
 
 ---

@@ -117,7 +117,13 @@ var CONFIG_INICIAL = [
   ['texto_cambios', ''],
   ['texto_arrepentimiento', ''],
   ['envio_correo_domicilio', ''],
-  ['envio_correo_sucursal', '']
+  ['envio_correo_sucursal', ''],
+  // Cotización en línea de MiCorreo (#19): si falta un dato, se usa el precio fijo.
+  ['correo_cp_origen', ''],
+  ['paquete_peso_g', ''],
+  ['paquete_alto_cm', ''],
+  ['paquete_ancho_cm', ''],
+  ['paquete_largo_cm', '']
 ];
 
 /** Nombre de la pestaña de instrucciones para las dueñas. */
