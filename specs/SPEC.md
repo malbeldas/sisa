@@ -119,7 +119,7 @@ Portada, páginas informativas y pie (#16):
 - **Correo Argentino:** API de MiCorreo (`api.correoargentino.com.ar/micorreo/v1`, o `apitest.` para pruebas) con `UrlFetchApp` y `CacheService` de Apps Script (#19).
 - **Email:** `MailApp` de Apps Script. Por ahora la planilla y el script son de la cuenta de Google de Maxi [Maxi 27/11]; antes de producción conviene pasarlos a una cuenta de SISA.
 - **Hosting y dominio:** GitHub Pages [Maxi 24/11]. Dominio propio, que pagan las dueñas [Cliente 02/12]; propuesta: `.com.ar` en NIC Argentina con DNS en Cloudflare. **[A validar: cliente]** nombre y titular del dominio (CUIT y Clave Fiscal nivel 2).
-- **Repo:** organización nueva en la cuenta personal de Maxi (malbeldas), con `base/` de malbeldas/prompts (guardas y `revisor-riesgo`) desde el día 1 [Maxi 24/11 y 27/11]. Público, para publicar el sitio con GitHub Pages: nada del repo es secreto (§7.3) [Maxi 03/12]. El sitio se publica desde `web/` con `.github/workflows/pages.yml` y el ambiente se arma con el README (#35). Un solo sitio de GitHub Pages sirve los dos ambientes (#18): producción en la raíz (con el dominio propio) y pruebas en `/pruebas/`. `scripts/armar-sitio.js` copia `web/` a cada lugar y escribe su `js/config.js` con la `apiUrl` de `ambientes.json` (no es secreta) y el ambiente; corta sin publicar si los dos ambientes apuntan al mismo Web App. El sitio de pruebas muestra arriba de todo "Ambiente de pruebas: los pagos no son reales y los pedidos no se envían.", guarda el carrito y el envío elegido con otra clave (`sisa-pruebas-carrito`, `sisa-pruebas-envio`) para que no se crucen con los de producción, y `robots.txt` pide no indexarlo. Producción es otra planilla, otro Apps Script y otra implementación, con credenciales reales de Mercado Pago (§7.3); los pasos están en el README. **[A validar: Maxi]** nombre de la organización y del repo.
+- **Repo:** `malbeldas/sisa`, en la cuenta personal de Maxi [Maxi 09/12], con `base/` de malbeldas/prompts (guardas y `revisor-riesgo`) desde el día 1 [Maxi 24/11 y 27/11]. Público, para publicar el sitio con GitHub Pages: nada del repo es secreto (§7.3) [Maxi 03/12]. El sitio se publica desde `web/` con `.github/workflows/pages.yml` y el ambiente se arma con el README (#35). Un solo sitio de GitHub Pages sirve los dos ambientes (#18): producción en la raíz (con el dominio propio) y pruebas en `/pruebas/`. `scripts/armar-sitio.js` copia `web/` a cada lugar y escribe su `js/config.js` con la `apiUrl` de `ambientes.json` (no es secreta) y el ambiente; corta sin publicar si los dos ambientes apuntan al mismo Web App. El sitio de pruebas muestra arriba de todo "Ambiente de pruebas: los pagos no son reales y los pedidos no se envían.", guarda el carrito y el envío elegido con otra clave (`sisa-pruebas-carrito`, `sisa-pruebas-envio`) para que no se crucen con los de producción, y `robots.txt` pide no indexarlo. Producción es otra planilla, otro Apps Script y otra implementación, con credenciales reales de Mercado Pago (§7.3); los pasos están en el README.
 - **Tests:** `node:test` para la lógica pura (precios, envío, carrito) y Playwright para el flujo de compra, como en catalogo-web [Maxi 27/11].
 
 ---
@@ -179,9 +179,9 @@ Portada, páginas informativas y pie (#16):
 
 ### Resueltas el 09/12 (Maxi)
 - Correo Argentino: cotización en línea con la API de MiCorreo y el precio fijo de `config` como respaldo (#19) [Maxi 09/12].
+- Repo: `malbeldas/sisa`, en la cuenta personal de Maxi (§6, #37) [Maxi 09/12].
 
 ### Para Maxi
-1. Nombre de la organización de GitHub y del repo.
 2. Colores de error (#9A3B2E) y ok (#4F6B4A): son provisionales, la guía no los define.
 4. Contraseñas en la página 10 de la guía: ¿les pedís a las dueñas que las cambien y las saquen del PDF?
 
