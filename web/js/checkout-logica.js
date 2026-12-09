@@ -173,6 +173,9 @@
       return 'Cambiaron las opciones de envío para tu código postal. Volvé a calcular el envío; no se te cobró nada.';
     }
     if (codigo === 'datos_invalidos') return 'Revisá tus datos y la dirección y probá de nuevo; no se te cobró nada.';
+    if (codigo === 'demora') {
+      return 'Abrir Mercado Pago tardó demasiado y cortamos la espera. No se te cobró nada: tocá Pagar para probar de nuevo.';
+    }
     return 'No pudimos abrir Mercado Pago. Probá de nuevo en un rato; no se te cobró nada.';
   }
 

@@ -5,19 +5,26 @@
  * text/plain (sin consulta previa de CORS) y muestra en la misma pantalla el
  * código de la solicitud. Los datos de la clienta no van en la URL, no se
  * escriben en la consola y no se guardan en el navegador (SPEC §7.4).
+ *
+ * Mientras espera (#48) el botón muestra el spinner y "Enviando…"; a los 8 s
+ * avisa que sigue en curso y a los 30 s corta con un error que deja reintentar
+ * (el servidor no duplica: la misma solicitud devuelve el mismo código).
  */
 (function () {
   'use strict';
 
   var A = window.SisaArrepentimiento;
+  var W = window.SisaEspera;
   var form = document.getElementById('form-arrepentimiento');
   if (!form || !A) return;
 
   var boton = document.getElementById('arrepentimiento-enviar');
   var aviso = document.getElementById('arrepentimiento-aviso');
   var resultado = document.getElementById('arrepentimiento-resultado');
+  var espera = document.getElementById('arrepentimiento-espera');
   var tocados = {};
   var enviando = false;
+  var llamada = null;
   // Al tocar el botón, el campo pierde el foco antes del click: si su error
   // apareciera ahí, el botón se correría y el click no llegaría. El envío
   // muestra todos los errores igual.
@@ -78,9 +85,11 @@
   }
 
   function terminar() {
+    if (llamada) llamada.cancelar();
+    llamada = null;
     enviando = false;
-    boton.textContent = 'Pedir el arrepentimiento';
-    boton.removeAttribute('aria-disabled');
+    espera.textContent = '';
+    W.listo(boton, 'Pedir el arrepentimiento');
   }
 
   function fallo(codigo) {
@@ -100,6 +109,11 @@
     titulo.focus();
   }
 
+  // Si la página vuelve con "atrás" desde la caché mientras enviaba, el botón se suelta.
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && enviando) terminar();
+  });
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (enviando) return;
@@ -112,26 +126,34 @@
     var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
     mostrarAviso('');
     enviando = true;
-    boton.textContent = 'Enviando…';
-    boton.setAttribute('aria-disabled', 'true');
+    W.cargando(boton, 'Enviando…');
     if (!url) {
       console.warn('SISA: falta apiUrl en js/config.js');
       fallo('');
       return;
     }
-    fetch(url + '?action=arrepentimiento', {
+    var esta = W.pedir(url + '?action=arrepentimiento', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(A.armarSolicitud(leerDatos()))
-    })
-      .then(function (resp) { return resp.json(); })
+    }, {
+      alDemorar: function () {
+        if (enviando) espera.textContent = 'Seguimos enviando tu solicitud. No cierres esta página.';
+      }
+    });
+    llamada = esta;
+    esta.promesa
       .then(function (datos) {
+        if (llamada !== esta) return;
         if (datos && datos.ok && A.codigoValido(datos.codigo)) {
           exito(datos.codigo, datos.repetida === true);
           return;
         }
         fallo(datos && !datos.ok ? datos.error : '');
       })
-      .catch(function () { fallo(''); });
+      .catch(function (e) {
+        if (llamada !== esta) return;
+        fallo(e && e.corte ? 'demora' : '');
+      });
   });
 })();

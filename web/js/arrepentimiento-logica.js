@@ -71,6 +71,9 @@
       return 'Ya recibimos varias solicitudes para ese pedido. Pedila por WhatsApp y la vemos con vos.';
     }
     if (codigo === 'datos_invalidos') return 'Revisá el número de pedido, tu nombre y tu email y probá de nuevo.';
+    if (codigo === 'demora') {
+      return 'Tu solicitud tardó demasiado y cortamos la espera. Tocá «Pedir el arrepentimiento» para probar de nuevo: si ya nos había llegado, te mostramos el mismo código.';
+    }
     return 'No pudimos registrar tu solicitud. Probá de nuevo en un rato o pedila por WhatsApp.';
   }
 
