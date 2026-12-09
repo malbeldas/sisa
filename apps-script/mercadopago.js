@@ -102,6 +102,19 @@ var NOMBRES_ENVIO = {
 };
 
 /**
+ * Título del ítem en Mercado Pago: "nombre · Negro · Talle M", sin el color si
+ * la variante no tiene (#38, el color es el de #28). Mercado Pago acepta hasta
+ * 256 caracteres.
+ */
+function tituloItemMp(linea) {
+  var color = String(linea.color == null ? '' : linea.color).trim();
+  var partes = [linea.nombre];
+  if (color) partes.push(color);
+  partes.push('Talle ' + linea.talle);
+  return partes.join(' · ').slice(0, 250);
+}
+
+/**
  * Preferencia de Checkout Pro para el pedido. Lógica pura.
  * Los montos salen del cálculo del servidor (SPEC §7.1). No se mandan datos
  * de la clienta: Mercado Pago se los pide en su página.
@@ -112,7 +125,7 @@ function preferenciaMp(id, calculo, sitioUrl, webAppUrl) {
   var items = calculo.lineas.map(function (l) {
     return {
       id: l.variante_id,
-      title: (l.nombre + ' · Talle ' + l.talle).slice(0, 250),
+      title: tituloItemMp(l),
       quantity: l.cantidad,
       unit_price: l.precio,
       currency_id: 'ARS'
