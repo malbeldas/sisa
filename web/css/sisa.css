@@ -661,6 +661,50 @@ html:has(.panel[open]) { overflow: hidden; }
   border: 1px solid var(--cacao);
   cursor: not-allowed;
 }
+/* Botón cargando (#48, visual-system.md): mantiene su color, spinner de 16 px
+   a la izquierda y no se achica. Gana sobre el aspecto deshabilitado de arriba. */
+.boton--cargando,
+.boton--cargando[aria-disabled="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: progress;
+}
+.boton--primario.boton--cargando,
+.boton--primario.boton--cargando[aria-disabled="true"],
+.boton--primario.boton--cargando[aria-disabled="true"]:hover {
+  background: var(--espresso);
+  color: var(--lino);
+  border: 1px solid var(--espresso);
+  cursor: progress;
+}
+.boton--secundario.boton--cargando,
+.boton--secundario.boton--cargando[aria-disabled="true"],
+.boton--secundario.boton--cargando[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--espresso);
+  border: 1px solid var(--espresso);
+  cursor: progress;
+}
+.boton__spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: boton-girar 0.8s linear infinite;
+}
+@keyframes boton-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .boton__spinner { animation: none; }
+}
+/* Aviso de que la espera sigue en curso, debajo del botón */
+.espera { margin: 8px 0 0; font-size: 14px; color: var(--cacao); }
+.espera:empty { display: none; }
+.pagar-error .aviso { margin: 16px 0 0; }
 .panel__pie a.boton { justify-content: center; }
 .aviso--info { border-left-color: var(--khaki); }
 

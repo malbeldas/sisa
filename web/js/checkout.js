@@ -9,14 +9,21 @@
  * escriben en la consola ni en la URL (SPEC §7.4). El total es informativo:
  * el servidor lo recalcula al crear el pedido (SPEC §7.1).
  *
+ * Pagar (#48): mientras crea el pedido muestra el spinner y "Abriendo Mercado
+ * Pago…", a los 8 s avisa que sigue en curso y a los 30 s corta con un error
+ * ("no se te cobró nada": un pedido sin pago no reserva stock, SPEC §7.2). Si
+ * la clienta vuelve de Mercado Pago con "atrás" y la página sale de la caché
+ * del navegador, el botón vuelve a estar usable.
+ *
  * Necesita config.js, catalogo-logica.js, carrito-logica.js,
- * envio-logica.js, envio.js y checkout-logica.js antes que este.
+ * envio-logica.js, espera.js, envio.js y checkout-logica.js antes que este.
  */
 (function () {
   'use strict';
 
   var C = window.SisaCarrito;
   var K = window.SisaCheckout;
+  var W = window.SisaEspera;
   var formatearPrecio = window.SisaCatalogo.formatearPrecio;
 
   var estado = document.getElementById('estado');
@@ -24,6 +31,8 @@
   var form = document.getElementById('form-checkout');
   var pagar = document.getElementById('pagar');
   var pagarEstado = document.getElementById('pagar-estado');
+  var pagarEspera = document.getElementById('pagar-espera');
+  var pagarError = document.getElementById('pagar-error');
   var avisos = document.getElementById('avisos');
   var direccion = document.getElementById('direccion');
   var direccionCp = document.getElementById('direccion-cp');
@@ -38,6 +47,7 @@
   var lineas = [];
   var items = [];
   var enviando = false;
+  var llamadaPedido = null;
   var cpEnvio = null;
 
   function crear(tag, clase, texto) {
@@ -222,10 +232,26 @@
     actualizar();
   });
 
-  function errorPago(codigo) {
+  function mostrarEspera(texto) {
+    pagarEspera.textContent = texto;
+  }
+
+  /** Deja Pagar como antes de tocarlo (sin aviso de error). */
+  function soltarPagar() {
+    if (llamadaPedido) llamadaPedido.cancelar();
+    llamadaPedido = null;
     enviando = false;
     pagarEstado.textContent = '';
-    aviso(K.mensajeErrorPedido(typeof codigo === 'string' ? codigo : ''), 'error');
+    mostrarEspera('');
+    W.listo(pagar);
+  }
+
+  // El error de Pagar va debajo del botón, donde está mirando la clienta.
+  function errorPago(codigo) {
+    soltarPagar();
+    var p = crear('p', 'aviso aviso--error', K.mensajeErrorPedido(typeof codigo === 'string' ? codigo : ''));
+    p.setAttribute('role', 'alert');
+    pagarError.replaceChildren(p);
     actualizar();
     pagar.focus();
   }
@@ -235,29 +261,40 @@
     var opcion = envio.elegida();
     var pedido = K.armarPedido(items, { cp: cpEnvio, opcion: opcion }, leerDatos());
     avisos.replaceChildren();
+    pagarError.replaceChildren();
     enviando = true;
-    pagar.textContent = 'Abriendo Mercado Pago…';
-    pagar.setAttribute('aria-disabled', 'true');
+    W.cargando(pagar, 'Abriendo Mercado Pago…');
     pagarEstado.textContent = 'Abriendo Mercado Pago…';
     if (!url) {
       console.warn('SISA: falta apiUrl en js/config.js');
       return Promise.resolve(errorPago());
     }
     // text/plain evita la consulta previa de CORS, que Apps Script no responde.
-    return fetch(url + '?action=pedido', {
+    var llamada = W.pedir(url + '?action=pedido', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(pedido)
-    })
-      .then(function (resp) { return resp.json(); })
+    }, {
+      alDemorar: function () {
+        if (llamadaPedido === llamada) mostrarEspera('Seguimos preparando tu pago. No cierres esta página.');
+      }
+    });
+    llamadaPedido = llamada;
+    return llamada.promesa
       .then(function (datos) {
+        if (llamadaPedido !== llamada) return;
         if (datos && datos.ok && K.urlPagoValida(datos.url_pago)) {
+          // El botón sigue cargando hasta que se va la página.
+          llamadaPedido = null;
           window.location.assign(datos.url_pago);
           return;
         }
         errorPago(datos && !datos.ok ? datos.error : '');
       })
-      .catch(function () { errorPago(''); });
+      .catch(function (e) {
+        if (llamadaPedido !== llamada) return;
+        errorPago(e && e.corte ? 'demora' : '');
+      });
   }
 
   form.addEventListener('submit', function (e) {
@@ -326,6 +363,15 @@
         mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar);
       });
   }
+
+  // Volver con "atrás" desde Mercado Pago puede restaurar la página tal como
+  // quedó (bfcache), con Pagar cargando: se suelta y se recalcula.
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted || !enviando) return;
+    soltarPagar();
+    pagarError.replaceChildren();
+    actualizar();
+  });
 
   cargar();
 })();

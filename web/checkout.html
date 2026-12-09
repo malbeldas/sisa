@@ -116,6 +116,8 @@
           <p class="pago__titulo">Pagás con Mercado Pago</p>
           <p class="pago__texto">Al tocar el botón se abre Mercado Pago para terminar la compra con dinero en cuenta, transferencia, débito o crédito.</p>
           <button id="pagar" class="boton boton--primario checkout__pagar" type="submit" form="form-checkout" aria-disabled="true">Completá tus datos y envío</button>
+          <p id="pagar-espera" class="espera" role="status" aria-live="polite"></p>
+          <div id="pagar-error" class="pagar-error"></div>
           <p id="pagar-estado" class="visualmente-oculto" role="status" aria-live="polite"></p>
         </section>
       </div>
@@ -129,6 +131,7 @@
   <script src="js/catalogo-logica.js"></script>
   <script src="js/carrito-logica.js"></script>
   <script src="js/envio-logica.js"></script>
+  <script src="js/espera.js"></script>
   <script src="js/envio.js"></script>
   <script src="js/checkout-logica.js"></script>
   <script src="js/checkout.js"></script>

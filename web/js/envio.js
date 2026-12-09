@@ -12,12 +12,18 @@
  * s.restaurar() recalcula el CP guardado al abrir el panel; s.cp() devuelve
  * el CP calculado.
  *
- * Necesita config.js, catalogo-logica.js y envio-logica.js antes que este.
+ * Mientras calcula (#48), "Calcular" muestra el spinner y "Calculando…"; a
+ * los 6 s avisa que sigue en curso y a los 30 s corta con un error que deja
+ * volver a calcular.
+ *
+ * Necesita config.js, catalogo-logica.js, envio-logica.js y espera.js antes que este.
  */
 (function () {
   'use strict';
 
   var E = window.SisaEnvio;
+  var W = window.SisaEspera;
+  var AVISO_ENVIO_MS = 6000;
   var formatearPrecio = window.SisaCatalogo.formatearPrecio;
 
   function crear(tag, clase, texto) {
@@ -57,6 +63,7 @@
     var cpCalculado = null;
     var elegidaId = null;
     var pedidoEnCurso = 0;
+    var llamada = null;
 
     var seccion = crear('section', 'envio');
     seccion.setAttribute('aria-labelledby', 'envio-titulo');
@@ -155,12 +162,15 @@
     function consultar(cp, preferida) {
       var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
       var numero = ++pedidoEnCurso;
+      if (llamada) llamada.cancelar();
+      llamada = null;
       limpiarError();
-      calcular.disabled = true;
+      W.cargando(calcular, 'Calculando…');
       estado.textContent = 'Calculando el envío…';
       var fallo = function (texto) {
         if (numero !== pedidoEnCurso) return;
-        calcular.disabled = false;
+        llamada = null;
+        W.listo(calcular, 'Calcular');
         estado.textContent = '';
         limpiarOpciones();
         // Un CP que no se pudo calcular no queda guardado (otro CP borra la opción).
@@ -171,14 +181,20 @@
         console.warn('SISA: falta apiUrl en js/config.js');
         return Promise.resolve(fallo('No pudimos calcular el envío. Probá de nuevo en un rato.'));
       }
-      return fetch(url + '?action=envio&cp=' + encodeURIComponent(cp))
-        .then(function (r) { return r.json(); })
+      llamada = W.pedir(url + '?action=envio&cp=' + encodeURIComponent(cp), {}, {
+        aviso: AVISO_ENVIO_MS,
+        alDemorar: function () {
+          if (numero === pedidoEnCurso) estado.textContent = 'Sigue calculando el envío, puede tardar unos segundos más.';
+        }
+      });
+      return llamada.promesa
         .then(function (datos) {
           if (numero !== pedidoEnCurso) return;
+          llamada = null;
           if (datos && datos.ok === false && datos.error === 'cp_invalido') return fallo(E.ERROR_CP);
           var validas = datos && datos.ok ? E.opcionesValidas(datos.opciones) : [];
           if (!validas.length) throw new Error('respuesta');
-          calcular.disabled = false;
+          W.listo(calcular, 'Calcular');
           opciones = validas;
           cpCalculado = cp;
           var anterior = elegidaId;
@@ -191,17 +207,20 @@
           // El precio puede haber cambiado aunque la opción sea la misma.
           if (elegidaId !== null || anterior !== null) alCambiar(elegida());
         })
-        .catch(function () {
-          fallo('No pudimos calcular el envío. Probá de nuevo en un rato.');
+        .catch(function (e) {
+          fallo(e && e.corte
+            ? 'El cálculo del envío tardó demasiado. Tocá Calcular para probar de nuevo.'
+            : 'No pudimos calcular el envío. Probá de nuevo en un rato.');
         });
     }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
+      // Un segundo toque mientras calcula no manda otra consulta.
+      if (llamada) return;
       var cp = E.normalizarCp(input.value);
       if (!cp) {
         pedidoEnCurso++;
-        calcular.disabled = false;
         estado.textContent = '';
         limpiarOpciones();
         borrarGuardado();
