@@ -82,6 +82,8 @@ Checkout (`web/checkout.html`): header solo con el logo (arriba, la franja del b
 
 Botones que esperan al Apps Script (#48): estado "cargando" de `web/js/espera.js` (clase `boton--cargando`, `aria-busy` y `aria-disabled`, mismo color del botón, spinner de 16 px que no gira con "reducir movimiento" y ancho que no se achica) y llamadas con aviso a los N segundos y corte a los 30 s con `AbortController`.
 
+Esqueletos de carga (#49): mientras llega `catalogo`, el catálogo muestra 6 tarjetas esqueleto en la grilla (foto 1:1 y líneas de nombre, precio y talles) con los filtros visibles y deshabilitados, la ficha muestra el esqueleto de foto 4:5, nombre, precio y chips, y la portada ya trae en el HTML 4 tarjetas esqueleto en "Algunas prendas" para que lo de abajo no se mueva (si el catálogo falla, se corta o no hay prendas con stock, la sección se oculta). Son rectángulos quietos (foto blanca, líneas `khaki`), sin animación. "Cargando prendas…" o "Cargando prenda…" queda solo para lector de pantalla; a los 8 s se ve "Está tardando más de lo normal…" y a los 30 s `web/js/espera.js` corta y queda el error con Reintentar.
+
 Páginas del sitio estático: Inicio, Catálogo, Ficha de prenda, Carrito, Checkout, Pedido confirmado / pago rechazado, Cambios y devoluciones, Botón de arrepentimiento, Envíos, Nosotras. Diseño en Figma Make ("SISA Foundations y Home") con las guías de `/mnt/project-files/sisa/diseno/guidelines/`.
 
 Portada, páginas informativas y pie (#16):

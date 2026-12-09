@@ -4,6 +4,10 @@
  * SPEC §4) y muestra fotos, precio, colores, talles y medidas (#28: primero
  * el color, después el talle con el stock de ese color). "Agregar al carrito"
  * guarda en el navegador solo la variante y la cantidad (ver carrito-logica.js).
+ *
+ * Mientras carga (#49) se ve el esqueleto de la ficha (#esqueleto en
+ * prenda.html) y "Cargando prenda…" solo para lector de pantalla; a los 8 s,
+ * el aviso de demora. SisaEspera.pedir (#48) corta a los 30 s.
  */
 (function () {
   'use strict';
@@ -16,6 +20,8 @@
 
   var el = {
     estado: document.getElementById('estado'),
+    cargando: document.getElementById('cargando'),
+    esqueleto: document.getElementById('esqueleto'),
     ficha: document.getElementById('ficha'),
     migas: document.getElementById('migas-actual'),
     fotos: document.getElementById('fotos'),
@@ -185,10 +191,22 @@
   }
 
   function errorDeCarga() {
+    terminarCarga();
     var boton = crear('button', 'boton boton--secundario', 'Reintentar');
     boton.type = 'button';
     boton.addEventListener('click', function () { cargar(); });
     mostrarEstado('No pudimos cargar la prenda. Probá de nuevo en un rato.', boton);
+  }
+
+  function mostrarCargando(texto, visible) {
+    el.cargando.textContent = texto;
+    el.cargando.classList.toggle('visualmente-oculto', !visible);
+  }
+
+  function terminarCarga() {
+    el.esqueleto.hidden = true;
+    el.cargando.textContent = '';
+    el.cargando.classList.remove('visualmente-oculto');
   }
 
   function cargar() {
@@ -196,19 +214,23 @@
     var id = idDeLaUrl();
     el.ficha.hidden = true;
     if (!id) return Promise.resolve(noEncontrada());
-    mostrarEstado('Cargando prenda…');
     if (!url) {
       console.warn('SISA: falta apiUrl en js/config.js');
       return Promise.resolve(errorDeCarga());
     }
-    return fetch(url + '?action=catalogo')
-      .then(function (r) { return r.json(); })
+    el.estado.hidden = true;
+    el.estado.replaceChildren();
+    el.esqueleto.hidden = false;
+    mostrarCargando('Cargando prenda…', false);
+    var espera = window.SisaEspera.pedir(url + '?action=catalogo', {}, {
+      alDemorar: function () { mostrarCargando('Está tardando más de lo normal…', true); }
+    });
+    return espera.promesa
       .then(function (datos) {
         if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error(datos && datos.error);
+        terminarCarga();
         prenda = F.buscarPrenda(datos.prendas, id);
         if (!prenda) return noEncontrada();
-        el.estado.hidden = true;
-        el.estado.replaceChildren();
         render();
       })
       .catch(errorDeCarga);
