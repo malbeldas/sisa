@@ -151,8 +151,9 @@ Al cerrar cada deliverable (cada milestone: ambiente de pruebas del 15/12 y sali
 1. Leer el issue (`gh api repos/malbeldas/sisa/issues/<n>`): título, descripción, criterios de aceptación, riesgo y sub-issues (`gh api repos/malbeldas/sisa/issues/<n>/sub_issues`).
 2. Abrir solo las secciones de `specs/SPEC.md` que el issue cita.
 3. Seguir `specs/task-execution-prompt.md` en orden: LEARN → PLAN → WRITE → VALIDATE.
-4. Trabajar en una rama `tipo/descripcion-corta`; commits en inglés, en imperativo, con el número de issue.
+4. Trabajar en una rama `tipo/descripcion-corta`, o en la rama `claude/project-thread-*` que asigna la sesión de Claude Code (así fueron todas las de M1 y M2); commits en inglés, en imperativo, con el número de issue.
 5. Correr los tests antes de entregar.
+6. En la descripción del PR, cerrar el issue con `Closes #N` (en inglés: GitHub no reconoce "Cierra #N" y el issue queda abierto).
 
 Al cerrar un deliverable: correr `specs/audit-prompt.md`.
 
@@ -174,7 +175,7 @@ Al cerrar un deliverable: correr `specs/audit-prompt.md`.
 - **Encargo al revisor:** issue, riesgo, `base <sha> · rama · head <sha>` y áreas tocadas. Una pasada completa; si hubo correcciones, otra solo sobre el diff. Sin pasadas de rutina.
 - **Hallazgos [alta]:** se corrigen, o se decide con el humano, antes del merge.
 - **Cupo del plan:** antes de lanzar un subagente, mirar el uso de la cuenta. Si el semanal va más de 10 puntos por encima de lo transcurrido de la semana, o el de 5 horas pasa del 70 %, solo se revisa R2. Por encima del 90 %, no se lanzan subagentes: se deja el trabajo prolijo y lo pendiente anotado en el issue. R2 nunca se saltea por cupo: el PR espera.
-- **Descripción del PR:** una línea `Riesgo: R? · Revisor: <veredicto> o no aplica · Cupo semanal: <inicio> → <fin>`.
+- **Descripción del PR:** una línea `Riesgo: R? · Revisor: <veredicto> o no aplica · Cupo semanal: <inicio> → <fin>`. Si la sesión no puede ver el uso de la cuenta (pasó en todo M1), se escribe `Cupo semanal: n/d`; no se inventa el dato.
 - **Si una guarda bloquea algo,** no se rodea: se reporta.
 
 ---
