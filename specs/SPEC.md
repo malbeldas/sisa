@@ -99,7 +99,7 @@ Portada, páginas informativas y pie (#16):
 - No es multi-vendedor: sin alta de vendedoras, comisiones ni catálogos separados [Maxi 24/11].
 - No tiene panel propio: los pedidos se ven en la planilla. El panel con estados queda para después del 1/1 [Maxi 25/11].
 - No manda mails a la clienta: Mercado Pago manda su comprobante. Mails propios a la clienta quedan para después. El aviso de "pedido listo para retirar" lo mandan las dueñas por WhatsApp, a mano [Cliente 01/12].
-- No cotiza con Andreani ni otros correos. Correo Argentino se cotiza en línea con la API de MiCorreo de la cuenta de las dueñas (#19) y, mientras no esté configurada o si no responde, usa el precio fijo de `config` [Maxi 25/11, Cliente 02/12]. **[A validar: Maxi]** §9 pregunta 5. No crea el envío en MiCorreo (`/shipping/import`), no elige sucursal ni cotiza según el peso real del carrito: las dueñas despachan a mano.
+- No cotiza con Andreani ni otros correos. Correo Argentino se cotiza en línea con la API de MiCorreo de la cuenta de las dueñas (#19) y, mientras no esté configurada o si no responde, usa el precio fijo de `config` [Maxi 25/11, Cliente 02/12; Maxi 09/12]. No crea el envío en MiCorreo (`/shipping/import`), no elige sucursal ni cotiza según el peso real del carrito: las dueñas despachan a mano.
 - No acepta efectivo al retirar ni pagos fuera de Mercado Pago, salvo el envío en moto, que es a convenir y se arregla por WhatsApp fuera del sistema [Maxi 02/12]. Dentro de Mercado Pago se aceptan dinero en cuenta o transferencia, débito y crédito [Cliente 01/12].
 - No pide seña: sin pago no hay compra; se paga el total al comprar [Maxi 27/11].
 - No tiene cupones, reseñas, cuotas destacadas, envío gratis por monto, buscador avanzado ni contadores de urgencia.
@@ -177,11 +177,13 @@ Portada, páginas informativas y pie (#16):
 - Instagram de la tienda: @sisa.tienda (pie y páginas, §4).
 - Textos de cambios y arrepentimiento: aprobados por Maxi; igual los tiene que revisar un profesional (pregunta 4 para el cliente, §8).
 
+### Resueltas el 09/12 (Maxi)
+- Correo Argentino: cotización en línea con la API de MiCorreo y el precio fijo de `config` como respaldo (#19) [Maxi 09/12].
+
 ### Para Maxi
 1. Nombre de la organización de GitHub y del repo.
 2. Colores de error (#9A3B2E) y ok (#4F6B4A): son provisionales, la guía no los define.
 4. Contraseñas en la página 10 de la guía: ¿les pedís a las dueñas que las cambien y las saquen del PDF?
-5. Correo Argentino para el 15/12: ¿cotización en línea con la API de MiCorreo, o precio fijo y la API después? (decisión pendiente; #10 implementó el precio fijo de `config`; #19 suma la API de MiCorreo con el precio fijo de respaldo, a la espera de esta respuesta: el PR de #19 no se mergea hasta tenerla)
 
 ### Para el cliente (Cintia y Sabrina) — bloquean el 15/12
 1. Correo Argentino: ¿a nombre de quién (CUIT) quedó la cuenta de MiCorreo? Hace falta para pedir el acceso a la API con el formulario de Correo Argentino. Mientras tanto, ¿qué precio fijo cobramos por el correo a domicilio y a sucursal?
