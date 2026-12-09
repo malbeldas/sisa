@@ -1,6 +1,8 @@
 # Publica el sitio estático en GitHub Pages (SPEC §6, #35 y #18):
 # producción en la raíz y pruebas en /pruebas/, con la apiUrl de ambientes.json.
 # Requiere Settings > Pages > Source: GitHub Actions.
+# Dos jobs (build y deploy), como el workflow de ejemplo de GitHub: así, volver
+# a correr solo el deploy no sube el artefacto dos veces.
 name: Pages
 
 on:
@@ -11,19 +13,14 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,5 +31,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
