@@ -24,6 +24,7 @@
   var espera = document.getElementById('arrepentimiento-espera');
   var tocados = {};
   var enviando = false;
+  var llamada = null;
   // Al tocar el botón, el campo pierde el foco antes del click: si su error
   // apareciera ahí, el botón se correría y el click no llegaría. El envío
   // muestra todos los errores igual.
@@ -84,6 +85,8 @@
   }
 
   function terminar() {
+    if (llamada) llamada.cancelar();
+    llamada = null;
     enviando = false;
     espera.textContent = '';
     W.listo(boton, 'Pedir el arrepentimiento');
@@ -129,7 +132,7 @@
       fallo('');
       return;
     }
-    W.pedir(url + '?action=arrepentimiento', {
+    var esta = W.pedir(url + '?action=arrepentimiento', {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(A.armarSolicitud(leerDatos()))
@@ -137,14 +140,20 @@
       alDemorar: function () {
         if (enviando) espera.textContent = 'Seguimos enviando tu solicitud. No cierres esta página.';
       }
-    }).promesa
+    });
+    llamada = esta;
+    esta.promesa
       .then(function (datos) {
+        if (llamada !== esta) return;
         if (datos && datos.ok && A.codigoValido(datos.codigo)) {
           exito(datos.codigo, datos.repetida === true);
           return;
         }
         fallo(datos && !datos.ok ? datos.error : '');
       })
-      .catch(function (e) { fallo(e && e.corte ? 'demora' : ''); });
+      .catch(function (e) {
+        if (llamada !== esta) return;
+        fallo(e && e.corte ? 'demora' : '');
+      });
   });
 })();
