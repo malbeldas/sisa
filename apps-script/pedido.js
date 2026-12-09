@@ -286,7 +286,14 @@ function crearPedido(cuerpo) {
     preferencia = crearPreferenciaMp(mp, preferenciaMp(id, calculo, mp.sitioUrl, mp.webAppUrl));
   } catch (err) {
     // Sin link de pago la clienta no puede pagar este pedido: queda cancelado.
-    actualizarPedido(id, { estado: 'cancelado' });
+    // Si no se puede marcar (por ejemplo, el lock está ocupado), la clienta
+    // igual recibe pago_no_disponible (#38): el pedido queda pendiente_pago,
+    // sin link de pago ni stock reservado (SPEC §7.2).
+    try {
+      actualizarPedido(id, { estado: 'cancelado' });
+    } catch (errCancelar) {
+      console.error('No se pudo marcar cancelado el pedido ' + id + ': ' + (errCancelar && errCancelar.message));
+    }
     throw err;
   }
   try {

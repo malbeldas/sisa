@@ -186,8 +186,8 @@ test('la preferencia lleva los precios del servidor, el envío y las vueltas al 
   const calculo = gs.calcularPedido(cuerpo({ envio: { cp: '5000', opcion: 'correo_domicilio' }, direccion: DIRECCION }), prendas(), ZONAS, CONFIG);
   const p = plano(gs.preferenciaMp('ABC234', calculo, 'https://sisa.test/', 'https://script.google.com/macros/s/AKfy-123/exec'));
   assert.deepEqual(p.items, [
-    { id: 'P1-S', title: 'Remera de lino · Talle S', quantity: 2, unit_price: 25000, currency_id: 'ARS' },
-    { id: 'P2-L', title: 'Pantalón recto · Talle L', quantity: 1, unit_price: 41000, currency_id: 'ARS' },
+    { id: 'P1-S', title: 'Remera de lino · Crudo · Talle S', quantity: 2, unit_price: 25000, currency_id: 'ARS' },
+    { id: 'P2-L', title: 'Pantalón recto · Negro · Talle L', quantity: 1, unit_price: 41000, currency_id: 'ARS' },
     { id: 'envio', title: 'Correo Argentino a domicilio', quantity: 1, unit_price: 9000, currency_id: 'ARS' },
   ]);
   assert.equal(p.items.reduce((s, i) => s + i.unit_price * i.quantity, 0), calculo.total);
@@ -362,6 +362,28 @@ test('un pedido con E en el número se guarda, se actualiza y se consulta', () =
   assert.match(p.id, /E/);
   assert.equal(p.mp_preference_id, 'pref-1');
   assert.equal(plano(e.ctx.resolverGet({ action: 'estado', id: p.id })).estado, 'pendiente_pago');
+});
+
+test('#38: el ítem lleva el color por nombre y, sin color, queda "nombre · Talle"', () => {
+  assert.equal(gs.tituloItemMp({ nombre: 'Remera de lino', color: 'Negro', talle: 'M' }), 'Remera de lino · Negro · Talle M');
+  assert.equal(gs.tituloItemMp({ nombre: 'Remera de lino', color: '', talle: 'M' }), 'Remera de lino · Talle M');
+  assert.equal(gs.tituloItemMp({ nombre: 'Remera de lino', color: '  ', talle: 'M' }), 'Remera de lino · Talle M');
+  assert.equal(gs.tituloItemMp({ nombre: 'Remera de lino', talle: 'M' }), 'Remera de lino · Talle M');
+  assert.equal(gs.tituloItemMp({ nombre: 'x'.repeat(300), color: 'Negro', talle: 'M' }).length, 250);
+});
+
+test('#38: si Mercado Pago falla y el lock está ocupado al cancelar, la respuesta sigue siendo pago_no_disponible', () => {
+  const e = entorno({ mp: { preferencia: { codigo: 500, cuerpo: {} } } });
+  let llamadas = 0;
+  e.ctx.LockService = { getScriptLock: () => ({ tryLock: () => ++llamadas === 1, releaseLock: () => {} }) };
+  assert.deepEqual(e.post(cuerpo()), { ok: false, error: 'pago_no_disponible' });
+  // No se pudo marcar: queda pendiente_pago, sin link de pago (no reserva stock, SPEC §7.2).
+  const p = fila(CAB_PEDIDOS, e.hoja('pedidos')[1]);
+  assert.equal(p.estado, 'pendiente_pago');
+  assert.equal(p.mp_preference_id, '');
+  assert.deepEqual(e.hoja('variantes'), VARIANTES);
+  assert.ok(e.logs.some((l) => l.includes('No se pudo marcar cancelado')));
+  assert.ok(!e.logs.some((l) => l.includes(CLIENTA.email) || l.includes(CLIENTA.dni) || l.includes(CLIENTA.telefono) || l.includes(CLIENTA.nombre)));
 });
 
 test('si Mercado Pago no responde (red), el pedido queda cancelado y responde pago_no_disponible', () => {
