@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es-AR" class="sin-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Compra aprobada | SISA · propuesta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&family=Sacramento&display=swap">
+  <link rel="stylesheet" href="../css/sisa.css">
+  <link rel="stylesheet" href="movimiento.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="demo-franja">
+    <div class="demo-franja__interior">
+      <p>Propuesta de diseño y movimiento. Fotos, precios y compra de ejemplo.</p>
+      <button id="demo-movimiento" type="button" aria-pressed="false">Ver sin movimiento</button>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio de la propuesta">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="index.html#prendas">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <section id="demo-aprobado" class="aprobado" aria-labelledby="aprobado-titulo">
+      <p class="demo-nota">Quick win 6 · confirmación con fundido y frase en Sacramento</p>
+      <svg class="aprobado__icono entra" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="none" stroke-width="2"/>
+        <path d="M20 33 L29 42 L45 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p class="firma entra entra--2">Gracias por tu compra</p>
+      <h1 id="aprobado-titulo" class="titulo entra entra--2">Pago aprobado</h1>
+      <p class="entra entra--3">Te mandamos un mail con el detalle. Te avisamos por WhatsApp cuando tu pedido esté listo.</p>
+      <div class="aprobado__datos entra entra--3">
+        <p><strong>Pedido DEMO01</strong></p>
+        <p id="aprobado-total"></p>
+      </div>
+      <div class="aprobado__acciones entra entra--4">
+        <a class="boton boton--primario" href="index.html">Volver al inicio</a>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="carrito" class="panel" aria-labelledby="carrito-titulo">
+    <div class="panel__interior">
+      <div class="panel__cabecera">
+        <h2 id="carrito-titulo" class="panel__titulo" tabindex="-1">Carrito</h2>
+        <button class="panel__cerrar" type="button">Cerrar</button>
+      </div>
+      <div class="panel__cuerpo"></div>
+      <div class="panel__pie"></div>
+    </div>
+  </dialog>
+
+  <script src="demo.js"></script>
+</body>
+</html>
