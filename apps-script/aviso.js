@@ -64,7 +64,7 @@ function destinatarioAvisos(valoresConfig) {
  * - `items`: filas de `items_pedido` del pedido como objetos.
  * - `faltantes`: variante_id sin stock suficiente al pagar.
  * - `ambiente`: 'pruebas' | 'produccion'.
- * Devuelve { asunto, cuerpo }.
+ * Devuelve { asunto, cuerpo, html }: cuerpo en texto plano y html con el mismo contenido (#55).
  */
 function mailPedidoPagado(pedido, items, faltantes, ambiente) {
   var id = lineaAviso(pedido.id);
