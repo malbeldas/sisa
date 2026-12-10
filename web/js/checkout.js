@@ -345,6 +345,8 @@
   // El error de Pagar va debajo del botón, donde está mirando la clienta.
   function errorPago(codigo) {
     soltarPagar();
+    // Un refresco aplicado al soltar pudo dejar el carrito sin prendas (ya se ve el estado).
+    if (contenedor.hidden) return;
     var p = crear('p', 'aviso aviso--error', K.mensajeErrorPedido(typeof codigo === 'string' ? codigo : ''));
     p.setAttribute('role', 'alert');
     pagarError.replaceChildren(p);
@@ -486,6 +488,14 @@
         }
         // Siempre sobre lo guardado al abrir: un refresco puede devolver lo que sacó el anterior.
         conCatalogo(prendas, guardados, !info.guardado);
+      },
+      // El servidor confirmó lo guardado: igual, pero ahora sí se guardan los ajustes.
+      alConfirmado: function (prendas) {
+        if (enviando) {
+          pendiente = { prendas: prendas, guardados: guardados, persistir: true };
+          return;
+        }
+        conCatalogo(prendas, guardados, true);
       },
       alError: function () {
         mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar);

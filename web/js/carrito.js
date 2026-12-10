@@ -413,6 +413,15 @@
         if (lineas && !dibujado) envio.restaurar();
         dibujado = true;
       },
+      // El servidor confirmó lo guardado: los ajustes ya se pueden guardar.
+      alConfirmado: function () {
+        if (numero !== pedidoEnCurso) return;
+        prendasGuardadas = false;
+        var actuales = leerCarrito();
+        if (!actuales || !prendas) return;
+        var r = C.armarLineas(actuales, prendas);
+        if (C.serializar(r.items) !== C.serializar(actuales)) guardarCarrito(r.items);
+      },
       alError: function () {
         if (numero !== pedidoEnCurso) return;
         cuerpo.removeAttribute('aria-busy');

@@ -17,7 +17,9 @@
  * - Si el refresco falla y ya se mostró lo guardado, se sigue con eso; si no
  *   había nada guardado, `alError`.
  *
- * `obtener({ alDatos(prendas, { guardado }), alError(e), alDemorar() })`.
+ * `obtener({ alDatos(prendas, { guardado }), alConfirmado(prendas), alError(e), alDemorar() })`.
+ * `alConfirmado` (opcional): el servidor trajo lo mismo que se dibujó como
+ * guardado; no hace falta redibujar, pero ya se pueden guardar ajustes.
  * Va después de ambiente.js y espera.js. No escribe en la consola.
  */
 (function (raiz) {
@@ -108,6 +110,7 @@
       if (!guardado && opciones.alDemorar) l.demorados.push(opciones.alDemorar);
       return l.promesa.then(function (prendas) {
         if (!guardado || !iguales(guardado.prendas, prendas)) opciones.alDatos(prendas, { guardado: false });
+        else if (opciones.alConfirmado) opciones.alConfirmado(prendas);
       }, function (e) {
         if (!guardado && opciones.alError) opciones.alError(e);
       });

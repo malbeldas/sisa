@@ -278,10 +278,67 @@ test('en la ficha, el refresco con otro precio conserva el color y el talle eleg
   await page.goto(`${ORIGEN}prenda.html?id=P1`);
   await expect(page.locator('#precio')).toHaveText('$ 25.000');
   await page.locator('label.talle', { hasText: 'M' }).click();
+  await page.locator('input[name="talle"][value="M"]').focus();
   await expect(page.locator('#agregar')).toBeEnabled();
   await api.soltar(CON_OTRO_PRECIO);
   await expect(page.locator('#precio')).toHaveText('$ 29.000');
   await expect(page.locator('input[name="talle"][value="M"]')).toBeChecked();
   await expect(page.locator('input[name="color"][value="Negro"]')).toBeChecked();
+  await expect(page.locator('input[name="talle"][value="M"]')).toBeFocused();
   await expect(page.locator('#agregar')).toBeEnabled();
+});
+
+test('si el servidor confirma lo guardado, el ajuste sí se guarda en el carrito', async ({ page }) => {
+  const api = await preparar(page, { carrito: [item('P2', 'P2-L', 3)] });
+  api.datos = conStock('P2-L', 1);
+  await page.goto(`${ORIGEN}prendas.html`);
+  await expect(page.locator('#grilla .card').first()).toBeVisible();
+
+  api.retener();
+  await page.goto(`${ORIGEN}nosotras.html`);
+  await abrirCarrito(page);
+  await expect(panel(page).locator('.cantidad__numero')).toHaveText('1');
+  await api.soltar(conStock('P2-L', 1));
+  await expect.poll(() => carritoGuardado(page)).toEqual([item('P2', 'P2-L', 1)]);
+  await expect(page.locator('#abrir-carrito')).toHaveAccessibleName('Carrito, 1 prenda');
+});
+
+test('en el checkout, si el servidor confirma lo guardado, lo sin stock sale del carrito guardado', async ({ page }) => {
+  const api = await preparar(page, { carrito: [item('P1', 'P1-S', 1), item('P2', 'P2-L', 1)] });
+  api.datos = conStock('P2-L', 0);
+  await page.goto(`${ORIGEN}prendas.html`);
+  await expect(page.locator('#grilla .card').first()).toBeVisible();
+
+  api.retener();
+  await page.goto(`${ORIGEN}checkout.html`);
+  await expect(page.locator('#resumen-lineas .resumen-linea')).toHaveCount(1);
+  expect(await carritoGuardado(page)).toHaveLength(2);
+  await api.soltar(conStock('P2-L', 0));
+  await expect.poll(() => carritoGuardado(page)).toEqual([item('P1', 'P1-S', 1)]);
+});
+
+test('un refresco que llega mientras se crea el pedido se dibuja si el pedido falla', async ({ page }) => {
+  const api = await preparar(page, { carrito: [item('P1', 'P1-S', 1)] });
+  await page.goto(`${ORIGEN}prendas.html`);
+  await expect(page.locator('#grilla .card').first()).toBeVisible();
+
+  api.retener();
+  const pedidos = [];
+  await page.route((url) => url.searchParams.get('action') === 'pedido', (route) => { pedidos.push(route); });
+  await page.goto(`${ORIGEN}checkout.html`);
+  await page.getByLabel('Nombre y apellido').fill('Ana Pérez');
+  await page.getByLabel('Email').fill('ana@ejemplo.com');
+  await page.getByLabel('Teléfono').fill('11 2345 6789');
+  await page.getByLabel('DNI').fill('30123456');
+  await expect(page.locator('#pagar')).toHaveText('Pagar $ 25.000');
+  await page.locator('#pagar').click();
+  await expect(page.locator('#pagar')).toHaveText('Abriendo Mercado Pago…');
+  await expect.poll(() => pedidos.length).toBe(1);
+
+  await api.soltar(CON_OTRO_PRECIO);
+  await expect(page.locator('#pagar')).toHaveText('Abriendo Mercado Pago…');
+  await pedidos[0].fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'interno' }) });
+  await expect(page.locator('#pagar-error [role="alert"]')).toBeVisible();
+  await expect(page.locator('#pagar')).toHaveText('Pagar $ 29.000');
+  await expect(page.locator('#pagar')).toBeFocused();
 });

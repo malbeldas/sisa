@@ -35,6 +35,8 @@ function registro() {
     errores: [],
     alDatos(prendas, info) { veces.push({ prendas, guardado: info.guardado }); },
     alError(e) { this.errores.push(e); },
+    confirmados: 0,
+    alConfirmado() { this.confirmados++; },
   };
 }
 
@@ -83,6 +85,7 @@ test('con catálogo guardado: dibuja al instante y no redibuja si el refresco tr
   await listo;
   assert.equal(r.veces.length, 1);
   assert.equal(JSON.parse(e.storage.datos['sisa-catalogo']).t, AHORA, 'guarda la hora nueva');
+  assert.equal(r.confirmados, 1, 'avisa que el servidor confirmó lo guardado');
 });
 
 test('si el refresco trae otro precio o stock, se vuelve a dibujar con lo del servidor', async () => {
