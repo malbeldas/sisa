@@ -3,6 +3,8 @@
     "apiUrl": "https://script.google.com/macros/s/AKfycbypI0D0XecpNIgOwLFr3lncvgL7y62hkWNvUOeTTCcMX3gPe56fG_jqzv2Bu-Qv3-oJ/exec"
   },
   "produccion": {
-    "apiUrl": ""
+    "apiUrl": "",
+    "gaId": "",
+    "sitioUrl": "https://malbeldas.github.io/sisa/"
   }
 }

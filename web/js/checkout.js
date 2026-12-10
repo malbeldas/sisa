@@ -291,6 +291,11 @@
     avisos.replaceChildren();
     pagarError.replaceChildren();
     enviando = true;
+    // #61: prendas y total para medir la compra en pedido.html (sin datos de la clienta).
+    if (window.SisaAnalitica) {
+      var totalCompra = window.SisaEnvio.total(subtotal(), opcion);
+      window.SisaAnalitica.guardarCompra(lineas, totalCompra === null ? subtotal() : totalCompra);
+    }
     W.cargando(pagar, 'Abriendo Mercado Pago…');
     pagarEstado.textContent = 'Abriendo Mercado Pago…';
     if (!url) {
@@ -383,6 +388,7 @@
         });
         dibujarLineas();
         estado.hidden = true;
+        if (window.SisaAnalitica) window.SisaAnalitica.evento('begin_checkout', { value: subtotal(), lineas: lineas });
         contenedor.hidden = false;
         actualizar();
         return envio.restaurar();
