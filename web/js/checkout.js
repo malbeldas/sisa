@@ -221,6 +221,9 @@
   function mostrarSugerencia() {
     var sugerido = K.sugerirEmail(entrada('email').value);
     if (!sugerido) { ocultarSugerencia(); return; }
+    // Si ya se ve la misma, no se redibuja: un toque en curso sobre el botón se perdería.
+    if (sugerencia.dataset.sugerido === sugerido && sugerencia.childNodes.length) return;
+    sugerencia.dataset.sugerido = sugerido;
     var p = crear('p', 'campo__sugerencia-texto', '¿Quisiste decir ');
     p.appendChild(crear('strong', '', sugerido));
     p.appendChild(document.createTextNode('?'));

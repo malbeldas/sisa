@@ -194,7 +194,7 @@
     live: ['com', 'com.ar']
   };
   // Dominios reales parecidos a un proveedor: nunca se corrigen.
-  var DOMINIOS_REALES = ['mail.com', 'email.com', 'ymail.com', 'me.com', 'msn.com', 'gmx.com',
+  var DOMINIOS_REALES = ['mail.com', 'email.com', 'ymail.com', 'me.com', 'msn.com', 'gmx.com', 'cloud.com',
     'fibertel.com.ar', 'speedy.com.ar', 'arnet.com.ar', 'ciudad.com.ar'];
 
   /** Distancia de edición con transposiciones (Damerau-Levenshtein restringida). */
@@ -212,20 +212,35 @@
     return d[a.length][b.length];
   }
 
-  /** La terminación válida más parecida, o null si ninguna se parece. */
+  // Terminaciones de países (o com.xx de países) que existen: "yahoo.com.mx" o
+  // "hotmail.fr" son emails reales de otros países y nunca se corrigen (#57).
+  var PAISES = ['ar', 'uy', 'py', 'cl', 'bo', 'pe', 'br', 'mx', 've', 'ec', 'us', 'ca', 'es', 'fr', 'it', 'de', 'uk', 'ru', 'pt', 'nl', 'be', 'ch', 'au', 'jp'];
+
+  function esDeOtroPais(terminacion) {
+    var partes = terminacion.split('.');
+    var pais = partes[partes.length - 1];
+    if (PAISES.indexOf(pais) === -1) return false;
+    return partes.length === 1 || (partes.length === 2 && (partes[0] === 'com' || partes[0] === 'co'));
+  }
+
+  /**
+   * La terminación válida del proveedor que corresponde, o null si la que
+   * escribió puede ser real. Solo corrige una letra cambiada, de más, de menos
+   * o invertida ("cm", "con", "co", "com.ra"), "ar" suelto por "com.ar" y
+   * "com.ar" en un proveedor que no lo usa (gmail).
+   */
   function terminacionParecida(terminacion, validas) {
     if (validas.indexOf(terminacion) !== -1) return terminacion;
-    // "hotmail.ar" → "hotmail.com.ar": le faltó una parte.
-    for (var k = 0; k < validas.length; k++) {
-      if (validas[k].slice(-(terminacion.length + 1)) === '.' + terminacion) return validas[k];
-    }
+    if (terminacion === 'ar' && validas.indexOf('com.ar') !== -1) return 'com.ar';
+    if (terminacion === 'com.ar') return 'com';
+    if (terminacion !== 'co' && esDeOtroPais(terminacion)) return null;
     var mejor = null;
     var menor = Infinity;
     validas.forEach(function (v) {
       var n = distancia(terminacion, v);
       if (n < menor) { menor = n; mejor = v; }
     });
-    return menor <= 3 ? mejor : null;
+    return menor <= 1 ? mejor : null;
   }
 
   /**
