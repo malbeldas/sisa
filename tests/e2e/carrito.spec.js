@@ -24,6 +24,8 @@ async function conCarrito(page, items) {
 async function abrir(page) {
   await botonCarrito(page).click();
   await expect(panel(page)).toBeVisible();
+  // #58: el panel entra deslizándose; las medidas se toman cuando terminó.
+  await panel(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -130,6 +132,8 @@ test('escenario 4: el carrito se mantiene al navegar a otra página y al recarga
   await expect(botonCarrito(page)).toHaveAccessibleName('Carrito, 0 prendas');
   await page.locator('#talles label').filter({ has: page.locator('input[value="S"]') }).click();
   await page.locator('#agregar').click();
+  // #58: al agregar se abre el carrito; se cierra para seguir navegando.
+  await panel(page).getByRole('button', { name: 'Cerrar' }).click();
   await expect(botonCarrito(page)).toHaveAccessibleName('Carrito, 1 prenda');
 
   await page.getByRole('link', { name: 'Prendas', exact: true }).first().click();
