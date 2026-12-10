@@ -117,7 +117,27 @@
     return 'pedido.html' + (partes.length ? '?' + partes.join('&') : '');
   }
 
-  var api = { normalizarId: normalizarId, leerVuelta: leerVuelta, vista: vista, textos: textos, urlLimpia: urlLimpia };
+  /**
+   * Reconsulta (#51): si el webhook todavía no llegó, la vista queda en
+   * "pendiente" y la página vuelve a consultar `estado` cada 5 s, hasta 3
+   * veces. `hechas` es cuántas reconsultas ya se hicieron.
+   */
+  var RECONSULTAS = 3;
+  var RECONSULTA_MS = 5000;
+  function reconsultar(v, hechas) {
+    return v === 'pendiente' && hechas < RECONSULTAS;
+  }
+
+  var api = {
+    RECONSULTAS: RECONSULTAS,
+    RECONSULTA_MS: RECONSULTA_MS,
+    normalizarId: normalizarId,
+    leerVuelta: leerVuelta,
+    vista: vista,
+    textos: textos,
+    urlLimpia: urlLimpia,
+    reconsultar: reconsultar
+  };
 
   if (typeof module === 'object' && module.exports) {
     module.exports = api;

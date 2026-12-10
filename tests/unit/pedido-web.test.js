@@ -83,3 +83,17 @@ test('el checkout explica en texto cada error del pedido', () => {
   }
   for (const c of ['sin_stock', 'envio_invalido', 'datos_invalidos', 'error_interno']) assert.match(K.mensajeErrorPedido(c), /no se te cobró nada/);
 });
+
+test('#51: con la vista en pendiente reconsulta cada 5 s, hasta 3 veces', () => {
+  assert.equal(P.RECONSULTA_MS, 5000);
+  assert.equal(P.RECONSULTAS, 3);
+  assert.equal(P.reconsultar('pendiente', 0), true);
+  assert.equal(P.reconsultar('pendiente', 2), true);
+  assert.equal(P.reconsultar('pendiente', 3), false);
+  for (const v of ['aprobado', 'rechazado', 'desconocido']) assert.equal(P.reconsultar(v, 0), false, v);
+  // Si la planilla ya dice pagado, la vista deja de ser pendiente y corta.
+  assert.equal(P.reconsultar(P.vista('pendiente', 'pagado'), 1), false);
+  assert.equal(P.reconsultar(P.vista('pendiente', 'pendiente_pago'), 1), true);
+  // Sin respuesta del servidor, sigue lo que dijo Mercado Pago.
+  assert.equal(P.reconsultar(P.vista('pendiente', null), 0), true);
+});
