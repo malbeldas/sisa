@@ -63,7 +63,11 @@
   fetch(url + '?action=estado&id=' + encodeURIComponent(vuelta.id))
     .then(function (resp) { return resp.json(); })
     .then(function (datos) {
-      if (datos && datos.ok) return mostrar(vuelta, datos.estado, datos.metodo_envio);
+      if (datos && datos.ok) {
+        // #61: la compra se mide cuando la planilla dice pagado, una vez por pedido.
+        if (datos.estado === 'pagado' && window.SisaAnalitica) window.SisaAnalitica.compraPagada(vuelta.id);
+        return mostrar(vuelta, datos.estado, datos.metodo_envio);
+      }
       mostrar(vuelta, null, '');
     })
     .catch(function () { mostrar(vuelta, null, ''); });

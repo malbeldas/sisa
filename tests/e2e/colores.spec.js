@@ -52,6 +52,8 @@ test('primero el color: el talle muestra el stock de ese color y el botón dice 
   await chip(page, 'talles', 'M').click();
   await expect(boton(page)).toHaveText('Agregar al carrito');
   await boton(page).click();
+  // #58: al agregar se abre el carrito; se cierra para seguir en la ficha.
+  await page.getByRole('dialog', { name: 'Tu carrito' }).getByRole('button', { name: 'Cerrar' }).click();
   await expect(page.locator('#confirmacion')).toHaveText('Agregaste Remera rayada, Blanco, talle M, al carrito.');
   expect(await carrito(page)).toEqual([{ producto_id: 'P6', variante_id: 'P6-Blanco-M', cantidad: 1 }]);
 

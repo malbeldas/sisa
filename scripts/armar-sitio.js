@@ -6,7 +6,10 @@
  * js/config.js de cada ambiente con los datos de ambientes.json.
  * - Raíz: producción (la tienda real, con el dominio propio).
  * - /pruebas/: ambiente de pruebas, con su franja de aviso (js/ambiente.js).
- * - robots.txt: pide a los buscadores que no indexen /pruebas/.
+ * - robots.txt: pide a los buscadores que no indexen /pruebas/, el checkout
+ *   ni el resultado del pago, y dice dónde está el sitemap (#61).
+ * - sitemap.xml: las páginas públicas de producción, con `produccion.sitioUrl`.
+ * - GA4 (#61): `produccion.gaId` va solo al js/config.js de producción.
  *
  * Corta sin publicar nada si una apiUrl no es una URL /exec de Apps Script o
  * si los dos ambientes apuntan al mismo Web App: pruebas y producción nunca
@@ -22,6 +25,10 @@ const path = require('node:path');
 const RAIZ = path.join(__dirname, '..');
 const URL_EXEC = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 const AMBIENTES = ['pruebas', 'produccion'];
+const GA_ID = /^G-[A-Z0-9]{4,15}$/;
+const URL_SITIO = /^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._~-]+)*\/$/;
+// Páginas que se indexan: sin checkout ni resultado del pago.
+const PAGINAS_PUBLICAS = ['', 'prendas.html', 'envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html', 'privacidad.html'];
 
 /** Revisa ambientes.json. Devuelve la lista de errores (vacía si está bien). */
 function revisarAmbientes(datos) {
@@ -38,6 +45,14 @@ function revisarAmbientes(datos) {
       errores.push(`${nombre}.apiUrl tiene que ser la URL /exec del Web App de Apps Script.`);
     }
   });
+  const prod = datos.produccion || {};
+  if (prod.gaId !== undefined && prod.gaId !== '' && !GA_ID.test(prod.gaId)) {
+    errores.push('produccion.gaId tiene que ser el ID de medición de GA4 (G-XXXXXXX) o quedar vacío.');
+  }
+  if (prod.sitioUrl !== undefined && prod.sitioUrl !== '' && !URL_SITIO.test(prod.sitioUrl)) {
+    errores.push('produccion.sitioUrl tiene que ser la URL https del sitio de producción, terminada en /.');
+  }
+  if (datos.pruebas && datos.pruebas.gaId) errores.push('pruebas no mide con GA4: sacá pruebas.gaId.');
   if (errores.length === 0 && datos.pruebas.apiUrl !== '' && datos.pruebas.apiUrl === datos.produccion.apiUrl) {
     errores.push('pruebas y produccion apuntan al mismo Web App: cada ambiente tiene su propio script y planilla.');
   }
@@ -45,12 +60,26 @@ function revisarAmbientes(datos) {
 }
 
 /** Contenido de js/config.js para un ambiente. */
-function textoConfig(ambiente, apiUrl) {
+function textoConfig(ambiente, apiUrl, gaId) {
+  const config = { apiUrl: apiUrl, ambiente: ambiente };
+  if (ambiente === 'produccion' && gaId) config.gaId = gaId;
   return '/* Generado por scripts/armar-sitio.js desde ambientes.json. No editar acá. */\n' +
-    'window.SISA_CONFIG = ' + JSON.stringify({ apiUrl: apiUrl, ambiente: ambiente }, null, 2) + ';\n';
+    'window.SISA_CONFIG = ' + JSON.stringify(config, null, 2) + ';\n';
 }
 
-const ROBOTS = 'User-agent: *\nDisallow: /pruebas/\n';
+/** robots.txt: con la URL del sitemap si hay sitioUrl. */
+function textoRobots(sitioUrl) {
+  return 'User-agent: *\nDisallow: /pruebas/\nDisallow: /checkout.html\nDisallow: /pedido.html\n' +
+    (sitioUrl ? 'Sitemap: ' + sitioUrl + 'sitemap.xml\n' : '');
+}
+
+/** sitemap.xml con las páginas públicas de producción. */
+function textoSitemap(sitioUrl) {
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    PAGINAS_PUBLICAS.map((p) => '  <url><loc>' + sitioUrl + p + '</loc></url>\n').join('') + '</urlset>\n';
+}
+
+const ROBOTS = textoRobots('');
 
 function copiar(origen, destino) {
   fs.cpSync(origen, destino, { recursive: true });
@@ -62,14 +91,16 @@ function armarSitio(salida, datos, web) {
   if (errores.length) throw new Error('ambientes.json:\n- ' + errores.join('\n- '));
   fs.rmSync(salida, { recursive: true, force: true });
   copiar(web, salida);
-  fs.writeFileSync(path.join(salida, 'js', 'config.js'), textoConfig('produccion', datos.produccion.apiUrl));
+  fs.writeFileSync(path.join(salida, 'js', 'config.js'), textoConfig('produccion', datos.produccion.apiUrl, datos.produccion.gaId));
   const pruebas = path.join(salida, 'pruebas');
   copiar(web, pruebas);
   fs.writeFileSync(path.join(pruebas, 'js', 'config.js'), textoConfig('pruebas', datos.pruebas.apiUrl));
-  fs.writeFileSync(path.join(salida, 'robots.txt'), ROBOTS);
+  const sitioUrl = datos.produccion.sitioUrl || '';
+  fs.writeFileSync(path.join(salida, 'robots.txt'), textoRobots(sitioUrl));
+  if (sitioUrl) fs.writeFileSync(path.join(salida, 'sitemap.xml'), textoSitemap(sitioUrl));
 }
 
-module.exports = { revisarAmbientes, textoConfig, armarSitio, ROBOTS };
+module.exports = { revisarAmbientes, textoConfig, textoRobots, textoSitemap, armarSitio, ROBOTS, PAGINAS_PUBLICAS };
 
 if (require.main === module) {
   const salida = path.resolve(process.argv[2] || path.join(RAIZ, '_site'));

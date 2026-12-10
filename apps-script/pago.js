@@ -223,6 +223,10 @@ function registrarPagoMp(parametros, cuerpo) {
   } finally {
     lock.releaseLock();
   }
-  if (aviso) mandarAvisoPedido(libro, aviso.datos, aviso.faltantes, mp.ambiente);
+  if (aviso) {
+    mandarAvisoPedido(libro, aviso.datos, aviso.faltantes, mp.ambiente);
+    // #59: confirmación a la clienta; si falla, el aviso a las dueñas ya salió.
+    mandarMailClienta(libro, aviso.datos, aviso.faltantes, mp);
+  }
   return {};
 }

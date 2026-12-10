@@ -155,6 +155,9 @@
 
     el.ficha.hidden = false;
     actualizarBoton();
+    if (window.SisaAnalitica) {
+      window.SisaAnalitica.evento('view_item', { value: prenda.precio, lineas: [{ producto_id: prenda.id, nombre: prenda.nombre, precio: prenda.precio, cantidad: 1 }] });
+    }
   }
 
   function agregar(evento) {
@@ -175,6 +178,12 @@
     }
     if (window.SisaCarritoPanel) window.SisaCarritoPanel.actualizarContador();
     mostrarConfirmacion(F.textoConfirmacion(prenda, color, talle, r.resultado), r.resultado === 'agregado' ? 'ok' : '');
+    // #58: si se agregó, se abre el carrito de costado. Al cerrarlo, el
+    // <dialog> devuelve el foco a "Agregar al carrito".
+    if (r.resultado === 'agregado' && window.SisaAnalitica) {
+      window.SisaAnalitica.evento('add_to_cart', { value: prenda.precio, lineas: [{ producto_id: prenda.id, nombre: prenda.nombre, color: color, talle: talle, precio: prenda.precio, cantidad: 1 }] });
+    }
+    if (r.resultado === 'agregado' && window.SisaCarritoPanel) window.SisaCarritoPanel.abrir();
   }
 
   function mostrarEstado(mensaje, accion) {

@@ -6,6 +6,13 @@ const ficha = (id) => `${ORIGEN}prenda.html?id=${id}`;
 const boton = (page) => page.locator('#agregar');
 const talle = (page, t) => page.locator('#talles label').filter({ has: page.locator(`input[value="${t}"]`) });
 const carrito = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sisa-carrito') || '[]'));
+const panel = (page) => page.getByRole('dialog', { name: 'Tu carrito' });
+// #58: al agregar se abre el carrito; se cierra para seguir en la ficha.
+async function cerrarCarrito(page) {
+  await expect(panel(page)).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Cerrar' }).click();
+  await expect(panel(page)).toBeHidden();
+}
 
 test.beforeEach(async ({ page }) => {
   await prepararSitio(page, CATALOGO);
@@ -66,6 +73,7 @@ test('escenario 4: elegir un talle con stock y agregar deja la prenda en el carr
   await expect(boton(page)).toHaveText('Agregar al carrito');
 
   await boton(page).click();
+  await cerrarCarrito(page);
   await expect(page.getByRole('status').filter({ hasText: 'Agregaste Remera de lino, Negro, talle M, al carrito.' })).toBeVisible();
   expect(await carrito(page)).toEqual([{ producto_id: 'P1', variante_id: 'P1-M', cantidad: 1 }]);
 
@@ -78,6 +86,7 @@ test('escenario 4: elegir un talle con stock y agregar deja la prenda en el carr
   await page.reload();
   await talle(page, 'S').click();
   await boton(page).click();
+  await expect(panel(page)).toBeVisible();
   expect(await carrito(page)).toEqual([
     { producto_id: 'P1', variante_id: 'P1-M', cantidad: 1 },
     { producto_id: 'P1', variante_id: 'P1-S', cantidad: 1 },
@@ -155,4 +164,44 @@ test('accesibilidad: sin scroll horizontal, controles de 44 px y textos de 14 px
     .filter(({ s }) => parseFloat(s.fontSize) < 14 && !(parseFloat(s.fontSize) >= 12 && s.textTransform === 'uppercase'))
     .map(({ n }) => n.textContent.trim()));
   expect(chicos).toEqual([]);
+});
+
+/* --- Issue #58: al agregar se abre el carrito de costado --- */
+
+test('#58 al agregar se abre el carrito con la prenda y el foco en "Tu carrito"; al cerrar vuelve a Agregar', async ({ page }, info) => {
+  await page.goto(ficha('P1'));
+  await talle(page, 'M').click();
+  await boton(page).click();
+  // Entra deslizándose: la animación se lee apenas abre, antes de que termine (250 ms).
+  const animaciones = await panel(page).evaluate((el) => el.getAnimations().map((a) => a.animationName));
+  expect(animaciones).toContain('panel-entrar');
+  await expect(panel(page)).toBeVisible();
+  await expect(panel(page).getByRole('heading', { name: 'Tu carrito' })).toBeFocused();
+  await expect(panel(page).locator('.linea')).toHaveCount(1);
+  await expect(panel(page).locator('.linea')).toContainText('Remera de lino');
+  await panel(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/carrito-abierto-${info.project.name === 'celular' ? 375 : 1280}.png` });
+  await panel(page).getByRole('button', { name: 'Cerrar' }).click();
+  await expect(panel(page)).toBeHidden();
+  await expect(boton(page)).toBeFocused();
+});
+
+test('#58 con "reducir movimiento" el carrito abre sin animación', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(ficha('P1'));
+  await talle(page, 'M').click();
+  await boton(page).click();
+  await expect(panel(page)).toBeVisible();
+  expect(await panel(page).evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
+test('#58 si no se pudo agregar, el carrito no se abre', async ({ page }) => {
+  await page.goto(ficha('P1'));
+  await talle(page, 'M').click();
+  await boton(page).click();
+  await cerrarCarrito(page);
+  // M tiene 1 unidad: el segundo toque no agrega y no abre el panel.
+  await boton(page).click();
+  await expect(page.locator('#confirmacion')).toContainText('todas las unidades disponibles');
+  await expect(panel(page)).toBeHidden();
 });

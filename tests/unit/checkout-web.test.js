@@ -127,7 +127,11 @@ test('#57 sugiere el proveedor cuando el nombre tiene una letra cambiada, de má
 
 test('#57 no sugiere nada con un email correcto, otro dominio o un email incompleto', () => {
   for (const email of ['ana@gmail.com', 'ana@hotmail.com.ar', 'ana@yahoo.es', 'ana@outlook.com', 'ana@estudio.com.ar',
-    'ana@mail.com', 'ana@email.com', 'ana@ymail.com', 'ana@life.com', 'ana@fibertel.com.ar', 'ana@gmail', 'ana@', '', null]) {
+    'ana@mail.com', 'ana@email.com', 'ana@ymail.com', 'ana@life.com', 'ana@fibertel.com.ar', 'ana@gmail', 'ana@', '', null,
+    // Emails reales de otros países o de otros proveedores (hallazgo del revisor).
+    'ana@hotmail.com.uy', 'ana@yahoo.com.mx', 'ana@yahoo.com.br', 'ana@yahoo.com.co', 'ana@yahoo.com.pe', 'ana@hotmail.fr',
+    'ana@hotmail.it', 'ana@hotmail.de', 'ana@yahoo.fr', 'ana@hotmail.co.uk', 'ana@hotmail.cl', 'ana@outlook.com.br',
+    'ana@live.fr', 'ana@live.ca', 'ana@mail.ru', 'ana@cloud.com', 'ana@gmail.es', 'ana@gmail.net']) {
     assert.equal(K.sugerirEmail(email), null, String(email));
   }
 });

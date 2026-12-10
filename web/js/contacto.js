@@ -37,6 +37,7 @@
       titulo: 'SISA',
       enlaces: [
         { texto: 'Nosotras', href: 'nosotras.html' },
+        { texto: 'Privacidad', href: 'privacidad.html' },
         { texto: 'WhatsApp ' + WHATSAPP, href: enlaceWhatsapp(WHATSAPP), externo: true },
         { texto: 'Instagram @' + INSTAGRAM, href: enlaceInstagram(INSTAGRAM), externo: true }
       ]
@@ -44,12 +45,15 @@
   ];
 
   var MEDIOS_DE_PAGO = 'Pagás con Mercado Pago: dinero en cuenta, transferencia, débito o crédito.';
+  // #61: aviso de Google Analytics (Ley 25.326: informar), con link a Privacidad.
+  var AVISO_ANALITICA = 'Usamos Google Analytics para medir visitas.';
 
   var api = {
     WHATSAPP: WHATSAPP,
     INSTAGRAM: INSTAGRAM,
     PIE: PIE,
     MEDIOS_DE_PAGO: MEDIOS_DE_PAGO,
+    AVISO_ANALITICA: AVISO_ANALITICA,
     enlaceWhatsapp: enlaceWhatsapp,
     enlaceInstagram: enlaceInstagram
   };

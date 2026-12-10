@@ -221,6 +221,9 @@
   function mostrarSugerencia() {
     var sugerido = K.sugerirEmail(entrada('email').value);
     if (!sugerido) { ocultarSugerencia(); return; }
+    // Si ya se ve la misma, no se redibuja: un toque en curso sobre el botón se perdería.
+    if (sugerencia.dataset.sugerido === sugerido && sugerencia.childNodes.length) return;
+    sugerencia.dataset.sugerido = sugerido;
     var p = crear('p', 'campo__sugerencia-texto', '¿Quisiste decir ');
     p.appendChild(crear('strong', '', sugerido));
     p.appendChild(document.createTextNode('?'));
@@ -291,6 +294,11 @@
     avisos.replaceChildren();
     pagarError.replaceChildren();
     enviando = true;
+    // #61: prendas y total para medir la compra en pedido.html (sin datos de la clienta).
+    if (window.SisaAnalitica) {
+      var totalCompra = window.SisaEnvio.total(subtotal(), opcion);
+      window.SisaAnalitica.guardarCompra(lineas, totalCompra === null ? subtotal() : totalCompra);
+    }
     W.cargando(pagar, 'Abriendo Mercado Pago…');
     pagarEstado.textContent = 'Abriendo Mercado Pago…';
     if (!url) {
@@ -383,6 +391,7 @@
         });
         dibujarLineas();
         estado.hidden = true;
+        if (window.SisaAnalitica) window.SisaAnalitica.evento('begin_checkout', { value: subtotal(), lineas: lineas });
         contenedor.hidden = false;
         actualizar();
         return envio.restaurar();

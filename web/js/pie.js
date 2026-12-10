@@ -23,6 +23,11 @@
   marca.appendChild(crear('p', 'pie__logo', 'SISA'));
   marca.appendChild(crear('h2', 'pie__titulo', 'Medios de pago'));
   marca.appendChild(crear('p', 'pie__texto', C.MEDIOS_DE_PAGO));
+  var aviso = crear('p', 'pie__texto pie__aviso', C.AVISO_ANALITICA + ' ');
+  var privacidad = crear('a', null, 'Privacidad');
+  privacidad.href = 'privacidad.html';
+  aviso.appendChild(privacidad);
+  marca.appendChild(aviso);
   interior.appendChild(marca);
 
   C.PIE.forEach(function (columna) {

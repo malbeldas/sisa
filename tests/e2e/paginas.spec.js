@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { ORIGEN, CATALOGO, prepararSitio } = require('./sitio');
 
 const PAGINAS = ['index.html', 'prendas.html', 'prenda.html?id=P1', 'checkout.html', 'pedido.html?id=ABC234&r=aprobado',
-  'envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html'];
+  'envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html', 'privacidad.html'];
 
 const api = (url) => {
   const accion = url.searchParams.get('action');
