@@ -60,6 +60,7 @@
   var cargado = false;
   var medido = false;
   var envioRestaurado = false;
+  var pendiente = null;
 
   function crear(tag, clase, texto) {
     var nodo = document.createElement(tag);
@@ -334,6 +335,11 @@
     pagarEstado.textContent = '';
     mostrarEspera('');
     W.listo(pagar);
+    if (pendiente) {
+      var p = pendiente;
+      pendiente = null;
+      conCatalogo(p.prendas, p.guardados, p.persistir);
+    }
   }
 
   // El error de Pagar va debajo del botón, donde está mirando la clienta.
@@ -406,8 +412,10 @@
     enviarPedido();
   });
 
-  /** Cruza el carrito con el catálogo y dibuja el resumen. */
-  function conCatalogo(prendas, guardados) {
+  /** Cruza el carrito con el catálogo y dibuja el resumen. `persistir` =
+      guardar los ajustes en el carrito: solo con el catálogo del servidor,
+      nunca con el guardado en la visita, que puede estar viejo (#50). */
+  function conCatalogo(prendas, guardados, persistir) {
     var r = C.armarLineas(guardados, prendas);
     var sinStock = r.lineas.filter(function (l) { return !l.disponible; });
     var ajustadas = r.lineas.filter(function (l) { return l.ajustada; });
@@ -416,7 +424,7 @@
     items = r.items.filter(function (it) {
       return lineas.some(function (l) { return l.variante_id === it.variante_id; });
     });
-    if (C.serializar(items) !== C.serializar(guardados)) guardarCarrito(items);
+    if (persistir && C.serializar(items) !== C.serializar(guardados)) guardarCarrito(items);
     if (!lineas.length) {
       cargado = false;
       return mostrarEstado('Las prendas de tu carrito se quedaron sin stock.', linkVerPrendas());
@@ -469,11 +477,15 @@
       envio.restaurar();
     }
     return window.SisaCatalogoCache.obtener({
-      alDatos: function (prendas) {
-        // Con Pagar en curso no se toca nada: el servidor recalcula igual.
-        if (enviando) return;
+      alDatos: function (prendas, info) {
+        // Con Pagar en curso no se toca nada (el servidor recalcula igual):
+        // se dibuja cuando Pagar se suelta, si el pedido no siguió.
+        if (enviando) {
+          pendiente = { prendas: prendas, guardados: guardados, persistir: !info.guardado };
+          return;
+        }
         // Siempre sobre lo guardado al abrir: un refresco puede devolver lo que sacó el anterior.
-        conCatalogo(prendas, guardados);
+        conCatalogo(prendas, guardados, !info.guardado);
       },
       alError: function () {
         mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar);

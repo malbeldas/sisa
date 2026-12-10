@@ -29,7 +29,7 @@ async function capturar(page, nombre) {
  * pendientes hasta `soltar(datos)`. Devuelve también los pedidos enviados.
  */
 async function preparar(page, { carrito, ambiente = 'produccion', clave = 'sisa-carrito' } = {}) {
-  const api = { retenido: false, pendientes: [], catalogos: 0, pedidos: [] };
+  const api = { retenido: false, pendientes: [], catalogos: 0, pedidos: [], datos: CATALOGO };
   await prepararSitio(page, (url) => {
     const accion = url.searchParams.get('action');
     if (accion === 'envio') return { ok: true, cp: '1416', opciones: [{ id: 'retiro', precio: 0, domicilio: false }] };
@@ -39,7 +39,7 @@ async function preparar(page, { carrito, ambiente = 'produccion', clave = 'sisa-
   await page.route((url) => url.searchParams.get('action') === 'catalogo', (route) => {
     api.catalogos++;
     if (api.retenido) return api.pendientes.push(route);
-    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(CATALOGO) });
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(api.datos) });
   });
   await page.route('https://sandbox.mercadopago.com.ar/**', (route) =>
     route.fulfill({ contentType: 'text/html', body: '<title>Mercado Pago de prueba</title>' }));
@@ -219,4 +219,69 @@ test('en la misma página, el carrito no vuelve a pedir el catálogo al abrirse 
   await abrirCarrito(page);
   await expect(page.locator('#carrito-subtotal')).toHaveText('$ 25.000');
   expect(api.catalogos).toBe(1);
+});
+
+// Catálogo con el stock de una variante cambiado.
+const conStock = (variante, stock) => ({
+  ...CATALOGO,
+  prendas: CATALOGO.prendas.map((p) => ({ ...p, talles: p.talles.map((t) => (t.id === variante ? { ...t, stock } : t)) })),
+});
+const carritoGuardado = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('sisa-carrito')));
+
+test('un catálogo guardado viejo no recorta el carrito: la cantidad vuelve con el stock del servidor', async ({ page }) => {
+  const api = await preparar(page, { carrito: [item('P2', 'P2-L', 3)] });
+  api.datos = conStock('P2-L', 1);
+  await page.goto(`${ORIGEN}prendas.html`);
+  await expect(page.locator('#grilla .card').first()).toBeVisible();
+
+  api.retener();
+  await page.goto(`${ORIGEN}nosotras.html`);
+  await abrirCarrito(page);
+  await expect(panel(page).locator('.cantidad__numero')).toHaveText('1');
+  expect(await carritoGuardado(page)).toEqual([item('P2', 'P2-L', 3)]);
+
+  await api.soltar(CATALOGO);
+  await expect(panel(page).locator('.cantidad__numero')).toHaveText('3');
+  expect(await carritoGuardado(page)).toEqual([item('P2', 'P2-L', 3)]);
+});
+
+test('un catálogo guardado viejo no saca prendas del carrito en el checkout', async ({ page }) => {
+  const api = await preparar(page, { carrito: [item('P1', 'P1-S', 1), item('P2', 'P2-L', 1)] });
+  api.datos = conStock('P2-L', 0);
+  await page.goto(`${ORIGEN}prendas.html`);
+  await expect(page.locator('#grilla .card').first()).toBeVisible();
+
+  api.retener();
+  await page.goto(`${ORIGEN}checkout.html`);
+  await expect(page.locator('#resumen-lineas .resumen-linea')).toHaveCount(1);
+  expect(await carritoGuardado(page)).toHaveLength(2);
+
+  await api.soltar(CATALOGO);
+  await expect(page.locator('#resumen-lineas .resumen-linea')).toHaveCount(2);
+  await expect(page.locator('#avisos')).toBeEmpty();
+  expect(await carritoGuardado(page)).toHaveLength(2);
+});
+
+test('con el catálogo del servidor, lo sin stock sí sale del carrito guardado', async ({ page }) => {
+  const api = await preparar(page, { carrito: [item('P1', 'P1-S', 1), item('P2', 'P2-L', 1)] });
+  api.datos = conStock('P2-L', 0);
+  await page.goto(`${ORIGEN}checkout.html`);
+  await expect(page.locator('#resumen-lineas .resumen-linea')).toHaveCount(1);
+  await expect.poll(() => carritoGuardado(page)).toEqual([item('P1', 'P1-S', 1)]);
+});
+
+test('en la ficha, el refresco con otro precio conserva el color y el talle elegidos', async ({ page }) => {
+  const api = await preparar(page);
+  await page.goto(`${ORIGEN}prendas.html`);
+  await expect(page.locator('#grilla .card').first()).toBeVisible();
+  api.retener();
+  await page.goto(`${ORIGEN}prenda.html?id=P1`);
+  await expect(page.locator('#precio')).toHaveText('$ 25.000');
+  await page.locator('label.talle', { hasText: 'M' }).click();
+  await expect(page.locator('#agregar')).toBeEnabled();
+  await api.soltar(CON_OTRO_PRECIO);
+  await expect(page.locator('#precio')).toHaveText('$ 29.000');
+  await expect(page.locator('input[name="talle"][value="M"]')).toBeChecked();
+  await expect(page.locator('input[name="color"][value="Negro"]')).toBeChecked();
+  await expect(page.locator('#agregar')).toBeEnabled();
 });

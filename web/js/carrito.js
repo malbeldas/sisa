@@ -31,6 +31,9 @@
   var cantidadBoton = boton.querySelector('.carrito-boton__cantidad');
 
   var prendas = null;
+  // Con un catálogo guardado (puede estar viejo, #50) no se guardan ajustes
+  // de cantidad ni de stock: se guardan cuando llega el del servidor.
+  var prendasGuardadas = false;
   var pedidoEnCurso = 0;
   var ultimasLineas = [];
 
@@ -287,7 +290,7 @@
     if (items.length === 0) return vacio();
 
     var r = C.armarLineas(items, prendas);
-    if (C.serializar(r.items) !== C.serializar(items)) guardarCarrito(r.items);
+    if (!prendasGuardadas && C.serializar(r.items) !== C.serializar(items)) guardarCarrito(r.items);
 
     var lista = crear('ul', 'lineas');
     lista.setAttribute('aria-label', 'Prendas en tu carrito');
@@ -325,10 +328,12 @@
     var r = C.armarLineas(items, prendas);
     var linea = buscarLinea(r.lineas, b.dataset.variante);
     if (!linea) return;
+    // Con catálogo guardado, los ajustes de las otras líneas no se guardan.
+    var base = prendasGuardadas ? items : r.items;
 
     var accion = b.dataset.accion;
     if (accion === 'quitar') {
-      if (!guardarCarrito(C.quitar(r.items, linea.variante_id))) return sinAlmacenamiento();
+      if (!guardarCarrito(C.quitar(base, linea.variante_id))) return sinAlmacenamiento();
       render();
       anunciar('Quitaste ' + (linea.nombre ? etiqueta(linea) : 'la prenda') + ' del carrito.');
       titulo.focus();
@@ -336,7 +341,7 @@
     }
 
     var nueva = linea.cantidad + (accion === 'sumar' ? 1 : -1);
-    var nuevos = C.cambiarCantidad(r.items, linea.variante_id, nueva, linea.stock);
+    var nuevos = C.cambiarCantidad(base, linea.variante_id, nueva, linea.stock);
     if (!guardarCarrito(nuevos)) return sinAlmacenamiento();
     var lineas = render();
     var actual = buscarLinea(lineas || [], linea.variante_id);
@@ -398,9 +403,10 @@
     var dibujado = false;
     esqueleto(items.length);
     return window.SisaCatalogoCache.obtener({
-      alDatos: function (datos) {
+      alDatos: function (datos, info) {
         if (numero !== pedidoEnCurso) return;
         prendas = datos;
+        prendasGuardadas = info.guardado;
         cuerpo.removeAttribute('aria-busy');
         var lineas = dibujado ? redibujarConFoco() : render();
         // El envío se recalcula una vez por apertura, con la primera versión.

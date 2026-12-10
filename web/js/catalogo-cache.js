@@ -10,7 +10,10 @@
  *   catálogo por detrás; si trae otra cosa, `alDatos` se llama otra vez con lo
  *   nuevo y la página se vuelve a dibujar.
  * - En la misma página, una llamada en curso o terminada hace menos de 1
- *   minuto se reusa (el carrito que se abre y se cierra no vuelve a pedir).
+ *   minuto se reusa (el carrito que se abre y se cierra no vuelve a pedir);
+ *   la terminada se entrega con `guardado: false`, porque es del servidor.
+ * - `guardado: true` avisa que lo dibujado puede estar viejo: quien lo usa no
+ *   debe guardar ajustes del carrito con eso (#50).
  * - Si el refresco falla y ya se mostró lo guardado, se sigue con eso; si no
  *   había nada guardado, `alError`.
  *
@@ -77,6 +80,7 @@
       nueva.promesa = espera.promesa.then(function (datos) {
         if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error('catalogo');
         nueva.fin = entorno.ahora();
+        nueva.prendas = datos.prendas;
         guardar(datos.prendas);
         return datos.prendas;
       });
@@ -88,6 +92,12 @@
     }
 
     function obtener(opciones) {
+      // Lo que esta página ya trajo del servidor hace menos de 1 minuto se
+      // usa tal cual, como respuesta del servidor (no como guardado).
+      if (llamada && llamada.fin !== null && entorno.ahora() - llamada.fin < FRESCO_MS) {
+        opciones.alDatos(llamada.prendas, { guardado: false });
+        return Promise.resolve();
+      }
       var guardado = leerGuardado();
       if (guardado) opciones.alDatos(guardado.prendas, { guardado: true });
       if (!entorno.url) {

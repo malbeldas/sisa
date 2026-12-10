@@ -137,6 +137,9 @@
 
   function render(refresco) {
     var colorAntes = refresco ? marcado('color') : '';
+    // Un chip con foco se redibuja: el foco vuelve al chip nuevo del mismo valor.
+    var activo = refresco && el.form.contains(document.activeElement) && document.activeElement.name ? document.activeElement : null;
+    var foco = activo ? { name: activo.name, value: activo.value } : null;
     document.title = prenda.nombre + ' | SISA';
     el.migas.textContent = prenda.nombre;
     el.migas.hidden = false;
@@ -163,6 +166,10 @@
 
     el.ficha.hidden = false;
     actualizarBoton();
+    if (foco) {
+      var chip = el.form.querySelector('input[name="' + foco.name + '"][value="' + CSS.escape(foco.value) + '"]');
+      if (chip && !chip.disabled) chip.focus();
+    }
     if (!refresco && window.SisaAnalitica) {
       window.SisaAnalitica.evento('view_item', { value: prenda.precio, lineas: [{ producto_id: prenda.id, nombre: prenda.nombre, precio: prenda.precio, cantidad: 1 }] });
     }

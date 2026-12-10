@@ -160,7 +160,7 @@ test('una llamada terminada hace menos de 1 minuto se reusa; después se vuelve 
   const r = registro();
   await e.cache.obtener(r);
   assert.equal(e.llamadas.length, 1, 'no pide otra vez');
-  assert.deepEqual(r.veces, [{ prendas: VIEJO, guardado: true }]);
+  assert.deepEqual(r.veces, [{ prendas: VIEJO, guardado: false }], 'es la respuesta del servidor de esta página');
 
   e.reloj.t = AHORA + K.FRESCO_MS;
   listo = e.cache.obtener(registro());
