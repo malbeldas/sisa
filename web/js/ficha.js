@@ -175,6 +175,9 @@
     }
     if (window.SisaCarritoPanel) window.SisaCarritoPanel.actualizarContador();
     mostrarConfirmacion(F.textoConfirmacion(prenda, color, talle, r.resultado), r.resultado === 'agregado' ? 'ok' : '');
+    // #58: si se agregó, se abre el carrito de costado. Al cerrarlo, el
+    // <dialog> devuelve el foco a "Agregar al carrito".
+    if (r.resultado === 'agregado' && window.SisaCarritoPanel) window.SisaCarritoPanel.abrir();
   }
 
   function mostrarEstado(mensaje, accion) {
