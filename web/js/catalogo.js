@@ -2,6 +2,11 @@
  * Pantalla de catálogo (issue #7). Pide las prendas al Apps Script
  * (`?action=catalogo`, SPEC §4) y arma la grilla con filtros y orden.
  * La lógica de filtros está en catalogo-logica.js.
+ *
+ * Mientras carga (#49) muestra tarjetas esqueleto en la grilla y los filtros
+ * deshabilitados; "Cargando prendas…" queda solo para lector de pantalla y a
+ * los 8 s se ve el aviso de demora. La llamada usa SisaEspera.pedir (#48):
+ * a los 30 s se corta y aparece el error con Reintentar.
  */
 (function () {
   'use strict';
@@ -33,10 +38,14 @@
     return o;
   }
 
-  function llenarFiltros() {
-    L.categorias(prendas).forEach(function (c) { el.categoria.appendChild(opcion(c.valor, c.texto)); });
+  // Talles y orden no dependen del catálogo: se ven ya en el esqueleto (#49).
+  function llenarFiltrosFijos() {
     L.TALLES.forEach(function (t) { el.talle.appendChild(opcion(t, t)); });
     L.ORDENES.forEach(function (o) { el.orden.appendChild(opcion(o.valor, o.texto)); });
+  }
+
+  function llenarCategorias() {
+    L.categorias(prendas).forEach(function (c) { el.categoria.appendChild(opcion(c.valor, c.texto)); });
   }
 
   function filtrosActuales() {
@@ -81,34 +90,84 @@
     el.categoria.focus();
   }
 
+  var ESQUELETOS = 6;
+  var TEXTO_DEMORA = 'Está tardando más de lo normal…';
+
+  function linea(clase, ancho) {
+    var p = crear('p', clase);
+    var barra = crear('span', 'esqueleto esqueleto--texto');
+    barra.style.width = ancho;
+    p.appendChild(barra);
+    return p;
+  }
+
+  /* Tarjeta esqueleto con las medidas de SisaTarjeta: foto 1:1 (visual-system.md)
+     y las líneas de nombre, precio y talles. */
+  function tarjetaEsqueleto() {
+    var item = crear('li', 'card card--esqueleto');
+    item.setAttribute('aria-hidden', 'true');
+    item.appendChild(crear('span', 'esqueleto esqueleto--foto'));
+    item.appendChild(linea('card__nombre', '75%'));
+    item.appendChild(linea('card__precio', '40%'));
+    item.appendChild(linea('card__talles', '55%'));
+    return item;
+  }
+
+  function habilitarFiltros(si) {
+    [el.categoria, el.talle, el.orden].forEach(function (s) { s.disabled = !si; });
+  }
+
+  function mostrarCargando(texto, visible) {
+    el.resultados.textContent = texto;
+    el.resultados.classList.toggle('visualmente-oculto', !visible);
+  }
+
+  function terminarCarga() {
+    el.grilla.removeAttribute('aria-busy');
+    el.resultados.classList.remove('visualmente-oculto');
+  }
+
   function cargar() {
     var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
-    el.form.hidden = true;
-    el.resultados.textContent = '';
-    mostrarEstado('Cargando prendas…');
+    ocultarEstado();
     if (!url) {
       console.warn('SISA: falta apiUrl en js/config.js');
       return Promise.resolve(errorDeCarga());
     }
-    return fetch(url + '?action=catalogo')
-      .then(function (r) { return r.json(); })
+    el.form.hidden = false;
+    habilitarFiltros(false);
+    var esqueletos = [];
+    for (var i = 0; i < ESQUELETOS; i++) esqueletos.push(tarjetaEsqueleto());
+    el.grilla.replaceChildren.apply(el.grilla, esqueletos);
+    el.grilla.setAttribute('aria-busy', 'true');
+    mostrarCargando('Cargando prendas…', false);
+    var espera = window.SisaEspera.pedir(url + '?action=catalogo', {}, {
+      alDemorar: function () { mostrarCargando(TEXTO_DEMORA, true); }
+    });
+    return espera.promesa
       .then(function (datos) {
         if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error(datos && datos.error);
         prendas = datos.prendas;
-        llenarFiltros();
-        el.form.hidden = false;
+        llenarCategorias();
+        terminarCarga();
+        habilitarFiltros(true);
         render();
       })
       .catch(errorDeCarga);
   }
 
   function errorDeCarga() {
+    terminarCarga();
+    el.form.hidden = true;
+    el.grilla.replaceChildren();
+    el.resultados.textContent = '';
     mostrarEstado('No pudimos cargar las prendas. Probá de nuevo en un rato.', {
       texto: 'Reintentar',
       alHacer: function () { cargar(); }
     });
   }
 
+  llenarFiltrosFijos();
   el.form.addEventListener('change', render);
   el.form.addEventListener('submit', function (e) { e.preventDefault(); });
   cargar();

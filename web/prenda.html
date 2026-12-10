@@ -42,6 +42,30 @@
     </nav>
 
     <div id="estado" class="estado" role="status" aria-live="polite" hidden></div>
+    <p id="cargando" class="cargando" role="status" aria-live="polite"></p>
+
+    <!-- Esqueleto de la ficha mientras llega el catálogo (#49) -->
+    <div id="esqueleto" class="ficha ficha--esqueleto" aria-hidden="true" hidden>
+      <div class="ficha__fotos"><span class="esqueleto esqueleto--foto"></span></div>
+      <div class="ficha__datos">
+        <p class="ficha__nombre"><span class="esqueleto esqueleto--texto" style="width: 70%"></span></p>
+        <p class="ficha__precio"><span class="esqueleto esqueleto--texto" style="width: 30%"></span></p>
+        <p class="rotulo"><span class="esqueleto esqueleto--texto" style="width: 48px"></span></p>
+        <div class="esqueleto-chips">
+          <span class="esqueleto esqueleto--chip"></span>
+          <span class="esqueleto esqueleto--chip"></span>
+          <span class="esqueleto esqueleto--chip"></span>
+          <span class="esqueleto esqueleto--chip"></span>
+        </div>
+        <p class="rotulo"><span class="esqueleto esqueleto--texto" style="width: 48px"></span></p>
+        <div class="esqueleto-chips">
+          <span class="esqueleto esqueleto--chip"></span>
+          <span class="esqueleto esqueleto--chip"></span>
+          <span class="esqueleto esqueleto--chip"></span>
+          <span class="esqueleto esqueleto--chip"></span>
+        </div>
+      </div>
+    </div>
 
     <article id="ficha" class="ficha" hidden>
       <div class="ficha__fotos">
@@ -94,12 +118,12 @@
 
   <script src="js/config.js"></script>
   <script src="js/ambiente.js"></script>
+  <script src="js/espera.js"></script>
   <script src="js/catalogo-logica.js"></script>
   <script src="js/ficha-logica.js"></script>
   <script src="js/carrito-logica.js"></script>
   <script src="js/ficha.js"></script>
   <script src="js/envio-logica.js"></script>
-  <script src="js/espera.js"></script>
   <script src="js/envio.js"></script>
   <script src="js/carrito.js"></script>
   <script src="js/contacto.js"></script>

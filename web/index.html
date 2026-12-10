@@ -40,9 +40,16 @@
       <a class="boton boton--primario portada__accion" href="prendas.html">Ver prendas</a>
     </section>
 
-    <section id="destacadas" class="seccion" aria-labelledby="destacadas-titulo" hidden>
+    <!-- Las 4 tarjetas esqueleto reservan el alto de las destacadas mientras
+         llega el catálogo, para que lo de abajo no se mueva (#49). -->
+    <section id="destacadas" class="seccion" aria-labelledby="destacadas-titulo">
       <h2 id="destacadas-titulo" class="seccion__titulo">Algunas prendas</h2>
-      <ul id="destacadas-grilla" class="grilla"></ul>
+      <ul id="destacadas-grilla" class="grilla" aria-busy="true">
+        <li class="card card--esqueleto" aria-hidden="true"><span class="esqueleto esqueleto--foto"></span><p class="card__nombre"><span class="esqueleto esqueleto--texto" style="width: 75%"></span></p><p class="card__precio"><span class="esqueleto esqueleto--texto" style="width: 40%"></span></p><p class="card__talles"><span class="esqueleto esqueleto--texto" style="width: 55%"></span></p></li>
+        <li class="card card--esqueleto" aria-hidden="true"><span class="esqueleto esqueleto--foto"></span><p class="card__nombre"><span class="esqueleto esqueleto--texto" style="width: 75%"></span></p><p class="card__precio"><span class="esqueleto esqueleto--texto" style="width: 40%"></span></p><p class="card__talles"><span class="esqueleto esqueleto--texto" style="width: 55%"></span></p></li>
+        <li class="card card--esqueleto" aria-hidden="true"><span class="esqueleto esqueleto--foto"></span><p class="card__nombre"><span class="esqueleto esqueleto--texto" style="width: 75%"></span></p><p class="card__precio"><span class="esqueleto esqueleto--texto" style="width: 40%"></span></p><p class="card__talles"><span class="esqueleto esqueleto--texto" style="width: 55%"></span></p></li>
+        <li class="card card--esqueleto" aria-hidden="true"><span class="esqueleto esqueleto--foto"></span><p class="card__nombre"><span class="esqueleto esqueleto--texto" style="width: 75%"></span></p><p class="card__precio"><span class="esqueleto esqueleto--texto" style="width: 40%"></span></p><p class="card__talles"><span class="esqueleto esqueleto--texto" style="width: 55%"></span></p></li>
+      </ul>
       <p class="seccion__mas"><a href="prendas.html">Ver todas las prendas</a></p>
     </section>
 
@@ -69,12 +76,12 @@
 
   <script src="js/config.js"></script>
   <script src="js/ambiente.js"></script>
+  <script src="js/espera.js"></script>
   <script src="js/catalogo-logica.js"></script>
   <script src="js/carrito-logica.js"></script>
   <script src="js/tarjeta.js"></script>
   <script src="js/portada.js"></script>
   <script src="js/envio-logica.js"></script>
-  <script src="js/espera.js"></script>
   <script src="js/envio.js"></script>
   <script src="js/carrito.js"></script>
   <script src="js/contacto.js"></script>

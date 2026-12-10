@@ -237,6 +237,23 @@ a { color: var(--cacao); }
 .estado__texto { margin: 0 0 16px; }
 .estado__texto:last-child { margin-bottom: 0; }
 
+/* Esqueletos de carga (#49): rectángulos quietos, sin brillo ni gradiente
+   (anti-patterns.md). La foto es blanca como el fondo de .card__foto y las
+   líneas khaki, porque sobre el fondo lino un rectángulo lino no se ve.
+   Las líneas van dentro de un párrafo con la clase del texto real para que
+   ocupen el mismo alto y no muevan nada cuando llega el contenido. */
+.esqueleto { background: var(--khaki); }
+.esqueleto--foto { display: block; background: var(--white); }
+.esqueleto--texto { display: inline-block; height: 0.8em; vertical-align: middle; }
+.card--esqueleto .esqueleto--foto { width: 100%; aspect-ratio: 1 / 1; margin-bottom: 8px; }
+.ficha--esqueleto .esqueleto--foto { width: 100%; aspect-ratio: 4 / 5; }
+.esqueleto-chips { display: flex; gap: 16px; margin-bottom: 24px; }
+.esqueleto--chip { width: 44px; height: 44px; border-radius: var(--radio); }
+/* Mientras carga: "Cargando…" solo para lector de pantalla; a los 8 s, el
+   aviso de demora se ve. */
+.cargando { margin: 0 0 16px; font-size: 14px; color: var(--cacao); }
+.cargando:empty { display: none; }
+
 /* Botones */
 .boton {
   font: inherit;
