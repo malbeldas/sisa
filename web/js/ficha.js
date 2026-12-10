@@ -8,6 +8,11 @@
  * Mientras carga (#49) se ve el esqueleto de la ficha (#esqueleto en
  * prenda.html) y "Cargando prenda…" solo para lector de pantalla; a los 8 s,
  * el aviso de demora. SisaEspera.pedir (#48) corta a los 30 s.
+ *
+ * Desde #50 el catálogo sale de catalogo-cache.js: si la visita ya lo tiene,
+ * la ficha se ve al instante; si el refresco trae otro precio o stock, se
+ * vuelve a dibujar conservando el color y el talle elegidos si siguen con
+ * stock.
  */
 (function () {
   'use strict';
@@ -130,7 +135,8 @@
     return item;
   }
 
-  function render() {
+  function render(refresco) {
+    var colorAntes = refresco ? marcado('color') : '';
     document.title = prenda.nombre + ' | SISA';
     el.migas.textContent = prenda.nombre;
     el.migas.hidden = false;
@@ -145,6 +151,8 @@
     }
 
     var inicial = F.colorInicial(prenda);
+    var sigue = F.opcionesColor(prenda).some(function (o) { return o.color === colorAntes && o.disponible; });
+    if (refresco && sigue) inicial = colorAntes;
     el.colores.replaceChildren.apply(el.colores, F.opcionesColor(prenda).map(function (o) {
       return opcionChip('color', o.color, o.disponible, o.color === inicial);
     }));
@@ -155,7 +163,7 @@
 
     el.ficha.hidden = false;
     actualizarBoton();
-    if (window.SisaAnalitica) {
+    if (!refresco && window.SisaAnalitica) {
       window.SisaAnalitica.evento('view_item', { value: prenda.precio, lineas: [{ producto_id: prenda.id, nombre: prenda.nombre, precio: prenda.precio, cantidad: 1 }] });
     }
   }
@@ -223,26 +231,27 @@
     var id = idDeLaUrl();
     el.ficha.hidden = true;
     if (!id) return Promise.resolve(noEncontrada());
-    if (!url) {
-      console.warn('SISA: falta apiUrl en js/config.js');
-      return Promise.resolve(errorDeCarga());
-    }
+    if (!url) console.warn('SISA: falta apiUrl en js/config.js');
     el.estado.hidden = true;
     el.estado.replaceChildren();
     el.esqueleto.hidden = false;
     mostrarCargando('Cargando prenda…', false);
-    var espera = window.SisaEspera.pedir(url + '?action=catalogo', {}, {
-      alDemorar: function () { mostrarCargando('Está tardando más de lo normal…', true); }
-    });
-    return espera.promesa
-      .then(function (datos) {
-        if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error(datos && datos.error);
+    var dibujada = false;
+    return window.SisaCatalogoCache.obtener({
+      alDemorar: function () { mostrarCargando('Está tardando más de lo normal…', true); },
+      alDatos: function (prendas) {
         terminarCarga();
-        prenda = F.buscarPrenda(datos.prendas, id);
-        if (!prenda) return noEncontrada();
-        render();
-      })
-      .catch(errorDeCarga);
+        prenda = F.buscarPrenda(prendas, id);
+        if (!prenda) {
+          el.ficha.hidden = true;
+          return noEncontrada();
+        }
+        el.estado.hidden = true;
+        render(dibujada);
+        dibujada = true;
+      },
+      alError: errorDeCarga
+    });
   }
 
   el.form.addEventListener('change', function (evento) {

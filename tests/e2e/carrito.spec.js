@@ -207,11 +207,11 @@ test('panel lateral en escritorio y pantalla completa en celular', async ({ page
 });
 
 test('si la API falla ofrece reintentar', async ({ page }) => {
+  // #50: en una página sin catálogo y sin catálogo guardado en la visita.
   let intentos = 0;
-  await prepararSitio(page, () => (++intentos === 2 ? 'falla' : CATALOGO));
+  await prepararSitio(page, () => (++intentos === 1 ? 'falla' : CATALOGO));
   await conCarrito(page, [item('P2', 'P2-L', 1)]);
-  await page.goto(PRENDAS);
-  await expect(page.locator('#grilla .card').first()).toBeVisible();
+  await page.goto(`${ORIGEN}nosotras.html`);
   await abrir(page);
   await expect(panel(page)).toContainText('No pudimos cargar tu carrito.');
   await panel(page).getByRole('button', { name: 'Reintentar' }).click();
