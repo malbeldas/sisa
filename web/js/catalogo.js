@@ -7,6 +7,10 @@
  * deshabilitados; "Cargando prendas…" queda solo para lector de pantalla y a
  * los 8 s se ve el aviso de demora. La llamada usa SisaEspera.pedir (#48):
  * a los 30 s se corta y aparece el error con Reintentar.
+ *
+ * Desde #50 el catálogo sale de catalogo-cache.js: si la visita ya lo tiene,
+ * la grilla se dibuja al instante y se vuelve a dibujar (con los mismos
+ * filtros) si el refresco trae otra cosa.
  */
 (function () {
   'use strict';
@@ -44,8 +48,16 @@
     L.ORDENES.forEach(function (o) { el.orden.appendChild(opcion(o.valor, o.texto)); });
   }
 
+  // Se puede llamar otra vez con un catálogo refrescado (#50): no duplica y
+  // conserva la categoría elegida si sigue estando.
   function llenarCategorias() {
+    var elegida = el.categoria.value;
+    Array.prototype.slice.call(el.categoria.options).forEach(function (o) {
+      if (o.value !== '') o.remove();
+    });
     L.categorias(prendas).forEach(function (c) { el.categoria.appendChild(opcion(c.valor, c.texto)); });
+    el.categoria.value = elegida;
+    if (el.categoria.value !== elegida) el.categoria.value = '';
   }
 
   function filtrosActuales() {
@@ -130,10 +142,7 @@
   function cargar() {
     var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
     ocultarEstado();
-    if (!url) {
-      console.warn('SISA: falta apiUrl en js/config.js');
-      return Promise.resolve(errorDeCarga());
-    }
+    if (!url) console.warn('SISA: falta apiUrl en js/config.js');
     el.form.hidden = false;
     habilitarFiltros(false);
     var esqueletos = [];
@@ -141,19 +150,17 @@
     el.grilla.replaceChildren.apply(el.grilla, esqueletos);
     el.grilla.setAttribute('aria-busy', 'true');
     mostrarCargando('Cargando prendas…', false);
-    var espera = window.SisaEspera.pedir(url + '?action=catalogo', {}, {
-      alDemorar: function () { mostrarCargando(TEXTO_DEMORA, true); }
-    });
-    return espera.promesa
-      .then(function (datos) {
-        if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error(datos && datos.error);
-        prendas = datos.prendas;
+    return window.SisaCatalogoCache.obtener({
+      alDemorar: function () { mostrarCargando(TEXTO_DEMORA, true); },
+      alDatos: function (datos) {
+        prendas = datos;
         llenarCategorias();
         terminarCarga();
         habilitarFiltros(true);
         render();
-      })
-      .catch(errorDeCarga);
+      },
+      alError: errorDeCarga
+    });
   }
 
   function errorDeCarga() {

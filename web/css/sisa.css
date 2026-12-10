@@ -249,6 +249,12 @@ a { color: var(--cacao); }
 .ficha--esqueleto .esqueleto--foto { width: 100%; aspect-ratio: 4 / 5; }
 .esqueleto-chips { display: flex; gap: 16px; margin-bottom: 24px; }
 .esqueleto--chip { width: 44px; height: 44px; border-radius: var(--radio); }
+/* Carrito y resumen del checkout (#50): van sobre blanco, así que la foto
+   esqueleto toma el lino del marcador de foto real. */
+.linea--esqueleto .esqueleto--foto,
+.resumen-linea--esqueleto .esqueleto--foto { background: var(--lino); }
+.linea--esqueleto .linea__datos { align-items: stretch; }
+.linea--esqueleto .linea__datos .linea__nombre { margin-top: 0; min-height: 32px; display: flex; align-items: center; }
 /* Mientras carga: "Cargando…" solo para lector de pantalla; a los 8 s, el
    aviso de demora se ve. */
 .cargando { margin: 0 0 16px; font-size: 14px; color: var(--cacao); }

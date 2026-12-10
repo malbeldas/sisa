@@ -3,10 +3,12 @@
  * Panel lateral en escritorio y pantalla completa en celular (sisa.css, .panel).
  *
  * En el navegador se guarda solo { producto_id, variante_id, cantidad }
- * (carrito-logica.js). Nombre, foto, color, talle, precio y stock se piden al
- * catálogo (`?action=catalogo`, SPEC §4) cada vez que se abre el panel. El
- * subtotal es informativo: el servidor recalcula todo al crear el pedido
- * (SPEC §7.1).
+ * (carrito-logica.js). Nombre, foto, color, talle, precio y stock salen del
+ * catálogo (`?action=catalogo`, SPEC §4). Desde #50, si la visita ya lo tiene
+ * guardado (catalogo-cache.js) el panel se abre al instante con eso y se
+ * vuelve a dibujar si el refresco trae otro precio o stock; si no, muestra
+ * líneas esqueleto. El subtotal es informativo: el servidor recalcula todo al
+ * crear el pedido (SPEC §7.1).
  *
  * Issue #11: "Iniciar compra" lleva a checkout.html; prendas.html#carrito
  * abre el panel al cargar (link "Modificar el carrito" del checkout).
@@ -15,8 +17,8 @@
  * (envio.js) y el resumen suma subtotal, envío y total, todos informativos.
  *
  * Necesita en la página: #abrir-carrito (botón del header) y los scripts
- * config.js, catalogo-logica.js, carrito-logica.js, envio-logica.js y
- * envio.js antes que este.
+ * config.js, catalogo-logica.js, carrito-logica.js, envio-logica.js,
+ * espera.js, catalogo-cache.js y envio.js antes que este.
  */
 (function () {
   'use strict';
@@ -29,6 +31,9 @@
   var cantidadBoton = boton.querySelector('.carrito-boton__cantidad');
 
   var prendas = null;
+  // Con un catálogo guardado (puede estar viejo, #50) no se guardan ajustes
+  // de cantidad ni de stock: se guardan cuando llega el del servidor.
+  var prendasGuardadas = false;
   var pedidoEnCurso = 0;
   var ultimasLineas = [];
 
@@ -285,7 +290,7 @@
     if (items.length === 0) return vacio();
 
     var r = C.armarLineas(items, prendas);
-    if (C.serializar(r.items) !== C.serializar(items)) guardarCarrito(r.items);
+    if (!prendasGuardadas && C.serializar(r.items) !== C.serializar(items)) guardarCarrito(r.items);
 
     var lista = crear('ul', 'lineas');
     lista.setAttribute('aria-label', 'Prendas en tu carrito');
@@ -323,10 +328,12 @@
     var r = C.armarLineas(items, prendas);
     var linea = buscarLinea(r.lineas, b.dataset.variante);
     if (!linea) return;
+    // Con catálogo guardado, los ajustes de las otras líneas no se guardan.
+    var base = prendasGuardadas ? items : r.items;
 
     var accion = b.dataset.accion;
     if (accion === 'quitar') {
-      if (!guardarCarrito(C.quitar(r.items, linea.variante_id))) return sinAlmacenamiento();
+      if (!guardarCarrito(C.quitar(base, linea.variante_id))) return sinAlmacenamiento();
       render();
       anunciar('Quitaste ' + (linea.nombre ? etiqueta(linea) : 'la prenda') + ' del carrito.');
       titulo.focus();
@@ -334,7 +341,7 @@
     }
 
     var nueva = linea.cantidad + (accion === 'sumar' ? 1 : -1);
-    var nuevos = C.cambiarCantidad(r.items, linea.variante_id, nueva, linea.stock);
+    var nuevos = C.cambiarCantidad(base, linea.variante_id, nueva, linea.stock);
     if (!guardarCarrito(nuevos)) return sinAlmacenamiento();
     var lineas = render();
     var actual = buscarLinea(lineas || [], linea.variante_id);
@@ -342,29 +349,85 @@
     enfocarCantidad(linea.variante_id, accion);
   });
 
+  /** Mientras llega el catálogo: de 1 a 3 líneas esqueleto (#50). */
+  function esqueleto(cantidad) {
+    var lista = crear('ul', 'lineas');
+    lista.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < Math.min(Math.max(cantidad, 1), 3); i++) {
+      var item = crear('li', 'linea linea--esqueleto');
+      item.appendChild(crear('span', 'esqueleto esqueleto--foto linea__foto'));
+      var datos = crear('div', 'linea__datos');
+      [['linea__nombre', '70%'], ['linea__talle', '45%'], ['linea__precio', '30%']].forEach(function (f) {
+        var p = crear('p', f[0]);
+        var barra = crear('span', 'esqueleto esqueleto--texto');
+        barra.style.width = f[1];
+        p.appendChild(barra);
+        datos.appendChild(p);
+      });
+      item.appendChild(datos);
+      lista.appendChild(item);
+    }
+    cuerpo.replaceChildren(crear('p', 'visualmente-oculto', 'Cargando tu carrito…'), lista);
+    cuerpo.setAttribute('aria-busy', 'true');
+    pie.replaceChildren();
+  }
+
+  /* Un redibujo por el refresco no debe sacarle el foco a la clienta: si
+     estaba en el envío (mismo nodo, se vuelve a poner) se le devuelve; si
+     estaba en una línea, va al mismo botón de la línea nueva. */
+  function redibujarConFoco() {
+    var activo = cuerpo.contains(document.activeElement) ? document.activeElement : null;
+    var accion = activo && activo.dataset ? activo.dataset.accion : null;
+    var variante = accion ? activo.dataset.variante : null;
+    var lineas = render();
+    if (!activo) return lineas;
+    if (activo.isConnected && !accion) {
+      activo.focus();
+    } else {
+      var mismo = accion && cuerpo.querySelector('[data-accion="' + accion + '"][data-variante="' + CSS.escape(variante) + '"]');
+      if (mismo && !mismo.disabled) mismo.focus();
+      else titulo.focus();
+    }
+    return lineas;
+  }
+
   function cargar() {
     var items = leerCarrito();
     if (items === null) return Promise.resolve(sinAlmacenamiento());
     if (items.length === 0) return Promise.resolve(vacio());
 
-    var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
-    mostrarEstado('Cargando tu carrito…');
-    if (!url) {
+    if (!(window.SISA_CONFIG && window.SISA_CONFIG.apiUrl)) {
       console.warn('SISA: falta apiUrl en js/config.js');
-      return Promise.resolve(errorDeCarga());
     }
     var numero = ++pedidoEnCurso;
-    return fetch(url + '?action=catalogo')
-      .then(function (r) { return r.json(); })
-      .then(function (datos) {
+    var dibujado = false;
+    esqueleto(items.length);
+    return window.SisaCatalogoCache.obtener({
+      alDatos: function (datos, info) {
         if (numero !== pedidoEnCurso) return;
-        if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error(datos && datos.error);
-        prendas = datos.prendas;
-        if (render()) envio.restaurar();
-      })
-      .catch(function () {
-        if (numero === pedidoEnCurso) errorDeCarga();
-      });
+        prendas = datos;
+        prendasGuardadas = info.guardado;
+        cuerpo.removeAttribute('aria-busy');
+        var lineas = dibujado ? redibujarConFoco() : render();
+        // El envío se recalcula una vez por apertura, con la primera versión.
+        if (lineas && !dibujado) envio.restaurar();
+        dibujado = true;
+      },
+      // El servidor confirmó lo guardado: los ajustes ya se pueden guardar.
+      alConfirmado: function () {
+        if (numero !== pedidoEnCurso) return;
+        prendasGuardadas = false;
+        var actuales = leerCarrito();
+        if (!actuales || !prendas) return;
+        var r = C.armarLineas(actuales, prendas);
+        if (C.serializar(r.items) !== C.serializar(actuales)) guardarCarrito(r.items);
+      },
+      alError: function () {
+        if (numero !== pedidoEnCurso) return;
+        cuerpo.removeAttribute('aria-busy');
+        errorDeCarga();
+      }
+    });
   }
 
   function abrir() {

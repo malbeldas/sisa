@@ -15,8 +15,16 @@
  * la clienta vuelve de Mercado Pago con "atrás" y la página sale de la caché
  * del navegador, el botón vuelve a estar usable.
  *
+ * Sin esperar el catálogo (#50): con prendas en el carrito, el formulario se
+ * ve y se puede llenar enseguida y el envío se recalcula en paralelo. El
+ * resumen sale del catálogo guardado en la visita (catalogo-cache.js) o, si
+ * no hay, muestra un esqueleto y Pagar espera. Si el refresco trae otro
+ * precio o stock, el resumen y el botón se vuelven a dibujar (no mientras se
+ * está creando el pedido: el servidor recalcula igual, SPEC §7.1).
+ *
  * Necesita config.js, catalogo-logica.js, carrito-logica.js,
- * envio-logica.js, espera.js, envio.js y checkout-logica.js antes que este.
+ * envio-logica.js, espera.js, catalogo-cache.js, envio.js y
+ * checkout-logica.js antes que este.
  */
 (function () {
   'use strict';
@@ -49,6 +57,10 @@
   var enviando = false;
   var llamadaPedido = null;
   var cpEnvio = null;
+  var cargado = false;
+  var medido = false;
+  var envioRestaurado = false;
+  var pendiente = null;
 
   function crear(tag, clase, texto) {
     var nodo = document.createElement(tag);
@@ -160,9 +172,40 @@
     });
   }
 
+  /** Resumen esqueleto mientras llega el catálogo (#50). */
+  function esqueletoResumen(cantidad) {
+    var barra = function (clase, ancho) {
+      var p = crear('p', clase);
+      var b = crear('span', 'esqueleto esqueleto--texto');
+      b.style.width = ancho;
+      p.appendChild(b);
+      return p;
+    };
+    resumenLineas.setAttribute('aria-hidden', 'true');
+    resumenLineas.replaceChildren();
+    for (var i = 0; i < Math.min(Math.max(cantidad, 1), 3); i++) {
+      var li = crear('li', 'resumen-linea resumen-linea--esqueleto');
+      li.appendChild(crear('span', 'esqueleto esqueleto--foto resumen-linea__foto'));
+      var datos = crear('div', 'resumen-linea__datos');
+      datos.appendChild(barra('resumen-linea__nombre', '70%'));
+      datos.appendChild(barra('resumen-linea__detalle', '50%'));
+      li.appendChild(datos);
+      li.appendChild(barra('resumen-linea__precio', '56px'));
+      resumenLineas.appendChild(li);
+    }
+    var cargando = crear('p', 'resumen__fila');
+    cargando.appendChild(crear('span', 'visualmente-oculto', 'Cargando tu compra…'));
+    var b = crear('span', 'esqueleto esqueleto--texto');
+    b.style.width = '100%';
+    b.setAttribute('aria-hidden', 'true');
+    cargando.appendChild(b);
+    resumenMontos.replaceChildren(cargando);
+  }
+
   /** Recalcula resumen, dirección y botón con lo que hay en pantalla. */
   function actualizar() {
     var opcion = envio.elegida();
+    if (!cargado) return actualizarSinResumen(opcion);
     var sub = subtotal();
     var total = window.SisaEnvio.total(sub, opcion);
 
@@ -200,6 +243,23 @@
       pagar.setAttribute('aria-disabled', r.faltan.length ? 'true' : 'false');
     }
     return r;
+  }
+
+  /* Antes del catálogo: dirección y errores igual, sin montos y sin pagar. */
+  function actualizarSinResumen(opcion) {
+    var conDomicilio = Boolean(opcion && opcion.domicilio);
+    direccion.hidden = !conDomicilio;
+    cpEnvio = envio.cp();
+    direccionCp.textContent = cpEnvio || '';
+    if (!conDomicilio) ['calle', 'numero', 'piso', 'localidad'].forEach(function (c) { mostrarErrorCampo(c, ''); });
+    var r = K.validar(leerDatos(), opcion);
+    K.camposPedidos(conDomicilio).forEach(function (c) {
+      if (tocados[c]) mostrarErrorCampo(c, r.errores[c] || '');
+    });
+    alternarTexto.textContent = alternar.getAttribute('aria-expanded') === 'true' ? 'Ocultar resumen' : 'Ver resumen';
+    pagar.textContent = 'Cargando tu compra…';
+    pagar.setAttribute('aria-disabled', 'true');
+    return { faltan: ['compra'].concat(r.faltan), errores: r.errores };
   }
 
   // Si la clienta sale del campo para tocar "Pagar", el error del campo no se
@@ -275,11 +335,18 @@
     pagarEstado.textContent = '';
     mostrarEspera('');
     W.listo(pagar);
+    if (pendiente) {
+      var p = pendiente;
+      pendiente = null;
+      conCatalogo(p.prendas, p.guardados, p.persistir);
+    }
   }
 
   // El error de Pagar va debajo del botón, donde está mirando la clienta.
   function errorPago(codigo) {
     soltarPagar();
+    // Un refresco aplicado al soltar pudo dejar el carrito sin prendas (ya se ve el estado).
+    if (contenedor.hidden) return;
     var p = crear('p', 'aviso aviso--error', K.mensajeErrorPedido(typeof codigo === 'string' ? codigo : ''));
     p.setAttribute('role', 'alert');
     pagarError.replaceChildren(p);
@@ -335,7 +402,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (enviando) return;
+    if (enviando || !cargado) return;
     K.camposPedidos(Boolean(envio.elegida() && envio.elegida().domicilio)).forEach(function (c) { tocados[c] = true; });
     var r = actualizar();
     if (r.faltan.length) {
@@ -347,6 +414,45 @@
     enviarPedido();
   });
 
+  /** Cruza el carrito con el catálogo y dibuja el resumen. `persistir` =
+      guardar los ajustes en el carrito: solo con el catálogo del servidor,
+      nunca con el guardado en la visita, que puede estar viejo (#50). */
+  function conCatalogo(prendas, guardados, persistir) {
+    var r = C.armarLineas(guardados, prendas);
+    var sinStock = r.lineas.filter(function (l) { return !l.disponible; });
+    var ajustadas = r.lineas.filter(function (l) { return l.ajustada; });
+    lineas = r.lineas.filter(function (l) { return l.disponible; });
+    // Lo que no tiene stock sale del carrito: no se puede comprar.
+    items = r.items.filter(function (it) {
+      return lineas.some(function (l) { return l.variante_id === it.variante_id; });
+    });
+    if (persistir && C.serializar(items) !== C.serializar(guardados)) guardarCarrito(items);
+    if (!lineas.length) {
+      cargado = false;
+      return mostrarEstado('Las prendas de tu carrito se quedaron sin stock.', linkVerPrendas());
+    }
+
+    avisos.replaceChildren();
+    if (sinStock.length) {
+      aviso(sinStock.length === 1
+        ? 'Una prenda de tu carrito se quedó sin stock y la sacamos.'
+        : sinStock.length + ' prendas de tu carrito se quedaron sin stock y las sacamos.', 'info');
+    }
+    ajustadas.forEach(function (l) {
+      aviso('Bajamos ' + l.nombre + (l.color ? ', ' + l.color : '') + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
+    });
+    resumenLineas.removeAttribute('aria-hidden');
+    dibujarLineas();
+    estado.hidden = true;
+    contenedor.hidden = false;
+    cargado = true;
+    if (!medido && window.SisaAnalitica) {
+      medido = true;
+      window.SisaAnalitica.evento('begin_checkout', { value: subtotal(), lineas: lineas });
+    }
+    actualizar();
+  }
+
   function cargar() {
     var guardados = leerCarrito();
     if (guardados === null) {
@@ -354,51 +460,47 @@
     }
     if (guardados.length === 0) return Promise.resolve(mostrarEstado('Tu carrito está vacío', linkVerPrendas()));
 
-    var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
+    if (!(window.SISA_CONFIG && window.SISA_CONFIG.apiUrl)) {
+      console.warn('SISA: falta apiUrl en js/config.js');
+    }
     var reintentar = crear('button', 'boton boton--secundario', 'Reintentar');
     reintentar.type = 'button';
-    reintentar.addEventListener('click', function () {
-      mostrarEstado('Cargando tu compra…');
-      cargar();
-    });
-    if (!url) {
-      console.warn('SISA: falta apiUrl en js/config.js');
-      return Promise.resolve(mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar));
-    }
-    return fetch(url + '?action=catalogo')
-      .then(function (resp) { return resp.json(); })
-      .then(function (datos) {
-        if (!datos || !datos.ok || !Array.isArray(datos.prendas)) throw new Error('catalogo');
-        var r = C.armarLineas(guardados, datos.prendas);
-        var sinStock = r.lineas.filter(function (l) { return !l.disponible; });
-        var ajustadas = r.lineas.filter(function (l) { return l.ajustada; });
-        lineas = r.lineas.filter(function (l) { return l.disponible; });
-        // Lo que no tiene stock sale del carrito: no se puede comprar.
-        items = r.items.filter(function (it) {
-          return lineas.some(function (l) { return l.variante_id === it.variante_id; });
-        });
-        if (C.serializar(items) !== C.serializar(guardados)) guardarCarrito(items);
-        if (!lineas.length) return mostrarEstado('Las prendas de tu carrito se quedaron sin stock.', linkVerPrendas());
+    reintentar.addEventListener('click', function () { cargar(); });
 
-        avisos.replaceChildren();
-        if (sinStock.length) {
-          aviso(sinStock.length === 1
-            ? 'Una prenda de tu carrito se quedó sin stock y la sacamos.'
-            : sinStock.length + ' prendas de tu carrito se quedaron sin stock y las sacamos.', 'info');
+    // El formulario se ve y se llena mientras llega el catálogo.
+    cargado = false;
+    esqueletoResumen(guardados.length);
+    estado.hidden = true;
+    contenedor.hidden = false;
+    actualizar();
+    // El envío guardado se recalcula en paralelo, una sola vez.
+    if (!envioRestaurado) {
+      envioRestaurado = true;
+      envio.restaurar();
+    }
+    return window.SisaCatalogoCache.obtener({
+      alDatos: function (prendas, info) {
+        // Con Pagar en curso no se toca nada (el servidor recalcula igual):
+        // se dibuja cuando Pagar se suelta, si el pedido no siguió.
+        if (enviando) {
+          pendiente = { prendas: prendas, guardados: guardados, persistir: !info.guardado };
+          return;
         }
-        ajustadas.forEach(function (l) {
-          aviso('Bajamos ' + l.nombre + (l.color ? ', ' + l.color : '') + ', talle ' + l.talle + ', a ' + l.cantidad + ': no hay más unidades.', 'info');
-        });
-        dibujarLineas();
-        estado.hidden = true;
-        if (window.SisaAnalitica) window.SisaAnalitica.evento('begin_checkout', { value: subtotal(), lineas: lineas });
-        contenedor.hidden = false;
-        actualizar();
-        return envio.restaurar();
-      })
-      .catch(function () {
+        // Siempre sobre lo guardado al abrir: un refresco puede devolver lo que sacó el anterior.
+        conCatalogo(prendas, guardados, !info.guardado);
+      },
+      // El servidor confirmó lo guardado: igual, pero ahora sí se guardan los ajustes.
+      alConfirmado: function (prendas) {
+        if (enviando) {
+          pendiente = { prendas: prendas, guardados: guardados, persistir: true };
+          return;
+        }
+        conCatalogo(prendas, guardados, true);
+      },
+      alError: function () {
         mostrarEstado('No pudimos cargar tu compra. Probá de nuevo en un rato.', reintentar);
-      });
+      }
+    });
   }
 
   // Volver con "atrás" desde Mercado Pago puede restaurar la página tal como
