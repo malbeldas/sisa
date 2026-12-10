@@ -172,13 +172,13 @@ test('#58 al agregar se abre el carrito con la prenda y el foco en "Tu carrito";
   await page.goto(ficha('P1'));
   await talle(page, 'M').click();
   await boton(page).click();
+  // Entra deslizándose: la animación se lee apenas abre, antes de que termine (250 ms).
+  const animaciones = await panel(page).evaluate((el) => el.getAnimations().map((a) => a.animationName));
+  expect(animaciones).toContain('panel-entrar');
   await expect(panel(page)).toBeVisible();
   await expect(panel(page).getByRole('heading', { name: 'Tu carrito' })).toBeFocused();
   await expect(panel(page).locator('.linea')).toHaveCount(1);
   await expect(panel(page).locator('.linea')).toContainText('Remera de lino');
-  // Entra deslizándose: hay una animación corriendo en el panel.
-  const animaciones = await panel(page).evaluate((el) => el.getAnimations().map((a) => a.animationName));
-  expect(animaciones).toContain('panel-entrar');
   await panel(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/carrito-abierto-${info.project.name === 'celular' ? 375 : 1280}.png` });
   await panel(page).getByRole('button', { name: 'Cerrar' }).click();

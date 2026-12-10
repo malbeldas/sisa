@@ -80,3 +80,11 @@ test('#61 en pruebas no se carga nada de Google', async ({ page }) => {
   expect(google).toEqual([]);
   expect(await page.evaluate(() => window.dataLayer)).toBeUndefined();
 });
+
+test('#61 sin la compra guardada (otra pestaña u otro dispositivo) no manda purchase', async ({ page }) => {
+  await preparar(page);
+  await page.goto(`${ORIGEN}pedido.html?id=ABC234&r=aprobado`);
+  await expect(page.locator('#resultado')).toHaveAttribute('data-vista', 'aprobado');
+  expect(await eventos(page)).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('sisa-analitica-enviadas'))).toBeNull();
+});

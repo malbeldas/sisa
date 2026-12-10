@@ -58,3 +58,17 @@ test('#59 WhatsApp con el mismo formato que el sitio y sin datos de la clienta',
   assert.equal(gs.whatsappClienta('11 6424 4895', 'Hola, mi pedido ABC234'), 'https://wa.me/5491164244895?text=Hola%2C%20mi%20pedido%20ABC234');
   assert.equal(gs.whatsappClienta('', 'x'), '');
 });
+
+test('#59 con un email del pedido que no es válido no manda nada y el log lleva solo el número de pedido', () => {
+  const logs = [];
+  const mails = [];
+  const registrar = (...m) => logs.push(m.join(' '));
+  const ctx = cargarAppsScript({ MailApp: { sendEmail: (m) => mails.push(m) }, console: { warn: registrar, error: registrar, log: registrar } });
+  for (const email of ['', 'ana', 'ana@ejemplo.com, otro@x.com', 'Ana <ana@ejemplo.com>']) {
+    const ok = ctx.mandarMailClienta({}, { pedido: { ...PEDIDO, email }, items: ITEMS }, [], { ambiente: 'pruebas', sitioUrl: 'https://sisa.test/' });
+    assert.equal(ok, false, email);
+  }
+  assert.equal(mails.length, 0);
+  assert.ok(logs.every((l) => l === 'Pedido ABC234 pagado sin mail a la clienta: el email del pedido no es válido.'));
+  assert.ok(!logs.join('').includes('ana'));
+});

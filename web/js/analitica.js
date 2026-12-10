@@ -98,7 +98,8 @@
   }
 
   /* La compra: el checkout guarda las prendas y el total al tocar Pagar (sin
-     datos de la clienta) y pedido.html manda `purchase` una sola vez por
+     datos de la clienta; el total es el que mostró el checkout, porque
+     `estado` no lo devuelve) y pedido.html manda `purchase` una sola vez por
      pedido, cuando la planilla dice pagado. */
   function guardarCompra(lineas, valor) {
     if (!gtag) return;
@@ -113,10 +114,13 @@
       var enviadas = JSON.parse(raiz.localStorage.getItem(CLAVE_ENVIADAS) || '[]');
       if (!Array.isArray(enviadas)) enviadas = [];
       if (enviadas.indexOf(idPedido) !== -1) return;
-      var compra = JSON.parse(raiz.sessionStorage.getItem(CLAVE_COMPRA) || 'null') || {};
+      // Sin la compra guardada (otra pestaña u otro dispositivo) no se manda:
+      // un purchase en $ 0 y sin prendas ensuciaría la medición.
+      var compra = JSON.parse(raiz.sessionStorage.getItem(CLAVE_COMPRA) || 'null');
+      if (!compra || !Array.isArray(compra.items) || !compra.items.length) return;
       raiz.sessionStorage.removeItem(CLAVE_COMPRA);
       raiz.localStorage.setItem(CLAVE_ENVIADAS, JSON.stringify(enviadas.concat([idPedido]).slice(-20)));
-      evento('purchase', { transaction_id: idPedido, value: compra.value, items: Array.isArray(compra.items) ? compra.items : [] });
+      evento('purchase', { transaction_id: idPedido, value: compra.value, items: compra.items });
     } catch (e) { /* sin almacenamiento no se mide la compra */ }
   }
 
