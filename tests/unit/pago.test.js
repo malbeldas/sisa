@@ -146,7 +146,7 @@ function entorno({ lockLibre = true, variantes = VARIANTES, config = CONFIG } = 
     },
     MailApp: {
       sendEmail: (m) => {
-        if (mails.falla) throw new Error('Service invoked too many times for one day: email. ' + m.to);
+        if (mails.falla === true || mails.falla === m.to) throw new Error('Service invoked too many times for one day: email. ' + m.to);
         mails.push({ ...m, lockTomado: lock.tomado > lock.liberado });
       },
     },
@@ -370,13 +370,17 @@ test('SPEC §7.2: las escrituras se aplican (flush) antes de soltar el lock', ()
 
 /* --- Issue #14: mail a las dueñas al pasar a pagado --- */
 
+// Desde #59 también sale el mail a la clienta: estos tests miran el de las dueñas.
+const avisos = (e) => e.mails.filter((m) => m.to === 'avisos@ejemplo.test');
+
+
 test('#14 escenario 1: al pasar a pagado sale un mail a mail_avisos con pedido, prendas, envío, total y contacto', () => {
   const e = entorno();
   const pedido = e.crearPedido();
   e.pagar('1200', pedido);
   e.avisar('1200');
-  assert.equal(e.mails.length, 1);
-  const [m] = e.mails;
+  assert.equal(avisos(e).length, 1);
+  const [m] = avisos(e);
   assert.equal(m.to, 'avisos@ejemplo.test');
   assert.equal(m.name, 'Tienda SISA');
   assert.equal(m.subject, `[PRUEBA] Pedido ${pedido.id} pagado`);
@@ -413,7 +417,7 @@ test('#14 escenario 2: un pedido pendiente, rechazado o que no cambia no manda m
   e.pagar('1303', pedido);
   e.avisar('1303');
   assert.equal(e.pedidos()[0].estado, 'rechazado');
-  assert.equal(e.mails.length, 0);
+  assert.equal(avisos(e).length, 0);
 });
 
 test('#14: un aviso repetido o un segundo pago del mismo pedido no manda otro mail', () => {
@@ -423,7 +427,7 @@ test('#14: un aviso repetido o un segundo pago del mismo pedido no manda otro ma
   for (let i = 0; i < 3; i++) e.avisar('1400');
   e.pagar('1401', pedido);
   e.avisar('1401');
-  assert.equal(e.mails.length, 1);
+  assert.equal(avisos(e).length, 1);
 });
 
 test('#14: el mail avisa que hay que devolver el dinero si al pagar no alcanzó el stock', () => {
@@ -434,8 +438,8 @@ test('#14: el mail avisa que hay que devolver el dinero si al pagar no alcanzó 
   e.avisar('1500');
   e.pagar('1501', abandonado);
   e.avisar('1501');
-  assert.equal(e.mails.length, 2);
-  const m = e.mails[1];
+  assert.equal(avisos(e).length, 2);
+  const m = avisos(e)[1];
   assert.equal(m.subject, `[PRUEBA] DEVOLVER DINERO · Pedido ${abandonado.id} pagado sin stock suficiente`);
   assert.match(m.body, /ATENCIÓN: al pagar no alcanzó el stock de estas prendas:\n- Remera de lino · Crudo · talle S \(pidió 2\)\nHay que devolverle el dinero/);
   assert.ok(!/ATENCIÓN[^]*talle M \(pidió/.test(m.body), 'la prenda con stock no se lista como faltante');
@@ -447,7 +451,7 @@ test('#14: con moto el mail dice que es a convenir por WhatsApp y que se cobra a
   assert.equal(pedido.metodo_envio, 'moto');
   e.pagar('1600', pedido);
   e.avisar('1600');
-  const [m] = e.mails;
+  const [m] = avisos(e);
   assert.equal(m.subject, `[PRUEBA] Pedido ${pedido.id} pagado · moto a convenir`);
   assert.ok(m.body.includes('Envío: Moto (CABA): a convenir por WhatsApp. Se cobra aparte, no está en el total.'));
   assert.ok(m.body.includes('Total cobrado: $ 41.000'));
@@ -461,7 +465,7 @@ test('#14: sin mail_avisos o si MailApp falla, el pedido queda pagado y el log n
   sinMail.pagar('1700', p1);
   assert.deepEqual(sinMail.avisar('1700'), { ok: true });
   assert.equal(sinMail.pedidos()[0].estado, 'pagado');
-  assert.equal(sinMail.mails.length, 0);
+  assert.equal(avisos(sinMail).length, 0);
   assert.match(sinMail.logs.join('\n'), new RegExp(`Pedido ${p1.id} pagado sin mail de aviso`));
 
   const falla = entorno();
@@ -484,9 +488,56 @@ test('#14: si leer los datos del mail falla, el pedido queda pagado, responde ok
   e.ctx.datosAvisoPedido = () => { throw new Error('lectura ' + CLIENTA.email); };
   assert.deepEqual(e.avisar('1800'), { ok: true });
   assert.equal(e.pedidos()[0].estado, 'pagado');
-  assert.equal(e.mails.length, 0);
+  assert.equal(avisos(e).length, 0);
   const salida = e.logs.join('\n');
   assert.match(salida, new RegExp(`Pedido ${pedido.id} pagado sin mail de aviso: no se pudieron leer`));
   assert.ok(!salida.includes(CLIENTA.email));
   assert.equal(e.lock.tomado, e.lock.liberado);
+});
+
+/* --- Issue #59: mail de confirmación a la clienta --- */
+
+const aLaClienta = (e) => e.mails.filter((m) => m.to === CLIENTA.email);
+
+test('#59 al pasar a pagado sale también un mail a la clienta, una sola vez, con respuesta a mail_avisos', () => {
+  const e = entorno({ config: [...CONFIG, ['whatsapp', '11 6424 4895'], ['instagram', 'sisa.tienda']] });
+  const pedido = e.crearPedido();
+  e.pagar('1900', pedido);
+  for (let i = 0; i < 3; i++) e.avisar('1900');
+  assert.equal(avisos(e).length, 1);
+  assert.equal(aLaClienta(e).length, 1);
+  const [m] = aLaClienta(e);
+  assert.equal(m.subject, `[PRUEBA] Tu compra en SISA · pedido ${pedido.id}`);
+  assert.equal(m.name, 'Tienda SISA');
+  assert.equal(m.replyTo, 'avisos@ejemplo.test');
+  assert.equal(m.lockTomado, false);
+  assert.ok(m.body.includes(`Tu número de pedido es ${pedido.id}.`));
+  assert.ok(m.body.includes('Total pagado: $ 91.000'));
+  assert.ok(m.body.includes(`Pedilo acá: https://sisa.test/arrepentimiento.html?pedido=${pedido.id}`));
+  assert.ok(m.htmlBody.includes(`href="https://sisa.test/arrepentimiento.html?pedido=${pedido.id}"`));
+  assert.ok(m.htmlBody.includes('https://wa.me/5491164244895?text='));
+  assert.ok(m.htmlBody.includes('Instagram @sisa.tienda'));
+  for (const v of Object.values(CLIENTA)) assert.ok(!m.subject.includes(v), v);
+});
+
+test('#59 si falla el mail a la clienta, el aviso a las dueñas sale igual y el log no lleva su email', () => {
+  const e = entorno();
+  e.mails.falla = CLIENTA.email;
+  const pedido = e.crearPedido();
+  e.pagar('1901', pedido);
+  assert.deepEqual(e.avisar('1901'), { ok: true });
+  assert.equal(e.pedidos()[0].estado, 'pagado');
+  assert.equal(avisos(e).length, 1);
+  assert.equal(aLaClienta(e).length, 0);
+  const salida = e.logs.join('\n');
+  assert.match(salida, new RegExp(`No se pudo mandar el mail a la clienta del pedido ${pedido.id}`));
+  for (const v of Object.values(CLIENTA)) assert.ok(!salida.includes(v), v);
+});
+
+test('#59 un pedido pendiente o rechazado no le manda mail a la clienta', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  e.pagar('1902', pedido, { status: 'rejected' });
+  e.avisar('1902');
+  assert.equal(aLaClienta(e).length, 0);
 });

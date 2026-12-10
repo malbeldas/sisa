@@ -156,4 +156,12 @@
         fallo(e && e.corte ? 'demora' : '');
       });
   });
+
+  // #59: el mail de confirmación abre esta página con ?pedido=ABC234 (no es un
+  // dato personal). Se carga en el campo y se saca de la URL.
+  try {
+    var pedidoUrl = A.normalizarPedido(new URLSearchParams(window.location.search).get('pedido') || '');
+    if (pedidoUrl && !entrada('pedido').value) entrada('pedido').value = pedidoUrl;
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname + window.location.hash);
+  } catch (e) { /* no es grave: la clienta lo escribe */ }
 })();

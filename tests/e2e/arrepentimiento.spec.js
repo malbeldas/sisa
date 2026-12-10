@@ -111,3 +111,10 @@ test('sin scroll horizontal y con áreas táctiles de 44 px', async ({ page }) =
   const boton = await page.getByRole('button', { name: 'Pedir el arrepentimiento' }).boundingBox();
   expect(boton.height).toBeGreaterThanOrEqual(44);
 });
+
+test('#59 desde el mail de confirmación, el número de pedido llega cargado y sale de la URL', async ({ page }) => {
+  await prepararSitio(page, { ok: true, codigo: 'ARR-K7M2QP', repetida: false });
+  await page.goto(`${ORIGEN}arrepentimiento.html?pedido=abc234`);
+  await expect(page.getByLabel('Número de pedido')).toHaveValue('ABC234');
+  expect(page.url()).toBe(`${ORIGEN}arrepentimiento.html`);
+});
