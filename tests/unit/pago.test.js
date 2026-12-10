@@ -380,7 +380,11 @@ test('#14 escenario 1: al pasar a pagado sale un mail a mail_avisos con pedido, 
   assert.equal(m.to, 'avisos@ejemplo.test');
   assert.equal(m.name, 'Tienda SISA');
   assert.equal(m.subject, `[PRUEBA] Pedido ${pedido.id} pagado`);
-  assert.equal(m.htmlBody, undefined);
+  // #55: además del texto plano, sale en HTML con los mismos datos.
+  assert.equal(typeof m.htmlBody, 'string');
+  for (const texto of [`Pedido ${pedido.id}`, 'Remera de lino', 'Total cobrado', '$ 91.000', 'Pago de Mercado Pago: 1200']) {
+    assert.ok(m.htmlBody.includes(texto), texto);
+  }
   for (const texto of [
     pedido.id,
     '- 2 × Remera de lino · Crudo · talle S · $ 25.000 c/u = $ 50.000',
