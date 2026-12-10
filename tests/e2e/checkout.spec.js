@@ -343,3 +343,52 @@ test('sin scroll horizontal y con áreas táctiles de 44 px', async ({ page }) =
   expect(chicos).toEqual([]);
   await expect(page.locator('#checkout label').first()).toBeVisible();
 });
+
+/* --- Issue #57: sugerir la corrección de un email mal tipeado --- */
+
+test('#57 al salir del email con "gmail.cm" sugiere "gmail.com" y lo corrige de un toque', async ({ page }) => {
+  const enviados = await preparar(page);
+  await abrir(page);
+  await page.getByLabel('Email').fill('ana@gmail.cm');
+  const sugerencia = page.locator('#email-sugerencia');
+  await expect(sugerencia).toBeEmpty();
+  await page.getByLabel('Email').blur();
+  await expect(sugerencia).toContainText('¿Quisiste decir ana@gmail.com?');
+  await expect(sugerencia).toHaveAttribute('aria-live', 'polite');
+  const corregir = sugerencia.getByRole('button', { name: 'Sí, corregir' });
+  const caja = await corregir.boundingBox();
+  expect(caja.height).toBeGreaterThanOrEqual(44);
+  if (process.env.CAPTURAS) await page.locator('.campo', { has: page.getByLabel('Email') }).screenshot({ path: `${process.env.CAPTURAS}/sugerencia-${page.viewportSize().width}.png` });
+  await corregir.click();
+  await expect(page.getByLabel('Email')).toHaveValue('ana@gmail.com');
+  await expect(page.getByLabel('Email')).toBeFocused();
+  await expect(sugerencia).toBeEmpty();
+  expect(enviados).toHaveLength(0);
+});
+
+test('#57 un email correcto o de otro dominio no muestra sugerencia', async ({ page }) => {
+  await preparar(page);
+  await abrir(page);
+  for (const email of ['ana@gmail.com', 'ana@estudio.com.ar']) {
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Email').blur();
+    await expect(page.locator('#email-sugerencia')).toBeEmpty();
+  }
+});
+
+test('#57 si ignora la sugerencia puede pagar igual con el email como lo escribió', async ({ page }) => {
+  const enviados = await preparar(page);
+  await abrir(page);
+  await completarDatos(page, { ...CLIENTA, email: 'ana@gmail.cm' });
+  await page.getByLabel('Email').focus();
+  await page.getByLabel('Teléfono').focus();
+  await expect(page.locator('#email-sugerencia')).toContainText('ana@gmail.com');
+  // Al volver a escribir, la sugerencia se va hasta que salga del campo.
+  await page.getByLabel('Email').fill('ana@gmail.cmm');
+  await expect(page.locator('#email-sugerencia')).toBeEmpty();
+  await page.getByLabel('Email').fill('ana@gmail.cm');
+  await pagar(page).click();
+  await expect(page).toHaveURL(PAGO);
+  expect(enviados).toHaveLength(1);
+  expect(JSON.parse(enviados[0].cuerpo).clienta.email).toBe('ana@gmail.cm');
+});
