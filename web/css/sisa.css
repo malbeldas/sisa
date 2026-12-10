@@ -848,6 +848,9 @@ html:has(.panel[open]) { overflow: hidden; }
 }
 .resultado-pago .titulo:focus { outline: none; }
 .resultado__texto { margin: 0 0 16px; line-height: 1.5; }
+/* Buscando y reconsultando el pago (#51): el spinner del botón cargando, junto al texto */
+.resultado__buscando { display: flex; align-items: center; gap: 8px; }
+.resultado__revisando { font-size: 14px; color: var(--cacao); }
 .resultado__acciones {
   display: flex;
   flex-wrap: wrap;
