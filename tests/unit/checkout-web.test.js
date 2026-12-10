@@ -94,3 +94,40 @@ test('solo se abre un link de pago de Mercado Pago por https', () => {
     assert.equal(K.urlPagoValida(malo), false, String(malo));
   }
 });
+
+/* --- Issue #57: sugerir la corrección de un email mal tipeado --- */
+
+test('#57 sugiere el proveedor común cuando la terminación está mal escrita', () => {
+  const casos = {
+    'ana@gmail.cm': 'ana@gmail.com',
+    'ana@gmail.con': 'ana@gmail.com',
+    'ana@gmail.co': 'ana@gmail.com',
+    'ana@gmail.com.ar': 'ana@gmail.com',
+    'ana@hotmail.com.ra': 'ana@hotmail.com.ar',
+    'ana@hotmail.ar': 'ana@hotmail.com.ar',
+    'ana@icloud.co': 'ana@icloud.com',
+    'ana@live.cm': 'ana@live.com',
+    ' Ana.P@Gmail.Cm ': 'Ana.P@gmail.com',
+  };
+  for (const [email, sugerido] of Object.entries(casos)) assert.equal(K.sugerirEmail(email), sugerido, email);
+});
+
+test('#57 sugiere el proveedor cuando el nombre tiene una letra cambiada, de más, de menos o invertida', () => {
+  const casos = {
+    'ana@gmial.com': 'ana@gmail.com',
+    'ana@gmal.com': 'ana@gmail.com',
+    'ana@lgmail.com': 'ana@gmail.com',
+    'ana@hotmal.com': 'ana@hotmail.com',
+    'ana@hotmial.com': 'ana@hotmail.com',
+    'ana@outlok.com': 'ana@outlook.com',
+    'ana@yaho.com.ar': 'ana@yahoo.com.ar',
+  };
+  for (const [email, sugerido] of Object.entries(casos)) assert.equal(K.sugerirEmail(email), sugerido, email);
+});
+
+test('#57 no sugiere nada con un email correcto, otro dominio o un email incompleto', () => {
+  for (const email of ['ana@gmail.com', 'ana@hotmail.com.ar', 'ana@yahoo.es', 'ana@outlook.com', 'ana@estudio.com.ar',
+    'ana@mail.com', 'ana@email.com', 'ana@ymail.com', 'ana@life.com', 'ana@fibertel.com.ar', 'ana@gmail', 'ana@', '', null]) {
+    assert.equal(K.sugerirEmail(email), null, String(email));
+  }
+});

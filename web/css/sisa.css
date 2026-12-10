@@ -631,6 +631,16 @@ html:has(.panel[open]) { overflow: hidden; }
   color: var(--espresso);
 }
 .campo__error[hidden] { display: none; }
+.campo__sugerencia:empty { display: none; }
+.campo__sugerencia {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.campo__sugerencia-texto { margin: 0; font-size: 14px; color: var(--espresso); overflow-wrap: anywhere; }
+.campo__sugerencia-boton { padding: 8px 16px; font-size: 14px; }
 .envio__estado { margin: 8px 0 0; font-size: 14px; color: var(--cacao); }
 .envio__estado:empty { display: none; }
 .envio__opciones { border: 0; margin: 16px 0 0; padding: 0; min-width: 0; }

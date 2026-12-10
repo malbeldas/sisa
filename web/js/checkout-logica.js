@@ -179,8 +179,92 @@
     return 'No pudimos abrir Mercado Pago. Probá de nuevo en un rato; no se te cobró nada.';
   }
 
+  /*
+   * Sugerencia de email mal tipeado (#57). Solo sugiere: "ana@gmail.cm" es un
+   * email posible (.cm existe), así que nunca bloquea el pago. El email no
+   * sale del navegador para esto.
+   */
+  // Terminaciones que usa cada proveedor común en la Argentina.
+  var PROVEEDORES_EMAIL = {
+    gmail: ['com'],
+    hotmail: ['com', 'com.ar', 'es'],
+    outlook: ['com', 'com.ar', 'es'],
+    yahoo: ['com', 'com.ar', 'es'],
+    icloud: ['com'],
+    live: ['com', 'com.ar']
+  };
+  // Dominios reales parecidos a un proveedor: nunca se corrigen.
+  var DOMINIOS_REALES = ['mail.com', 'email.com', 'ymail.com', 'me.com', 'msn.com', 'gmx.com',
+    'fibertel.com.ar', 'speedy.com.ar', 'arnet.com.ar', 'ciudad.com.ar'];
+
+  /** Distancia de edición con transposiciones (Damerau-Levenshtein restringida). */
+  function distancia(a, b) {
+    var d = [];
+    for (var i = 0; i <= a.length; i++) { d.push([i]); }
+    for (var j = 0; j <= b.length; j++) d[0][j] = j;
+    for (i = 1; i <= a.length; i++) {
+      for (j = 1; j <= b.length; j++) {
+        var costo = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + costo);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  }
+
+  /** La terminación válida más parecida, o null si ninguna se parece. */
+  function terminacionParecida(terminacion, validas) {
+    if (validas.indexOf(terminacion) !== -1) return terminacion;
+    // "hotmail.ar" → "hotmail.com.ar": le faltó una parte.
+    for (var k = 0; k < validas.length; k++) {
+      if (validas[k].slice(-(terminacion.length + 1)) === '.' + terminacion) return validas[k];
+    }
+    var mejor = null;
+    var menor = Infinity;
+    validas.forEach(function (v) {
+      var n = distancia(terminacion, v);
+      if (n < menor) { menor = n; mejor = v; }
+    });
+    return menor <= 3 ? mejor : null;
+  }
+
+  /**
+   * Email corregido si el dominio parece un proveedor común mal escrito
+   * ("ana@gmail.cm" → "ana@gmail.com", "ana@hotmial.com" → "ana@hotmail.com"),
+   * o null si no hay nada que sugerir.
+   */
+  function sugerirEmail(valor) {
+    var email = texto(valor);
+    if (validarCampo('email', email)) return null;
+    var arroba = email.lastIndexOf('@');
+    var usuario = email.slice(0, arroba);
+    var dominio = email.slice(arroba + 1).toLowerCase();
+    if (DOMINIOS_REALES.indexOf(dominio) !== -1) return null;
+    var punto = dominio.indexOf('.');
+    var nombre = dominio.slice(0, punto);
+    var terminacion = dominio.slice(punto + 1);
+
+    var proveedor = PROVEEDORES_EMAIL.hasOwnProperty(nombre) ? nombre : null;
+    if (!proveedor) {
+      // Nombre con una letra cambiada, de más, de menos o dos letras invertidas
+      // (dos en los nombres largos). "live" es corto: solo se corrige su terminación.
+      var menor = Infinity;
+      Object.keys(PROVEEDORES_EMAIL).forEach(function (p) {
+        if (p.length < 5) return;
+        var n = distancia(nombre, p);
+        if (n <= (p.length >= 7 ? 2 : 1) && n < menor) { menor = n; proveedor = p; }
+      });
+      if (!proveedor) return null;
+    }
+    var correcta = terminacionParecida(terminacion, PROVEEDORES_EMAIL[proveedor]);
+    if (!correcta) return null;
+    var sugerido = proveedor + '.' + correcta;
+    return sugerido === dominio ? null : usuario + '@' + sugerido;
+  }
+
   var api = {
     MAXIMOS: MAXIMOS,
+    sugerirEmail: sugerirEmail,
     validarCampo: validarCampo,
     camposPedidos: camposPedidos,
     validar: validar,

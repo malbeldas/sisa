@@ -211,12 +211,40 @@
     window.setTimeout(function () { pulsandoPagar = false; }, 0);
   });
 
+  /* Sugerencia de email mal tipeado (#57): no bloquea el pago. */
+  var sugerencia = document.getElementById('email-sugerencia');
+
+  function ocultarSugerencia() {
+    sugerencia.replaceChildren();
+  }
+
+  function mostrarSugerencia() {
+    var sugerido = K.sugerirEmail(entrada('email').value);
+    if (!sugerido) { ocultarSugerencia(); return; }
+    var p = crear('p', 'campo__sugerencia-texto', '¿Quisiste decir ');
+    p.appendChild(crear('strong', '', sugerido));
+    p.appendChild(document.createTextNode('?'));
+    var boton = crear('button', 'boton boton--secundario campo__sugerencia-boton', 'Sí, corregir');
+    boton.type = 'button';
+    boton.addEventListener('click', function () {
+      entrada('email').value = sugerido;
+      ocultarSugerencia();
+      actualizar();
+      entrada('email').focus();
+    });
+    sugerencia.replaceChildren(p, boton);
+  }
+
+  entrada('email').addEventListener('input', ocultarSugerencia);
+
   CAMPOS.forEach(function (c) {
     var input = entrada(c);
     input.addEventListener('blur', function (e) {
       if (input.value.trim() !== '') tocados[c] = true;
       if (pulsandoPagar || e.relatedTarget === pagar) return;
       if (tocados[c]) actualizar();
+      // Si el foco va al botón de la sugerencia, no se redibuja: el toque se perdería.
+      if (c === 'email' && !sugerencia.contains(e.relatedTarget)) mostrarSugerencia();
     });
     input.addEventListener('input', function () { actualizar(); });
     // Enter en un campo no paga: solo el botón (el envío implícito del formulario lo tomaría como "Pagar").
