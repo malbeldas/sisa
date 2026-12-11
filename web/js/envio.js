@@ -10,7 +10,9 @@
  * Uso (carrito.js, checkout.js): var s = SisaEnvioSeccion.crear({ alCambiar: fn, sinTitulo });
  * s.nodo va en el panel; s.elegida() devuelve la opción elegida o null;
  * s.restaurar() recalcula el CP guardado al abrir el panel; s.cp() devuelve
- * el CP calculado.
+ * el CP calculado. `alMostrarOpciones(grupo)` (opcional) se llama cuando las
+ * opciones aparecen después de tocar Calcular (no al restaurar), para que el
+ * carrito las deje a la vista (#73).
  *
  * Mientras calcula (#48), "Calcular" muestra el spinner y "Calculando…"; a
  * los 6 s avisa que sigue en curso y a los 30 s corta con un error que deja
@@ -59,6 +61,7 @@
 
   function crearSeccion(ajustes) {
     var alCambiar = (ajustes && ajustes.alCambiar) || function () {};
+    var alMostrarOpciones = (ajustes && ajustes.alMostrarOpciones) || function () {};
     var opciones = [];
     var cpCalculado = null;
     var elegidaId = null;
@@ -158,8 +161,11 @@
       grupo.hidden = false;
     }
 
-    /** Pide las opciones del CP. `preferida` es la opción a dejar elegida si sigue estando. */
-    function consultar(cp, preferida) {
+    /**
+     * Pide las opciones del CP. `preferida` es la opción a dejar elegida si sigue
+     * estando; `desdeBoton` si la pidió la clienta con Calcular.
+     */
+    function consultar(cp, preferida, desdeBoton) {
       var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
       var numero = ++pedidoEnCurso;
       if (llamada) llamada.cancelar();
@@ -206,6 +212,7 @@
             : 'Hay ' + opciones.length + ' opciones de envío para ' + cp + '.';
           // El precio puede haber cambiado aunque la opción sea la misma.
           if (elegidaId !== null || anterior !== null) alCambiar(elegida());
+          if (desdeBoton) alMostrarOpciones(grupo);
         })
         .catch(function (e) {
           fallo(e && e.corte
@@ -229,7 +236,7 @@
         return;
       }
       input.value = cp;
-      consultar(cp, cp === cpCalculado ? elegidaId : null);
+      consultar(cp, cp === cpCalculado ? elegidaId : null, true);
     });
 
     grupo.addEventListener('change', function (e) {
