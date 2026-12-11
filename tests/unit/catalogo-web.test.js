@@ -88,3 +88,10 @@ test('no modifica la lista original', () => {
   L.filtrarYOrdenar(PRENDAS, { orden: 'precio-desc' });
   assert.equal(JSON.stringify(PRENDAS), copia);
 });
+
+test('#78: el botón plegado de los filtros cuenta los filtros y el orden elegidos', () => {
+  assert.equal(L.textoFiltrosActivos({}), '');
+  assert.equal(L.textoFiltrosActivos(undefined), '');
+  assert.equal(L.textoFiltrosActivos({ categoria: 'remeras' }), '(1)');
+  assert.equal(L.textoFiltrosActivos({ categoria: 'remeras', talle: 'M', orden: 'precio-asc' }), '(3)');
+});

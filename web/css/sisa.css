@@ -16,7 +16,36 @@
   --margen: 16px;
   --radio: 2px;
   --ancho-max: 1200px;
+
+  /* Movimiento (#78, probado en la demo /newDesign/): duraciones y curvas. */
+  --mov-rapido: 120ms;  /* hover y presionado */
+  --mov-medio: 200ms;   /* fundidos: fotos, páginas, salida de paneles */
+  --mov-lento: 280ms;   /* entrada de paneles */
+  --curva-entrar: cubic-bezier(0.2, 0, 0, 1);
+  --curva-salir: cubic-bezier(0.4, 0, 1, 1);
 }
+
+/* Reducir movimiento: todo pasa a corte directo, sin animaciones ni transiciones (#78). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Fundido entre páginas, solo sin "reducir movimiento". Los navegadores sin
+   soporte navegan como siempre. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root) { animation: var(--mov-medio) var(--curva-salir) both vt-salir; }
+::view-transition-new(root) { animation: var(--mov-medio) var(--curva-entrar) both vt-entrar; }
+@keyframes vt-salir { to { opacity: 0; } }
+@keyframes vt-entrar { from { opacity: 0; } }
 
 @media (min-width: 1024px) {
   :root { --margen: 32px; }
@@ -482,8 +511,13 @@ html:has(.panel[open]) { overflow: hidden; }
 /* Apertura (#58): entra deslizándose desde la derecha y el fondo aparece con un fundido. */
 @keyframes panel-entrar { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes fondo-entrar { from { opacity: 0; } to { opacity: 1; } }
-.panel[open] { animation: panel-entrar 250ms cubic-bezier(0.2, 0, 0, 1); }
-.panel[open]::backdrop { animation: fondo-entrar 250ms ease-out; }
+/* Cierre (#78): sale hacia la derecha en 200 ms y recién después se cierra (carrito.js). */
+@keyframes panel-salir { to { transform: translateX(100%); } }
+@keyframes fondo-salir { to { opacity: 0; } }
+.panel[open] { animation: panel-entrar var(--mov-lento) var(--curva-entrar); }
+.panel[open]::backdrop { animation: fondo-entrar var(--mov-lento) var(--curva-entrar); }
+.panel[open].panel--saliendo { animation: panel-salir var(--mov-medio) var(--curva-salir) forwards; }
+.panel[open].panel--saliendo::backdrop { animation: fondo-salir var(--mov-medio) var(--curva-salir) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .panel[open], .panel[open]::backdrop { animation: none; }
 }
@@ -1083,3 +1117,121 @@ html:has(.panel[open]) { overflow: hidden; }
 /* #71: página 404. Alto mínimo para que el pie no quede flotando en pantallas altas. */
 .pagina-404 { min-height: 60vh; }
 .acciones-404 { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---- Mejoras de la demo de diseño (#78) ---- */
+
+/* Hovers con transición corta y botón que se hunde apenas al tocarlo. */
+.boton, .talle__chip, .card__link, .nav a, .carrito-boton, .panel__cerrar, a {
+  transition: background-color var(--mov-rapido) var(--curva-entrar),
+              border-color var(--mov-rapido) var(--curva-entrar),
+              color var(--mov-rapido) var(--curva-entrar),
+              text-decoration-color var(--mov-rapido) var(--curva-entrar);
+}
+.boton:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.98); transition: transform var(--mov-rapido) var(--curva-entrar); }
+
+/* Fotos que aparecen con un fundido al cargar (tarjeta.js y ficha.js). */
+.foto-carga { opacity: 0; transition: opacity var(--mov-medio) var(--curva-entrar); }
+.foto-carga.foto--lista { opacity: 1; }
+.card--sin-stock .card__foto.foto--lista { opacity: 0.6; }
+
+/* Card: segunda foto al pasar el mouse, solo con mouse (hover: hover). */
+.card__marco { position: relative; margin-bottom: 8px; background: var(--white); }
+.card__marco .card__foto { margin: 0; }
+.card__foto--2 {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--mov-medio) var(--curva-entrar);
+}
+@media (hover: hover) {
+  .card:hover .card__foto--2 { opacity: 1; }
+}
+
+/* Catálogo en celular: los filtros se pliegan detrás de "Filtrar y ordenar" (D7). */
+.filtros-alternar { display: none; }
+@media (max-width: 767px) {
+  .filtros-alternar:not([hidden]) {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+  .filtros-caja[data-abierto="false"] .filtros { display: none; }
+  .filtros-caja[data-abierto="true"] .filtros { animation: subir var(--mov-medio) var(--curva-entrar); }
+}
+@keyframes subir { from { opacity: 0; transform: translateY(8px); } }
+
+/* Ficha: indicador de fotos en celular (en tablet y escritorio se ven todas). */
+.galeria__indicador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  color: var(--cacao);
+}
+.galeria__indicador[hidden] { display: none; }
+.galeria__puntos { display: flex; gap: 8px; }
+.galeria__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--cacao);
+  transition: background-color var(--mov-medio) var(--curva-entrar);
+}
+.galeria__punto--activo { background: var(--espresso); border-color: var(--espresso); }
+@media (min-width: 768px) {
+  .galeria__indicador { display: none; }
+}
+/* D6: en celular la foto no ocupa toda la pantalla y asoman nombre y precio.
+   Sigue 4:5 sin recortar (SPEC §4): se achica y queda centrada. */
+@media (max-width: 767px) {
+  .ficha .fotos__img { height: min(40vh, 125vw); width: auto; max-width: 100%; margin: 0 auto; }
+}
+
+/* Ficha: envío y cambios resumidos (D8). */
+.ficha-envio {
+  margin: 24px 0 0;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--khaki);
+  font-size: 14px;
+}
+.ficha-envio h2 { font-family: var(--fuente-texto); font-size: 16px; font-weight: 500; margin: 0 0 8px; }
+.ficha-envio ul { margin: 0 0 8px; padding-left: 18px; }
+.ficha-envio li + li { margin-top: 4px; }
+.ficha-envio p { margin: 0; display: flex; flex-wrap: wrap; column-gap: 16px; }
+.ficha-envio a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Cantidad del carrito: un pulso corto cuando cambia. */
+@keyframes pulso { 50% { transform: scale(1.15); } }
+.carrito-boton__cantidad { display: inline-block; }
+.carrito-boton__cantidad--cambio { animation: pulso var(--mov-lento) var(--curva-entrar); }
+
+/* Pedido aprobado: check que se dibuja y resumen de lo comprado (D14). */
+.aprobado__icono { width: 64px; height: 64px; display: block; margin: 0 0 16px; }
+.aprobado__icono circle { stroke: var(--khaki); }
+.aprobado__icono path {
+  stroke: var(--espresso);
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: trazo var(--mov-lento) var(--curva-entrar) 200ms forwards;
+}
+@keyframes trazo { to { stroke-dashoffset: 0; } }
+.compra-resumen {
+  background: var(--white);
+  border: 1px solid var(--khaki);
+  padding: 16px;
+  margin: 0 0 16px;
+}
+@media (min-width: 768px) {
+  .compra-resumen { padding: 16px 24px; }
+}
+.compra-resumen h2 { font-family: var(--fuente-texto); font-size: 16px; font-weight: 500; margin: 0 0 8px; }
+.compra-resumen ul { list-style: none; padding: 0; margin: 0 0 8px; }
+.compra-resumen li, .compra-resumen__fila { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; margin: 0; }
+.compra-resumen li span:first-child { overflow-wrap: anywhere; min-width: 0; }
+.compra-resumen li span:last-child, .compra-resumen__fila span:last-child { white-space: nowrap; }
+.compra-resumen__fila--total { font-weight: 600; border-top: 1px solid var(--khaki); padding-top: 8px; margin-top: 4px; }
+.compra-resumen__nota { font-size: 14px; color: var(--cacao); margin: 8px 0 0; }

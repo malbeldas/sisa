@@ -7,6 +7,9 @@
  *
  * Si el pago sigue en proceso, vuelve a consultar cada 5 s, hasta 3 veces (#51).
  *
+ * #78: aprobado muestra un check que se dibuja y el resumen de lo comprado
+ * que dejó el checkout en esta pestaña (D14, ver leerResumen en pedido-logica.js).
+ *
  * Necesita config.js, espera.js, carrito-logica.js, envio-logica.js y pedido-logica.js antes que este.
  */
 (function () {
@@ -43,6 +46,48 @@
     return p;
   }
 
+  var SVG = 'http://www.w3.org/2000/svg';
+  function icono() {
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'aprobado__icono');
+    svg.setAttribute('viewBox', '0 0 64 64');
+    svg.setAttribute('aria-hidden', 'true');
+    var circulo = document.createElementNS(SVG, 'circle');
+    [['cx', '32'], ['cy', '32'], ['r', '30'], ['fill', 'none'], ['stroke-width', '2']].forEach(function (a) { circulo.setAttribute(a[0], a[1]); });
+    var trazo = document.createElementNS(SVG, 'path');
+    [['d', 'M20 33 L29 42 L45 24'], ['fill', 'none'], ['stroke-width', '3'], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']].forEach(function (a) { trazo.setAttribute(a[0], a[1]); });
+    svg.appendChild(circulo);
+    svg.appendChild(trazo);
+    return svg;
+  }
+
+  function fila(texto, monto, clase) {
+    var p = crear(clase === 'li' ? 'li' : 'p', clase === 'li' ? '' : 'compra-resumen__fila' + (clase ? ' ' + clase : ''));
+    p.appendChild(crear('span', '', texto));
+    p.appendChild(crear('span', '', monto));
+    return p;
+  }
+
+  function resumenCompra() {
+    var r = null;
+    try {
+      r = P.leerResumen(window.sessionStorage.getItem(P.CLAVE_RESUMEN), Date.now());
+    } catch (e) { /* sin almacenamiento no hay resumen */ }
+    if (!r) return null;
+    var caja = crear('section', 'compra-resumen');
+    caja.setAttribute('aria-labelledby', 'compra-resumen-titulo');
+    var h = crear('h2', '', 'Tu compra');
+    h.id = 'compra-resumen-titulo';
+    caja.appendChild(h);
+    var lista = crear('ul');
+    r.lineas.forEach(function (l) { lista.appendChild(fila(l.texto, l.monto, 'li')); });
+    caja.appendChild(lista);
+    if (r.envio) caja.appendChild(fila('Envío: ' + r.envio.texto, r.envio.monto));
+    caja.appendChild(fila('Total', r.total, 'compra-resumen__fila--total'));
+    if (r.moto) caja.appendChild(crear('p', 'compra-resumen__nota', 'El envío en moto se paga aparte: el costo lo arreglamos por WhatsApp.'));
+    return caja;
+  }
+
   function mostrar(vuelta, estado, metodo, reconsultando) {
     var v = P.vista(vuelta.resultado, estado);
     var previo = resultado.querySelector('.resultado__revisando');
@@ -57,6 +102,13 @@
     document.title = t.titulo + ' | SISA';
     titulo.textContent = t.titulo;
     var nodos = t.parrafos.map(function (p) { return crear('p', 'resultado__texto', p); });
+    var previoIcono = titulo.parentNode.querySelector('.aprobado__icono');
+    if (previoIcono) previoIcono.remove();
+    if (v === 'aprobado') {
+      titulo.parentNode.insertBefore(icono(), titulo);
+      var compra = resumenCompra();
+      if (compra) nodos.push(compra);
+    }
     if (reconsultando) nodos.push(revisando());
     var acciones = crear('div', 'resultado__acciones');
     t.acciones.forEach(function (a) {

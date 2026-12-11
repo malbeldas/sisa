@@ -104,6 +104,13 @@
     return cantidad === 1 ? '1 prenda' : cantidad + ' prendas';
   }
 
+  /** Cuántos filtros u orden hay elegidos, para el botón plegado del celular (#78): "(2)" o "". */
+  function textoFiltrosActivos(filtros) {
+    var f = filtros || {};
+    var n = [f.categoria, f.talle, f.orden].filter(Boolean).length;
+    return n ? '(' + n + ')' : '';
+  }
+
   var api = {
     TALLES: TALLES,
     ORDENES: ORDENES,
@@ -115,7 +122,8 @@
     hayFiltros: hayFiltros,
     formatearPrecio: formatearPrecio,
     destacadas: destacadas,
-    textoResultados: textoResultados
+    textoResultados: textoResultados,
+    textoFiltrosActivos: textoFiltrosActivos
   };
 
   if (typeof module === 'object' && module.exports) {

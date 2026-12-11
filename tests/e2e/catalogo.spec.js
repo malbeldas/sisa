@@ -7,10 +7,12 @@ const cards = (page) => page.locator('#grilla > li');
 const nombres = (page) => page.locator('#grilla h2').allTextContents();
 
 test.describe('con prendas', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page }, info) => {
     await prepararSitio(page, CATALOGO);
     await page.goto(URL_PRENDAS);
     await expect(cards(page)).toHaveCount(5);
+    // #78: en celular los filtros están plegados detrás de "Filtrar y ordenar".
+    if (info.project.name === 'celular') await page.getByRole('button', { name: 'Filtrar y ordenar' }).click();
   });
 
   test('escenario 1: cada prenda con foto cuadrada, nombre, precio y talles', async ({ page }) => {

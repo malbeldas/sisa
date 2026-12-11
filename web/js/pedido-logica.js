@@ -128,7 +128,65 @@
     return v === 'pendiente' && hechas < RECONSULTAS;
   }
 
+  /**
+   * Resumen de lo comprado para la vista aprobada (#78, D14). `estado` no
+   * devuelve las prendas, así que el checkout guarda al tocar Pagar, en
+   * `sessionStorage` (clave CLAVE_RESUMEN), lo que mostró: prendas, envío y
+   * total, ya escritos como texto. Nunca datos de la clienta (SPEC §7.4). Es
+   * solo para mostrar: lo cobrado lo decide el servidor (SPEC §7.1).
+   * Vale 2 h: un resumen viejo de otra compra en la misma pestaña no se muestra.
+   */
+  var CLAVE_RESUMEN = raiz.SisaAmbiente ? raiz.SisaAmbiente.clave('sisa-compra') : 'sisa-compra';
+  var VIGENCIA_RESUMEN_MS = 2 * 60 * 60 * 1000;
+  var MAX_LINEAS = 50;
+
+  /**
+   * `lineas`: las del checkout ({ nombre, color, talle, precio, cantidad }).
+   * `envio`: { nombre, precio } en texto ("Sin cargo", "A convenir", "$ 8.300"),
+   * con `aConvenir` true en la moto. `total` en pesos. Devuelve el texto a guardar.
+   */
+  function armarResumen(lineas, envio, total, formatearPrecio, ahora) {
+    return JSON.stringify({
+      guardado: ahora,
+      lineas: (lineas || []).slice(0, MAX_LINEAS).map(function (l) {
+        var partes = [l.nombre];
+        if (l.color) partes.push(l.color);
+        if (l.talle) partes.push('Talle ' + l.talle);
+        return { texto: partes.join(' · ') + ' × ' + l.cantidad, monto: formatearPrecio(l.precio * l.cantidad) };
+      }),
+      envio: envio ? { texto: envio.nombre, monto: envio.precio } : null,
+      moto: Boolean(envio && envio.aConvenir),
+      total: formatearPrecio(total)
+    });
+  }
+
+  function textoCorto(v) {
+    return typeof v === 'string' && v.length > 0 && v.length <= 200;
+  }
+
+  /** Lee lo guardado por armarResumen; null si falta, está roto o venció. */
+  function leerResumen(texto, ahora) {
+    var r;
+    try { r = JSON.parse(texto || 'null'); } catch (e) { return null; }
+    if (!r || typeof r !== 'object' || typeof r.guardado !== 'number') return null;
+    if (!(ahora - r.guardado >= 0 && ahora - r.guardado <= VIGENCIA_RESUMEN_MS)) return null;
+    if (!Array.isArray(r.lineas) || !r.lineas.length || r.lineas.length > MAX_LINEAS) return null;
+    var lineasOk = r.lineas.every(function (l) { return l && textoCorto(l.texto) && textoCorto(l.monto); });
+    if (!lineasOk || !textoCorto(r.total)) return null;
+    var envio = r.envio && textoCorto(r.envio.texto) && textoCorto(r.envio.monto) ? { texto: r.envio.texto, monto: r.envio.monto } : null;
+    return {
+      lineas: r.lineas.map(function (l) { return { texto: l.texto, monto: l.monto }; }),
+      envio: envio,
+      moto: r.moto === true,
+      total: r.total
+    };
+  }
+
   var api = {
+    CLAVE_RESUMEN: CLAVE_RESUMEN,
+    VIGENCIA_RESUMEN_MS: VIGENCIA_RESUMEN_MS,
+    armarResumen: armarResumen,
+    leerResumen: leerResumen,
     RECONSULTAS: RECONSULTAS,
     RECONSULTA_MS: RECONSULTA_MS,
     normalizarId: normalizarId,

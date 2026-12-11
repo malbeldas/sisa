@@ -70,6 +70,10 @@
     <article id="ficha" class="ficha" hidden>
       <div class="ficha__fotos">
         <ul id="fotos" class="fotos"></ul>
+        <div id="galeria-indicador" class="galeria__indicador" hidden>
+          <span id="galeria-puntos" class="galeria__puntos" aria-hidden="true"></span>
+          <span id="galeria-texto"></span>
+        </div>
       </div>
 
       <div class="ficha__datos">
@@ -94,6 +98,17 @@
             <button id="agregar" class="boton boton--primario" type="submit" disabled>Elegí un color y un talle</button>
           </div>
         </form>
+
+        <section class="ficha-envio" aria-labelledby="titulo-envio">
+          <h2 id="titulo-envio">Envío y cambios</h2>
+          <ul>
+            <li>Retiro sin cargo en Villa del Parque, listo en 24/48 h hábiles de lunes a viernes.</li>
+            <li>Moto en CABA y Gran Buenos Aires en 24/48 h, a convenir por WhatsApp y se paga aparte.</li>
+            <li>Correo Argentino al resto del país: el costo lo calculás con tu código postal en el carrito.</li>
+            <li>Cambios dentro de los 5 días de recibida, sin uso, con etiqueta y en su bolsa SISA. Los envíos del cambio son a cargo de quien compra.</li>
+          </ul>
+          <p><a href="envios.html">Más sobre envíos</a><a href="cambios.html">Cambios y devoluciones</a></p>
+        </section>
 
         <section id="seccion-descripcion" class="ficha__seccion" aria-labelledby="titulo-descripcion" hidden>
           <h2 id="titulo-descripcion" class="ficha__subtitulo">Descripción</h2>
