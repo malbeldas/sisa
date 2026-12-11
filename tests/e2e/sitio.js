@@ -16,11 +16,22 @@ async function prepararSitio(page, respuestaApi, ambiente = 'produccion') {
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.href.startsWith(ORIGEN)) {
-      if (url.pathname === '/js/config.js') {
-        return route.fulfill({ contentType: 'text/javascript', body: `window.SISA_CONFIG = { apiUrl: '${API}', ambiente: '${ambiente}' };` });
+      // Como en GitHub Pages (scripts/armar-sitio.js), /pruebas/ es una copia de web/ con su config.
+      const enPruebas = url.pathname.startsWith('/pruebas/');
+      let ruta = enPruebas ? url.pathname.slice('/pruebas'.length) : url.pathname;
+      if (ruta.endsWith('/')) ruta += 'index.html';
+      if (ruta === '/js/config.js') {
+        const amb = enPruebas ? 'pruebas' : ambiente;
+        return route.fulfill({ contentType: 'text/javascript', body: `window.SISA_CONFIG = { apiUrl: '${API}', ambiente: '${amb}' };` });
       }
-      const archivo = path.join(WEB, path.normalize(url.pathname));
-      if (!archivo.startsWith(WEB) || !fs.existsSync(archivo)) return route.fulfill({ status: 404 });
+      const archivo = path.join(WEB, path.normalize(ruta));
+      if (!archivo.startsWith(WEB) || !fs.existsSync(archivo) || fs.statSync(archivo).isDirectory()) {
+        // GitHub Pages responde cualquier dirección que no existe con el 404.html de la raíz (#71).
+        if (route.request().resourceType() === 'document') {
+          return route.fulfill({ status: 404, contentType: 'text/html', body: fs.readFileSync(path.join(WEB, '404.html')) });
+        }
+        return route.fulfill({ status: 404 });
+      }
       return route.fulfill({ contentType: TIPOS[path.extname(archivo)] || 'application/octet-stream', body: fs.readFileSync(archivo) });
     }
     if (url.href.startsWith(API)) {

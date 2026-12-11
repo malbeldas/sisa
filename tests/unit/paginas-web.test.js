@@ -63,3 +63,25 @@ for (const f of PAGINAS) {
     for (const l of links) assert.equal(l, C.enlaceWhatsapp(C.WHATSAPP));
   });
 }
+
+// #71: la 404 se sirve desde la raíz para cualquier dirección; su <base> elige la carpeta del ambiente.
+test('404.html: noindex, lang y <base> según la dirección', () => {
+  const vm = require('node:vm');
+  const html = leer('404.html');
+  assert.match(html, /<html lang="es-AR">/);
+  assert.match(html, /<meta name="robots" content="noindex">/);
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.ok(html.indexOf('<script>') < html.indexOf('css/sisa.css'), 'la <base> va antes de los estilos');
+  const base = (hostname, pathname) => {
+    const head = { hijos: [], appendChild(e) { this.hijos.push(e); } };
+    vm.runInNewContext(script, { location: { hostname, pathname }, document: { head, createElement: () => ({}) } });
+    return head.hijos[0].href;
+  };
+  assert.equal(base('malbeldas.github.io', '/sisa/blusas.html'), '/sisa/');
+  assert.equal(base('malbeldas.github.io', '/sisa/a/b/c'), '/sisa/');
+  assert.equal(base('malbeldas.github.io', '/sisa/pruebas/blusas.html'), '/sisa/pruebas/');
+  assert.equal(base('malbeldas.github.io', '/sisa/pruebas'), '/sisa/pruebas/');
+  assert.equal(base('malbeldas.github.io', '/sisa/pruebasx.html'), '/sisa/');
+  assert.equal(base('sisa.com.ar', '/blusas.html'), '/');
+  assert.equal(base('sisa.com.ar', '/pruebas/x/y'), '/pruebas/');
+});

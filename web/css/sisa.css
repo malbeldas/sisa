@@ -1074,3 +1074,7 @@ html:has(.panel[open]) { overflow: hidden; }
 }
 .texto .form-arrepentimiento .campo__ayuda { margin: 0; line-height: 1.4; }
 .texto .form-arrepentimiento .campo__error { margin: 4px 0 0; line-height: 1.4; }
+
+/* #71: página 404. Alto mínimo para que el pie no quede flotando en pantallas altas. */
+.pagina-404 { min-height: 60vh; }
+.acciones-404 { display: flex; flex-wrap: wrap; gap: 12px; }
