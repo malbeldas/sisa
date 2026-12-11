@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>No encontramos esta página | SISA</title>
+  <script>
+    // #71: GitHub Pages sirve este archivo desde la raíz del sitio para cualquier
+    // dirección que no existe, también dentro de /pruebas/ o de subcarpetas. La
+    // <base> hace que los links, estilos y scripts relativos apunten a la carpeta
+    // del ambiente: la raíz del sitio (en github.io, la del repo) o su /pruebas/.
+    (function () {
+      var ruta = location.pathname;
+      var raiz = /\.github\.io$/.test(location.hostname) ? (ruta.match(/^\/[^/]+\//) || ['/'])[0] : '/';
+      var base = document.createElement('base');
+      base.href = raiz + (/^pruebas(\/|$)/.test(ruta.slice(raiz.length)) ? 'pruebas/' : '');
+      document.head.appendChild(base);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="franja">
+    <div class="franja__interior">
+      <a href="arrepentimiento.html">Botón de arrepentimiento</a>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina pagina-404">
+    <article class="texto">
+      <h1 class="titulo">No encontramos esta página</h1>
+      <p>Puede que la dirección esté mal escrita o que la página ya no exista. Seguí por acá:</p>
+      <p class="acciones-404">
+        <a class="boton boton--primario" href="prendas.html">Ver prendas</a>
+        <a class="boton boton--secundario" href="index.html">Ir al inicio</a>
+      </p>
+    </article>
+  </main>
+
+  <footer id="pie" class="pie"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/analitica.js"></script>
+  <script src="js/ambiente.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/espera.js"></script>
+  <script src="js/catalogo-cache.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/carrito.js"></script>
+  <script src="js/contacto.js"></script>
+  <script src="js/pie.js"></script>
+</body>
+</html>
