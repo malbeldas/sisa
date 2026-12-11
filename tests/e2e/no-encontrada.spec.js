@@ -50,3 +50,13 @@ test('en /pruebas/ la 404 queda en el ambiente de pruebas', async ({ page }) => 
   expect(await page.locator('main').getByRole('link', { name: 'Ver prendas' }).evaluate((a) => a.href)).toBe(`${ORIGEN}pruebas/prendas.html`);
   await capturar(page, 'no-encontrada-pruebas');
 });
+
+// Issue #80: la demo de diseño se borró; sus direcciones muestran la 404 de SISA.
+test('la demo /newDesign/ ya no existe y muestra la 404, también en /pruebas/', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  for (const ruta of ['newDesign/', 'newDesign/prendas.html', 'pruebas/newDesign/']) {
+    const respuesta = await page.goto(`${ORIGEN}${ruta}`);
+    expect(respuesta.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No encontramos esta página');
+  }
+});
