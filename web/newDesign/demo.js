@@ -107,7 +107,12 @@
       lista.appendChild(li);
     });
     cuerpo.appendChild(lista);
-    pie.appendChild(crear('p', '', 'Subtotal: ' + precio(total)));
+    cuerpo.appendChild(seccionEnvio());
+    var envio = leerEnvio();
+    var fila = function (a, b, fuerte) { var p = crear('p', ''); p.appendChild(crear('span', '', a)); var v = crear(fuerte ? 'strong' : 'span', '', b); p.appendChild(v); return p; };
+    pie.appendChild(fila('Subtotal', precio(total)));
+    pie.appendChild(fila('Envío', envio.opcion ? (envio.precio ? precio(envio.precio) : envio.texto) : 'Elegí una opción'));
+    if (envio.opcion) pie.appendChild(fila('Total', precio(total + (envio.precio || 0)), true));
     var iniciar = crear('a', 'boton boton--primario', 'Iniciar compra (demo)');
     iniciar.href = 'gracias.html';
     iniciar.style.justifyContent = 'center';
@@ -116,6 +121,73 @@
     vaciar.type = 'button';
     vaciar.addEventListener('click', function () { guardarCarrito([]); pintarCantidad(true); pintarPanel(); });
     pie.appendChild(vaciar);
+  }
+  /* D5: envío en el carrito. Al calcular, las opciones quedan a la vista
+     aunque el pie fijo ocupe media pantalla (iPhone SE). Precios de ejemplo. */
+  var CLAVE_ENVIO = 'sisa-demo-envio';
+  function leerEnvio() { try { return JSON.parse(sessionStorage.getItem(CLAVE_ENVIO)) || {}; } catch (e) { return {}; } }
+  function guardarEnvio(e) { sessionStorage.setItem(CLAVE_ENVIO, JSON.stringify(e)); }
+  function opcionesPara(cp) {
+    var n = Number(cp);
+    var retiro = { id: 'retiro', nombre: 'Retiro en Villa del Parque', precio: 0, texto: 'Sin cargo' };
+    if (n >= 1000 && n <= 1499) return [retiro, { id: 'moto', nombre: 'Moto a domicilio (CABA)', precio: 0, texto: 'A convenir' }];
+    return [retiro, { id: 'correo_domicilio', nombre: 'Correo Argentino a domicilio', precio: 12000 }, { id: 'correo_sucursal', nombre: 'Correo Argentino a sucursal', precio: 8300 }];
+  }
+  function seccionEnvio() {
+    var envio = leerEnvio();
+    var sec = crear('section', 'envio-demo');
+    sec.setAttribute('aria-label', 'Envío');
+    var label = crear('label', 'rotulo', 'Código postal');
+    label.htmlFor = 'demo-cp';
+    sec.appendChild(label);
+    var filaCp = crear('div', 'envio-demo__fila');
+    var input = crear('input');
+    input.id = 'demo-cp'; input.inputMode = 'numeric'; input.maxLength = 4; input.autocomplete = 'postal-code';
+    input.value = envio.cp || '';
+    var boton = crear('button', 'boton boton--secundario', 'Calcular');
+    boton.type = 'button';
+    filaCp.appendChild(input);
+    filaCp.appendChild(boton);
+    sec.appendChild(filaCp);
+    var estado = crear('p', 'envio-demo__estado');
+    estado.setAttribute('aria-live', 'polite');
+    sec.appendChild(estado);
+    var lista = crear('div', 'envio-demo__opciones');
+    sec.appendChild(lista);
+    function pintarOpciones(cp, enfocar) {
+      var ops = opcionesPara(cp);
+      estado.textContent = 'Hay ' + ops.length + ' opciones de envío para ' + cp + '.';
+      lista.replaceChildren();
+      ops.forEach(function (o) {
+        var l = crear('label', 'opcion-demo');
+        var r = crear('input');
+        r.type = 'radio'; r.name = 'demo-envio'; r.value = o.id;
+        r.checked = leerEnvio().opcion === o.id;
+        r.addEventListener('change', function () { guardarEnvio({ cp: cp, opcion: o.id, precio: o.precio, texto: o.texto || '', nombre: o.nombre }); pintarPanel(); });
+        l.appendChild(r);
+        l.appendChild(crear('span', '', o.nombre));
+        l.appendChild(crear('span', '', o.texto || precio(o.precio)));
+        lista.appendChild(l);
+      });
+      if (enfocar) {
+        // Lleva la primera opción a la vista dentro del panel, sin animación si se pidió reducir movimiento.
+        lista.firstChild.scrollIntoView({ block: 'center', behavior: sinMovimiento() ? 'auto' : 'smooth' });
+      }
+    }
+    if (envio.cp) pintarOpciones(envio.cp, false);
+    boton.addEventListener('click', function () {
+      var cp = input.value.trim();
+      if (!/^\d{4}$/.test(cp) || cp === '0000') { estado.textContent = 'Escribí un código postal de 4 números, por ejemplo 1416.'; lista.replaceChildren(); return; }
+      boton.textContent = 'Calculando…';
+      boton.setAttribute('aria-disabled', 'true');
+      setTimeout(function () {
+        boton.textContent = 'Calcular';
+        boton.removeAttribute('aria-disabled');
+        if (leerEnvio().cp !== cp) guardarEnvio({ cp: cp });
+        pintarOpciones(cp, true);
+      }, 700);
+    });
+    return sec;
   }
   function abrirPanel() {
     pintarPanel();
@@ -140,35 +212,67 @@
     panel.addEventListener('click', function (e) { if (e.target === panel) cerrarPanel(); });
   }
 
-  /* ---- Portada: grilla de prendas ---- */
+  /* ---- Grilla de prendas (portada y catálogo) ---- */
+  function tarjeta(p) {
+    var c = p.colores[0][1];
+    var li = crear('li', 'card');
+    var marco = crear('div', 'card__marco');
+    var f1 = crear('img', 'card__foto');
+    f1.src = foto(p, c, 1);
+    f1.alt = p.nombre + ', color ' + p.colores[0][0];
+    f1.width = 600; f1.height = 600; f1.loading = 'lazy'; f1.decoding = 'async';
+    f1.style.viewTransitionName = 'foto-' + p.id;
+    var f2 = crear('img', 'card__foto card__foto--2');
+    f2.src = foto(p, c, 2);
+    f2.alt = '';
+    f2.width = 600; f2.height = 600; f2.loading = 'lazy'; f2.decoding = 'async';
+    marco.appendChild(f1);
+    marco.appendChild(f2);
+    li.appendChild(marco);
+    fundirAlCargar(f1);
+    var h = crear(document.getElementById('conteo') ? 'h2' : 'h3', 'card__nombre');
+    var a = crear('a', 'card__link', p.nombre);
+    a.href = 'prenda.html?id=' + p.id;
+    h.appendChild(a);
+    li.appendChild(h);
+    li.appendChild(crear('p', 'card__precio', precio(p.precio)));
+    li.appendChild(crear('p', 'card__colores', p.colores.length + (p.colores.length === 1 ? ' color' : ' colores') + ' · Talles S · M · L'));
+    return li;
+  }
+  function tieneTalle(p, t) {
+    return p.colores.some(function (c) { return (p.sinStock[c[1]] || []).indexOf(t) === -1; });
+  }
   var grilla = document.getElementById('demo-grilla');
   if (grilla) {
-    PRENDAS.forEach(function (p) {
-      var c = p.colores[0][1];
-      var li = crear('li', 'card');
-      var marco = crear('div', 'card__marco');
-      var f1 = crear('img', 'card__foto');
-      f1.src = foto(p, c, 1);
-      f1.alt = p.nombre + ', color ' + p.colores[0][0];
-      f1.width = 600; f1.height = 600; f1.loading = 'lazy'; f1.decoding = 'async';
-      f1.style.viewTransitionName = 'foto-' + p.id;
-      var f2 = crear('img', 'card__foto card__foto--2');
-      f2.src = foto(p, c, 2);
-      f2.alt = '';
-      f2.width = 600; f2.height = 600; f2.loading = 'lazy'; f2.decoding = 'async';
-      marco.appendChild(f1);
-      marco.appendChild(f2);
-      li.appendChild(marco);
-      fundirAlCargar(f1);
-      var h = crear('h3', 'card__nombre');
-      var a = crear('a', 'card__link', p.nombre);
-      a.href = 'prenda.html?id=' + p.id;
-      h.appendChild(a);
-      li.appendChild(h);
-      li.appendChild(crear('p', 'card__precio', precio(p.precio)));
-      li.appendChild(crear('p', 'card__colores', p.colores.length + ' colores · Talles S · M · L'));
-      grilla.appendChild(li);
-    });
+    var fCat = document.getElementById('filtro-categoria');
+    var fTalle = document.getElementById('filtro-talle');
+    var fOrden = document.getElementById('filtro-orden');
+    var conteo = document.getElementById('conteo');
+    var pintarGrilla = function () {
+      var lista = PRENDAS.filter(function (p) {
+        return (!fCat || !fCat.value || p.id === fCat.value) && (!fTalle || !fTalle.value || tieneTalle(p, fTalle.value));
+      });
+      if (fOrden && fOrden.value) lista = lista.slice().sort(function (a, b) { return fOrden.value === 'asc' ? a.precio - b.precio : b.precio - a.precio; });
+      grilla.replaceChildren.apply(grilla, lista.map(tarjeta));
+      if (conteo) conteo.textContent = lista.length + (lista.length === 1 ? ' prenda' : ' prendas');
+      var resumen = document.getElementById('filtros-resumen');
+      if (resumen) {
+        var activos = [fCat, fTalle, fOrden].filter(function (f) { return f && f.value; }).length;
+        resumen.textContent = activos ? '(' + activos + ')' : '';
+      }
+    };
+    [fCat, fTalle, fOrden].forEach(function (f) { if (f) f.addEventListener('change', pintarGrilla); });
+    pintarGrilla();
+    var alternar = document.getElementById('filtros-alternar');
+    if (alternar) {
+      alternar.addEventListener('click', function () {
+        var caja = alternar.parentNode;
+        var abierto = caja.getAttribute('data-abierto') !== 'true';
+        caja.setAttribute('data-abierto', String(abierto));
+        alternar.setAttribute('aria-expanded', String(abierto));
+        if (abierto) fCat.focus();
+      });
+    }
   }
 
   /* ---- Ficha ---- */
@@ -287,9 +391,21 @@
   var aprobado = document.getElementById('demo-aprobado');
   if (aprobado) {
     var l = leerCarrito();
-    var total = l.reduce(function (s, x) { return s + buscar(x.id).precio * x.cantidad; }, 0);
-    document.getElementById('aprobado-total').textContent = l.length ? 'Total pagado: ' + precio(total) + ' (de ejemplo)' : 'Total pagado: $57.800 (de ejemplo)';
+    if (!l.length) l = [{ id: 'camisa', color: 'natural', colorNombre: 'Natural', talle: 'M', cantidad: 1 }];
+    var env = leerEnvio();
+    var total = l.reduce(function (s, x) { return s + buscar(x.id).precio * x.cantidad; }, 0) + (env.precio || 0);
+    var ul = document.getElementById('aprobado-lineas');
+    l.forEach(function (x) {
+      var p = buscar(x.id);
+      var li = crear('li');
+      li.appendChild(crear('span', '', p.nombre + ' · ' + x.colorNombre + ' · ' + x.talle + ' × ' + x.cantidad));
+      li.appendChild(crear('span', '', precio(p.precio * x.cantidad)));
+      ul.appendChild(li);
+    });
+    document.getElementById('aprobado-envio').textContent = 'Envío: ' + (env.nombre ? env.nombre + (env.precio ? ' (' + precio(env.precio) + ')' : '') : 'Retiro en Villa del Parque');
+    document.getElementById('aprobado-total').textContent = 'Total pagado: ' + precio(total) + ' (de ejemplo)';
     guardarCarrito([]);
+    sessionStorage.removeItem(CLAVE_ENVIO);
     pintarCantidad(false);
   }
 })();
