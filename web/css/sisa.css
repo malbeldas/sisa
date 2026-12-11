@@ -312,11 +312,15 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .migas a { min-height: 44px; display: inline-flex; align-items: center; }
 .migas [aria-current] { color: var(--cacao); overflow-wrap: anywhere; }
 
-/* Ficha de prenda: fotos arriba en celular; fotos a la izquierda y datos a la derecha en escritorio */
+/* Ficha de prenda: fotos arriba en celular; fotos a la izquierda y datos a la
+   derecha desde 768 px (tablet, #72: nombre, precio y talles en la primera pantalla). */
 .ficha { display: grid; gap: 24px; }
 .ficha[hidden] { display: none; }
+@media (min-width: 768px) {
+  .ficha { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; align-items: start; }
+}
 @media (min-width: 1024px) {
-  .ficha { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+  .ficha { gap: 48px; }
 }
 
 .fotos {
@@ -335,7 +339,7 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
   object-fit: cover;
   background: var(--white);
 }
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .fotos { margin: 0; display: grid; gap: 16px; overflow: visible; }
 }
 
@@ -383,10 +387,11 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 .talles__elegido { font-size: 14px; margin: 8px 0 0; min-height: 21px; }
 .talles__elegido + .talles { margin-top: 16px; }
 
-/* Agregar al carrito: en celular queda fijo abajo para verse sin scroll */
+/* Agregar al carrito: en celular queda fijo abajo para verse sin scroll; desde
+   768 px va en su lugar, debajo de los talles (#72). */
 .ficha__accion { margin-top: 16px; }
 .ficha__accion .boton { width: 100%; }
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .ficha__accion {
     position: fixed;
     left: 0;
