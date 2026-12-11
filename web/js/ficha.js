@@ -13,6 +13,9 @@
  * la ficha se ve al instante; si el refresco trae otro precio o stock, se
  * vuelve a dibujar conservando el color y el talle elegidos si siguen con
  * stock.
+ *
+ * #78: las fotos aparecen con un fundido al cargar y, en celular, debajo de
+ * la galería un indicador "Foto 1 de 3" con puntos sigue al deslizamiento.
  */
 (function () {
   'use strict';
@@ -39,6 +42,9 @@
     elegido: document.getElementById('talle-elegido'),
     boton: document.getElementById('agregar'),
     confirmacion: document.getElementById('confirmacion'),
+    indicador: document.getElementById('galeria-indicador'),
+    puntos: document.getElementById('galeria-puntos'),
+    textoFoto: document.getElementById('galeria-texto'),
     seccionDescripcion: document.getElementById('seccion-descripcion'),
     descripcion: document.getElementById('descripcion')
   };
@@ -131,8 +137,35 @@
     img.height = 1000;
     img.decoding = 'async';
     if (i > 0) img.loading = 'lazy';
+    img.classList.add('foto-carga');
+    var lista = function () { img.classList.add('foto--lista'); };
+    if (img.complete) lista();
+    else {
+      img.addEventListener('load', lista, { once: true });
+      img.addEventListener('error', lista, { once: true });
+    }
     item.appendChild(img);
     return item;
+  }
+
+  /* Indicador de la galería en celular: qué foto se ve de cuántas. Es texto
+     para todos (no aria-live: no se anuncia en cada deslizamiento). */
+  function marcarFoto() {
+    var total = el.fotos.children.length;
+    if (total < 2) return;
+    var i = Math.min(total - 1, Math.round(el.fotos.scrollLeft / Math.max(1, el.fotos.clientWidth)));
+    el.textoFoto.textContent = 'Foto ' + (i + 1) + ' de ' + total;
+    Array.prototype.forEach.call(el.puntos.children, function (p, j) {
+      p.classList.toggle('galeria__punto--activo', j === i);
+    });
+  }
+
+  function armarIndicador(total) {
+    el.indicador.hidden = total < 2;
+    var puntos = [];
+    for (var i = 0; i < total; i++) puntos.push(crear('span', 'galeria__punto'));
+    el.puntos.replaceChildren.apply(el.puntos, total < 2 ? [] : puntos);
+    marcarFoto();
   }
 
   function render(refresco) {
@@ -152,6 +185,7 @@
       el.fotos.tabIndex = 0;
       el.fotos.setAttribute('aria-label', 'Fotos de ' + prenda.nombre + ' (' + prenda.fotos.length + ')');
     }
+    armarIndicador(prenda.fotos.length);
 
     var inicial = F.colorInicial(prenda);
     var sigue = F.opcionesColor(prenda).some(function (o) { return o.color === colorAntes && o.disponible; });
@@ -267,5 +301,6 @@
     actualizarBoton();
   });
   el.form.addEventListener('submit', agregar);
+  el.fotos.addEventListener('scroll', marcarFoto, { passive: true });
   cargar();
 })();

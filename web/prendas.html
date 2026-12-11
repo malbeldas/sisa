@@ -36,6 +36,10 @@
   <main id="contenido" class="pagina">
     <h1 class="titulo">Prendas</h1>
 
+    <div id="filtros-caja" class="filtros-caja" data-abierto="false">
+    <button id="filtros-alternar" class="boton boton--secundario filtros-alternar" type="button" aria-expanded="false" aria-controls="filtros" hidden>
+      <span>Filtrar y ordenar</span><span id="filtros-activos"></span>
+    </button>
     <form id="filtros" class="filtros" aria-label="Filtrar y ordenar prendas" hidden>
       <div class="campo">
         <label for="filtro-categoria">Categoría</label>
@@ -54,6 +58,7 @@
         <select id="filtro-orden" name="orden"></select>
       </div>
     </form>
+    </div>
 
     <p id="resultados" class="resultados" role="status" aria-live="polite"></p>
     <ul id="grilla" class="grilla" aria-label="Prendas"></ul>

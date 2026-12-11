@@ -63,9 +63,17 @@
     return true;
   }
 
+  /* #78: el número del botón late una vez cuando cambia (no al cargar la página). */
   function actualizarContador() {
     var items = leerCarrito() || [];
     var n = C.cantidadTotal(items);
+    var antes = cantidadBoton.getAttribute('data-cantidad');
+    cantidadBoton.setAttribute('data-cantidad', String(n));
+    if (antes !== null && antes !== String(n)) {
+      cantidadBoton.classList.remove('carrito-boton__cantidad--cambio');
+      void cantidadBoton.offsetWidth; // reinicia la animación si cambia dos veces seguidas
+      cantidadBoton.classList.add('carrito-boton__cantidad--cambio');
+    }
     cantidadBoton.textContent = String(n);
     boton.setAttribute('aria-label', 'Carrito, ' + C.textoCantidad(n));
   }
@@ -141,7 +149,7 @@
     link.addEventListener('click', function (e) {
       if (enPaginaDePrendas()) {
         e.preventDefault();
-        panel.close();
+        cerrarPanel();
       }
     });
     return link;
@@ -298,7 +306,7 @@
 
     var seguir = crear('button', 'boton-link', 'Seguir comprando');
     seguir.type = 'button';
-    seguir.addEventListener('click', function () { panel.close(); });
+    seguir.addEventListener('click', function () { cerrarPanel(); });
 
     filas.push(seguir);
     pie.replaceChildren.apply(pie, filas);
@@ -451,17 +459,56 @@
     });
   }
 
+  /* #78: al cerrar, el panel sale hacia la derecha (200 ms) y recién después
+     se cierra el <dialog>, que devuelve el foco al botón que lo abrió. Con
+     "reducir movimiento" se cierra en el acto. */
+  var salida = null;
+  function sinMovimiento() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function terminarSalida() {
+    if (!salida) return;
+    window.clearTimeout(salida.corte);
+    panel.removeEventListener('animationend', salida.alTerminar);
+    panel.classList.remove('panel--saliendo');
+    salida = null;
+  }
+
+  function cerrarPanel() {
+    if (!panel.open || salida) return;
+    if (sinMovimiento()) { panel.close(); return; }
+    var alTerminar = function (e) {
+      if (e && e.target !== panel) return;
+      terminarSalida();
+      panel.close();
+    };
+    // Por si el navegador no avisa el fin de la animación.
+    salida = { alTerminar: alTerminar, corte: window.setTimeout(alTerminar, 400) };
+    panel.addEventListener('animationend', alTerminar);
+    panel.classList.add('panel--saliendo');
+  }
+
   function abrir() {
+    terminarSalida();
     if (!panel.open) panel.showModal();
     titulo.focus();
     return cargar();
   }
 
   boton.addEventListener('click', abrir);
-  cerrar.addEventListener('click', function () { panel.close(); });
+  cerrar.addEventListener('click', cerrarPanel);
+  // Escape también sale con la animación.
+  panel.addEventListener('cancel', function (e) {
+    if (sinMovimiento()) return;
+    e.preventDefault();
+    cerrarPanel();
+  });
+  // Si el <dialog> se cierra por otro lado, no queda nada a medio salir.
+  panel.addEventListener('close', terminarSalida);
   // Un toque en el fondo, fuera del panel, lo cierra.
   panel.addEventListener('click', function (e) {
-    if (e.target === panel) panel.close();
+    if (e.target === panel) cerrarPanel();
   });
   // Otra pestaña cambió el carrito.
   window.addEventListener('storage', function (e) {

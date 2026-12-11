@@ -354,6 +354,18 @@
     pagar.focus();
   }
 
+  /* #78 (D14): lo que se ve al tocar Pagar, para el resumen de pedido.html.
+     Solo prendas, envío y montos: nunca datos de la clienta (SPEC §7.4). */
+  function guardarResumen(opcion) {
+    var P = window.SisaPedido;
+    if (!P || !opcion) return;
+    var t = window.SisaEnvio.textos(opcion, formatearPrecio);
+    var envioTexto = { nombre: t.nombre, precio: t.precio, aConvenir: window.SisaEnvio.aConvenir(opcion) };
+    try {
+      window.sessionStorage.setItem(P.CLAVE_RESUMEN, P.armarResumen(lineas, envioTexto, window.SisaEnvio.total(subtotal(), opcion), formatearPrecio, Date.now()));
+    } catch (e) { /* sin almacenamiento, pedido.html no muestra el resumen */ }
+  }
+
   function enviarPedido() {
     var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
     var opcion = envio.elegida();
@@ -366,6 +378,7 @@
       var totalCompra = window.SisaEnvio.total(subtotal(), opcion);
       window.SisaAnalitica.guardarCompra(lineas, totalCompra === null ? subtotal() : totalCompra);
     }
+    guardarResumen(opcion);
     W.cargando(pagar, 'Abriendo Mercado Pago…');
     pagarEstado.textContent = 'Abriendo Mercado Pago…';
     if (!url) {

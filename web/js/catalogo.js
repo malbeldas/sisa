@@ -20,6 +20,9 @@
 
   var el = {
     form: document.getElementById('filtros'),
+    caja: document.getElementById('filtros-caja'),
+    alternar: document.getElementById('filtros-alternar'),
+    activos: document.getElementById('filtros-activos'),
     categoria: document.getElementById('filtro-categoria'),
     talle: document.getElementById('filtro-talle'),
     orden: document.getElementById('filtro-orden'),
@@ -85,6 +88,7 @@
     var filtros = filtrosActuales();
     var lista = L.filtrarYOrdenar(prendas, filtros);
     el.resultados.textContent = L.textoResultados(lista.length);
+    el.activos.textContent = L.textoFiltrosActivos(filtros);
     el.grilla.replaceChildren.apply(el.grilla, lista.map(function (p) { return window.SisaTarjeta(p, 'h2'); }));
 
     if (lista.length > 0) {
@@ -96,7 +100,20 @@
     }
   }
 
+  /* #78 (D7): en celular los filtros se pliegan detrás de "Filtrar y ordenar";
+     desde 768 px el botón no se ve y los filtros quedan siempre a la vista. */
+  function abrirFiltros(abierto) {
+    el.caja.setAttribute('data-abierto', String(abierto));
+    el.alternar.setAttribute('aria-expanded', String(abierto));
+  }
+
+  function mostrarFiltros(si) {
+    el.form.hidden = !si;
+    el.alternar.hidden = !si;
+  }
+
   function limpiar() {
+    abrirFiltros(true);
     el.form.reset();
     render();
     el.categoria.focus();
@@ -143,7 +160,7 @@
     var url = window.SISA_CONFIG && window.SISA_CONFIG.apiUrl;
     ocultarEstado();
     if (!url) console.warn('SISA: falta apiUrl en js/config.js');
-    el.form.hidden = false;
+    mostrarFiltros(true);
     habilitarFiltros(false);
     var esqueletos = [];
     for (var i = 0; i < ESQUELETOS; i++) esqueletos.push(tarjetaEsqueleto());
@@ -165,7 +182,7 @@
 
   function errorDeCarga() {
     terminarCarga();
-    el.form.hidden = true;
+    mostrarFiltros(false);
     el.grilla.replaceChildren();
     el.resultados.textContent = '';
     mostrarEstado('No pudimos cargar las prendas. Probá de nuevo en un rato.', {
@@ -175,6 +192,11 @@
   }
 
   llenarFiltrosFijos();
+  el.alternar.addEventListener('click', function () {
+    var abierto = el.caja.getAttribute('data-abierto') !== 'true';
+    abrirFiltros(abierto);
+    if (abierto && !el.categoria.disabled) el.categoria.focus();
+  });
   el.form.addEventListener('change', render);
   el.form.addEventListener('submit', function (e) { e.preventDefault(); });
   cargar();

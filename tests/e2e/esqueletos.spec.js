@@ -32,9 +32,11 @@ async function demorarCatalogo(page) {
   };
 }
 
-test('catálogo: tarjetas esqueleto, filtros deshabilitados y "Cargando" para lector de pantalla', async ({ page }) => {
+test('catálogo: tarjetas esqueleto, filtros deshabilitados y "Cargando" para lector de pantalla', async ({ page }, info) => {
   const api = await demorarCatalogo(page);
   await page.goto(ORIGEN + 'prendas.html');
+  // #78: en celular los filtros están plegados detrás de "Filtrar y ordenar".
+  if (info.project.name === 'celular') await page.getByRole('button', { name: 'Filtrar y ordenar' }).click();
 
   const esqueletos = page.locator('#grilla .card--esqueleto');
   await expect(esqueletos).toHaveCount(6);
