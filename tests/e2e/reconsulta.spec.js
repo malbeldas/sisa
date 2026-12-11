@@ -31,6 +31,20 @@ async function preparar(page, estados) {
 
 const titulo = (page) => page.getByRole('heading', { level: 1 });
 
+/**
+ * Adelanta el reloj de a 1 s hasta que haya `n` consultas. La página programa
+ * la próxima recién cuando procesa la respuesta anterior, que puede llegar
+ * después de que el test ve la consulta: un salto de 5 s de una vez podía pasar
+ * antes de que existiera el timer, y la consulta no salía nunca (CI en rojo).
+ * De a 1 s no se pasa de largo: entre consultas hay 5 s.
+ */
+async function esperarConsultas(page, consultas, n) {
+  await expect.poll(async () => {
+    if (consultas.length < n) await page.clock.fastForward(1000);
+    return consultas.length;
+  }, { timeout: 15000, intervals: [50] }).toBe(n);
+}
+
 test('"Buscando tu pedido…" lleva el spinner chico del botón cargando', async ({ page }) => {
   await page.clock.install();
   await prepararSitio(page, { ok: true, estado: 'pagado', metodo_envio: 'retiro' });
@@ -52,11 +66,10 @@ test('escenario 1: en proceso y a los 10 s la planilla dice pagado → pasa a ap
   await expect(page.locator('#resultado')).toContainText(REVISANDO);
   await capturar(page, 'en-proceso-revisando');
 
-  await page.clock.fastForward(5000);
-  await expect.poll(() => consultas.length).toBe(2);
+  await esperarConsultas(page, consultas, 2);
   await expect(titulo(page)).toHaveText('Tu pago está en proceso');
 
-  await page.clock.fastForward(5000);
+  await esperarConsultas(page, consultas, 3);
   await expect(titulo(page)).toHaveText('Gracias por tu compra');
   await expect(page.locator('#resultado')).toContainText('Tu número de pedido es ABC234.');
   await expect(page.locator('#resultado')).not.toContainText(REVISANDO);
@@ -75,10 +88,7 @@ test('escenario 2: después de 3 reconsultas sigue en proceso, deja el texto y n
   const consultas = await preparar(page, ['pendiente_pago', 'falla', 'pendiente_pago', 'pendiente_pago']);
   await page.goto(`${ORIGEN}pedido.html?id=ABC234&r=pendiente`);
   await expect(page.locator('#resultado')).toContainText(REVISANDO);
-  for (let i = 2; i <= 4; i++) {
-    await page.clock.fastForward(5000);
-    await expect.poll(() => consultas.length).toBe(i);
-  }
+  for (let i = 2; i <= 4; i++) await esperarConsultas(page, consultas, i);
   await expect(page.locator('#resultado')).not.toContainText(REVISANDO);
   await expect(titulo(page)).toHaveText('Tu pago está en proceso');
   await expect(page.locator('#resultado')).toContainText('te avisa por email');

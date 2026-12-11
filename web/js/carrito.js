@@ -101,8 +101,29 @@
   document.body.appendChild(panel);
 
   var envio = window.SisaEnvioSeccion.crear({
-    alCambiar: function () { resumen(ultimasLineas); }
+    alCambiar: function () { resumen(ultimasLineas); },
+    alMostrarOpciones: mostrarOpciones
   });
+
+  /**
+   * #73: en celulares bajos el pie fijo del panel tapa las opciones recién
+   * calculadas. Desplaza solo el cuerpo del panel (no la página) para que se
+   * vean todas o, si no entran, la leyenda y las primeras. Con "reducir
+   * movimiento", el salto es instantáneo.
+   */
+  function mostrarOpciones(grupo) {
+    var MARGEN = 16;
+    var caja = cuerpo.getBoundingClientRect();
+    var g = grupo.getBoundingClientRect();
+    var arriba = g.top - caja.top - MARGEN;
+    var abajo = g.bottom - caja.bottom + MARGEN;
+    var delta = 0;
+    if (g.height + 2 * MARGEN > caja.height || arriba < 0) delta = arriba;
+    else if (abajo > 0) delta = abajo;
+    if (!delta) return;
+    var reducir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cuerpo.scrollBy({ top: delta, behavior: reducir ? 'auto' : 'smooth' });
+  }
 
   function anunciar(texto) {
     anuncio.textContent = '';
