@@ -55,15 +55,17 @@
 
   // Se puede llamar otra vez con un catálogo refrescado (#50): no duplica y
   // conserva la categoría elegida si sigue estando.
-  function llenarCategorias() {
+  // La categoría del link (#90) espera a la respuesta del servidor si no está
+  // en el catálogo guardado, que puede estar viejo (#50).
+  function llenarCategorias(delServidor) {
     var elegida = el.categoria.value || categoriaPedida;
-    categoriaPedida = '';
     Array.prototype.slice.call(el.categoria.options).forEach(function (o) {
       if (o.value !== '') o.remove();
     });
     L.categorias(prendas).forEach(function (c) { el.categoria.appendChild(opcion(c.valor, c.texto)); });
     el.categoria.value = elegida;
     if (el.categoria.value !== elegida) el.categoria.value = '';
+    if (el.categoria.value === categoriaPedida || delServidor) categoriaPedida = '';
   }
 
   function filtrosActuales() {
@@ -185,9 +187,9 @@
     mostrarCargando('Cargando prendas…', false);
     return window.SisaCatalogoCache.obtener({
       alDemorar: function () { mostrarCargando(TEXTO_DEMORA, true); },
-      alDatos: function (datos) {
+      alDatos: function (datos, info) {
         prendas = datos;
-        llenarCategorias();
+        llenarCategorias(!(info && info.guardado));
         terminarCarga();
         habilitarFiltros(true);
         render();

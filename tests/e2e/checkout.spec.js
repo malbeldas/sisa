@@ -392,3 +392,16 @@ test('#57 si ignora la sugerencia puede pagar igual con el email como lo escribi
   expect(enviados).toHaveLength(1);
   expect(JSON.parse(enviados[0].cuerpo).clienta.email).toBe('ana@gmail.cm');
 });
+
+// Revisión de #90: con el header fijo, el resumen fijo de escritorio queda debajo, sin taparse.
+test('escritorio: al bajar, el header fijo no tapa el resumen', async ({ page }) => {
+  test.skip(page.viewportSize().width < 1024, 'el resumen fijo es de escritorio');
+  await preparar(page);
+  await abrir(page);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
+  const header = await page.locator('header.header').boundingBox();
+  const titulo = await page.locator('.resumen-pedido').boundingBox();
+  expect(header.y).toBe(0);
+  expect(titulo.y).toBeGreaterThanOrEqual(header.y + header.height);
+});

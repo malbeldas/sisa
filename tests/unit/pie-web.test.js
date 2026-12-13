@@ -71,3 +71,18 @@ test('el checkout no lleva el WhatsApp flotante; las demás páginas sí', () =>
     assert.equal(sin, f === 'checkout.html', f);
   }
 });
+
+// Maxi 13/12: el botón flotante en verde de WhatsApp, con contraste de 3:1 (WCAG 1.4.11).
+test('WhatsApp flotante: verde con el ícono blanco a 3:1 o más', () => {
+  const css = leer('css/sisa.css');
+  const regla = css.match(/\.whatsapp-flotante \{[^}]*\}/)[0];
+  const fondo = regla.match(/background: (#[0-9A-Fa-f]{6})/)[1];
+  const lum = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((t, c, i) => t + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contraste = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  assert.ok(contraste(fondo, '#FFFFFF') >= 3, `ícono blanco sobre ${fondo}`);
+  assert.ok(contraste(fondo, '#F5F1EA') >= 3, `${fondo} contra el fondo lino`);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(fondo.slice(i, i + 2), 16));
+  assert.ok(g > r && g > b, 'es verde');
+});
