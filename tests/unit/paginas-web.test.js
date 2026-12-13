@@ -30,7 +30,7 @@ test('el link de WhatsApp sale del número de config, con texto opcional codific
 });
 
 test('escenario 4: el pie tiene medios de pago, envíos, cambios, arrepentimiento, contacto e Instagram', () => {
-  const enlaces = C.PIE.flatMap((c) => c.enlaces);
+  const enlaces = C.PIE.flatMap((c) => c.enlaces).concat(C.lineasContacto());
   const hrefs = enlaces.map((e) => e.href);
   for (const h of ['envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html', 'prendas.html']) {
     assert.ok(hrefs.includes(h), h);

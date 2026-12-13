@@ -433,8 +433,6 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
     border-top: 1px solid var(--khaki);
   }
   .con-barra .pagina { padding-bottom: 160px; }
-  /* El pie va después de main: también deja lugar para la barra fija (#16). */
-  .con-barra .pie__interior { padding-bottom: 160px; }
 }
 
 .aviso {
@@ -1048,21 +1046,48 @@ html:has(.panel[open]) { overflow: hidden; }
   margin: 32px 0;
 }
 
-/* Pie (#16) */
+/* Pie (#16, #88) */
 .pie {
   background: var(--white);
   border-top: 1px solid var(--khaki);
 }
 .pie:empty { display: none; }
+
+/* Franja de beneficios */
+.pie__beneficios { border-bottom: 1px solid var(--khaki); }
+.beneficios {
+  list-style: none;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 24px var(--margen);
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  .beneficios { grid-template-columns: repeat(3, 1fr); gap: 32px; }
+}
+.beneficio__titulo {
+  font-family: var(--fuente-titulo);
+  font-size: 20px;
+  line-height: 1.3;
+  margin: 0 0 4px;
+}
+.beneficio__texto { margin: 0; font-size: 14px; line-height: 1.5; }
+
 .pie__interior {
   max-width: var(--ancho-max);
   margin: 0 auto;
-  padding: 32px var(--margen) 48px;
+  padding: 32px var(--margen);
   display: grid;
   gap: 32px;
 }
 @media (min-width: 768px) {
-  .pie__interior { grid-template-columns: 2fr 1fr 1fr; }
+  .pie__interior { grid-template-columns: repeat(2, 1fr); }
+  .pie__marca { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .pie__interior { grid-template-columns: minmax(0, 2fr) repeat(4, auto); column-gap: 48px; }
+  .pie__marca { grid-column: auto; }
 }
 .pie__logo {
   font-family: var(--fuente-titulo);
@@ -1079,7 +1104,16 @@ html:has(.panel[open]) { overflow: hidden; }
   margin: 0 0 8px;
 }
 .pie__texto { margin: 0; line-height: 1.5; max-width: 40ch; }
-.pie__aviso { margin-top: 16px; font-size: 14px; }
+.pie__logos {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.pie__logo-pago { height: 24px; width: auto; }
 .pie__lista { list-style: none; margin: 0; padding: 0; }
 .pie__lista a {
   display: inline-flex;
@@ -1087,6 +1121,56 @@ html:has(.panel[open]) { overflow: hidden; }
   min-height: 44px;
 }
 .pie__lista a[aria-current="page"] { color: var(--espresso); }
+.pie__dato { display: inline-flex; align-items: center; min-height: 44px; }
+.pie__con-icono { gap: 8px; }
+.pie__icono { width: 20px; height: 20px; flex: none; }
+
+/* Fila legal */
+.pie__legal { border-top: 1px solid var(--khaki); }
+.pie__legal-lista {
+  list-style: none;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: 16px var(--margen) 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  font-size: 14px;
+}
+.pie__legal-lista > li { min-height: 44px; display: flex; align-items: center; }
+.pie__legal-lista a { display: inline-flex; align-items: center; min-height: 44px; }
+.pie__aviso a { display: inline; min-height: 0; }
+.pie__data-fiscal { height: 64px; width: auto; }
+
+/* Botón flotante de WhatsApp (#88): abajo a la derecha, nunca en el checkout.
+   En la ficha en celular va arriba de la barra fija del botón de agregar. */
+.whatsapp-flotante {
+  position: fixed;
+  right: var(--margen);
+  bottom: 24px;
+  z-index: 2;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cacao);
+  color: var(--white);
+  border: 2px solid var(--white);
+  transition: background-color var(--mov-rapido) ease;
+}
+.whatsapp-flotante:hover { background: var(--espresso); }
+.whatsapp-flotante:focus-visible { outline: 3px solid var(--espresso); outline-offset: 2px; }
+.whatsapp-flotante__icono { width: 28px; height: 28px; }
+/* El pie deja lugar abajo para que el botón no tape la fila legal. */
+.con-whatsapp .pie__legal-lista { padding-bottom: 104px; }
+@media (max-width: 767px) {
+  .con-barra .whatsapp-flotante { bottom: 96px; }
+  /* El pie va después de main: deja lugar para la barra fija y el botón (#16, #88). */
+  .con-barra .pie__legal-lista { padding-bottom: 176px; }
+}
 
 /* Formulario del Botón de arrepentimiento (#17) */
 .form-arrepentimiento { display: flex; flex-direction: column; gap: 16px; max-width: 480px; }

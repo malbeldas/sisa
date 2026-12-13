@@ -1,5 +1,5 @@
 /**
- * Datos de contacto públicos de la tienda y enlaces del pie (#16).
+ * Datos de contacto públicos de la tienda y contenido del pie (#16, #88).
  * Sin DOM, para poder testearlo con node:test.
  *
  * El WhatsApp es el de `config` > `whatsapp` (SPEC §3). Si cambia, se cambia
@@ -22,27 +22,90 @@
     return 'https://www.instagram.com/' + usuario + '/';
   }
 
+  // #88: lo que todavía no dieron las dueñas queda en null y el pie omite esa
+  // línea (no se inventa). Cuando lo den, se completa acá.
+  var EMAIL = null;      // email público de atención
+  var HORARIO = null;    // horario de atención por WhatsApp
+  var ZONA = 'Villa del Parque, CABA';
+
+  // Lugar previsto para los datos legales de #79: mientras sean null no se muestran.
+  var LEGAL = {
+    cuit: null,          // "CUIT 27-…" de la titular
+    dataFiscal: null,    // { href, imagen } del QR de Data Fiscal (ARCA)
+    terminos: null       // href de la página de términos y condiciones
+  };
+
+  // Ventanilla Federal Única de Reclamos (Res. 274/2021; opcional desde la Disp. 890/2025, se pone igual).
+  var DEFENSA_CONSUMIDOR = 'https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario';
+
+  /** Franja de beneficios arriba del pie (#88). */
+  var BENEFICIOS = [
+    { titulo: 'Envíos', texto: 'Retiro sin cargo en Villa del Parque, moto en CABA y GBA, Correo Argentino al resto del país.' },
+    { titulo: 'Pagás con Mercado Pago', texto: 'Dinero en cuenta, transferencia, débito o crédito.' },
+    { titulo: 'Cambios en 5 días', texto: 'Desde que recibís la prenda, sin uso y con su etiqueta.' }
+  ];
+
   /** Columnas del pie, en orden. `href` relativo al sitio o absoluto. */
   var PIE = [
     {
       titulo: 'Comprá',
       enlaces: [
-        { texto: 'Prendas', href: 'prendas.html' },
+        { texto: 'Prendas', href: 'prendas.html' }
+      ]
+    },
+    {
+      titulo: 'Ayuda',
+      enlaces: [
         { texto: 'Envíos', href: 'envios.html' },
         { texto: 'Cambios y devoluciones', href: 'cambios.html' },
-        { texto: 'Botón de arrepentimiento', href: 'arrepentimiento.html' }
+        { texto: 'Botón de arrepentimiento', href: 'arrepentimiento.html' },
+        { texto: 'Privacidad', href: 'privacidad.html' }
       ]
     },
     {
       titulo: 'SISA',
       enlaces: [
-        { texto: 'Nosotras', href: 'nosotras.html' },
-        { texto: 'Privacidad', href: 'privacidad.html' },
-        { texto: 'WhatsApp ' + WHATSAPP, href: enlaceWhatsapp(WHATSAPP), externo: true },
-        { texto: 'Instagram @' + INSTAGRAM, href: enlaceInstagram(INSTAGRAM), externo: true }
+        { texto: 'Nosotras', href: 'nosotras.html' }
       ]
     }
   ];
+
+  /**
+   * Columna Contacto: WhatsApp, email y horario (si están), zona e Instagram.
+   * `icono` lo dibuja pie.js; las líneas sin `href` son texto.
+   */
+  function lineasContacto() {
+    var lineas = [{ texto: 'WhatsApp ' + WHATSAPP, href: enlaceWhatsapp(WHATSAPP), externo: true, icono: 'whatsapp' }];
+    if (EMAIL) lineas.push({ texto: EMAIL, href: 'mailto:' + EMAIL });
+    if (HORARIO) lineas.push({ texto: HORARIO });
+    lineas.push({ texto: ZONA });
+    lineas.push({ texto: 'Instagram @' + INSTAGRAM, href: enlaceInstagram(INSTAGRAM), externo: true, icono: 'instagram' });
+    return lineas;
+  }
+
+  /** Logos de lo que se acepta (#88), en web/img/pagos/. Solo medios que existen (SPEC §5). */
+  var LOGOS = [
+    { archivo: 'img/pagos/mercadopago.svg', alt: 'Mercado Pago' },
+    { archivo: 'img/pagos/visa.svg', alt: 'Visa' },
+    { archivo: 'img/pagos/mastercard.svg', alt: 'Mastercard' },
+    { archivo: 'img/pagos/amex.svg', alt: 'American Express' },
+    { archivo: 'img/pagos/correo-argentino.svg', alt: 'Correo Argentino', ancho: 72 }
+  ];
+
+  /** Líneas legales que ya tienen dato, en orden. */
+  function lineasLegales(legal) {
+    var l = legal || LEGAL;
+    var lineas = [];
+    if (l.cuit) lineas.push({ texto: l.cuit });
+    if (l.terminos) lineas.push({ texto: 'Términos y condiciones', href: l.terminos });
+    return lineas;
+  }
+
+  /** Texto del botón flotante y el mensaje que abre en WhatsApp. */
+  var WHATSAPP_FLOTANTE = {
+    nombre: 'Escribinos por WhatsApp',
+    texto: 'Hola, tengo una consulta.'
+  };
 
   var MEDIOS_DE_PAGO = 'Pagás con Mercado Pago: dinero en cuenta, transferencia, débito o crédito.';
   // #61: aviso de Google Analytics (Ley 25.326: informar), con link a Privacidad.
@@ -51,7 +114,17 @@
   var api = {
     WHATSAPP: WHATSAPP,
     INSTAGRAM: INSTAGRAM,
+    EMAIL: EMAIL,
+    HORARIO: HORARIO,
+    ZONA: ZONA,
+    LEGAL: LEGAL,
+    DEFENSA_CONSUMIDOR: DEFENSA_CONSUMIDOR,
+    BENEFICIOS: BENEFICIOS,
     PIE: PIE,
+    LOGOS: LOGOS,
+    WHATSAPP_FLOTANTE: WHATSAPP_FLOTANTE,
+    lineasContacto: lineasContacto,
+    lineasLegales: lineasLegales,
     MEDIOS_DE_PAGO: MEDIOS_DE_PAGO,
     AVISO_ANALITICA: AVISO_ANALITICA,
     enlaceWhatsapp: enlaceWhatsapp,
