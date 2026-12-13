@@ -95,3 +95,43 @@ test('#78: el botón plegado de los filtros cuenta los filtros y el orden elegid
   assert.equal(L.textoFiltrosActivos({ categoria: 'remeras' }), '(1)');
   assert.equal(L.textoFiltrosActivos({ categoria: 'remeras', talle: 'M', orden: 'precio-asc' }), '(3)');
 });
+
+// Issue #92: categorías de la portada con la foto de su primera prenda.
+test('categoriasConFoto: una por categoría, en orden alfabético, con la foto de la primera prenda de la planilla', () => {
+  const prendas = [
+    { id: 'A', categoria: 'Remeras', fotos: ['https://f.test/a1.jpg', 'https://f.test/a2.jpg'] },
+    { id: 'B', categoria: 'pantalones', fotos: ['https://f.test/b.jpg'] },
+    { id: 'C', categoria: ' remeras', fotos: ['https://f.test/c.jpg'] },
+    { id: 'D', categoria: 'Camisas y blusas', fotos: ['https://f.test/d.jpg'] },
+  ];
+  assert.deepEqual(L.categoriasConFoto(prendas), [
+    { valor: 'camisas y blusas', texto: 'Camisas y blusas', foto: 'https://f.test/d.jpg', href: 'prendas.html?categoria=camisas%20y%20blusas' },
+    { valor: 'pantalones', texto: 'Pantalones', foto: 'https://f.test/b.jpg', href: 'prendas.html?categoria=pantalones' },
+    { valor: 'remeras', texto: 'Remeras', foto: 'https://f.test/a1.jpg', href: 'prendas.html?categoria=remeras' },
+  ]);
+});
+
+test('categoriasConFoto: una prenda sin stock también da la foto (la categoría tiene prendas activas)', () => {
+  assert.deepEqual(L.categoriasConFoto(PRENDAS).map((c) => [c.valor, c.foto]), [
+    ['camisas', 'https://ejemplo.test/a.jpg'],
+    ['pantalones', 'https://ejemplo.test/a.jpg'],
+    ['remeras', 'https://ejemplo.test/a.jpg'],
+  ]);
+});
+
+test('categoriasConFoto: saltea prendas sin foto o sin categoría, y sin prendas no hay categorías', () => {
+  const prendas = [
+    { id: 'A', categoria: 'Faldas', fotos: [] },
+    { id: 'B', categoria: 'faldas', fotos: ['https://f.test/b.jpg'] },
+    { id: 'C', categoria: '', fotos: ['https://f.test/c.jpg'] },
+    { id: 'D', categoria: 'Calzado' },
+  ];
+  assert.deepEqual(L.categoriasConFoto(prendas).map((c) => [c.texto, c.foto]), [['Faldas', 'https://f.test/b.jpg']]);
+  assert.deepEqual(L.categoriasConFoto([]), []);
+  assert.deepEqual(L.categoriasConFoto(undefined), []);
+});
+
+test('categoriasConFoto: el link sirve para volver a leer la categoría de la dirección', () => {
+  const [c] = L.categoriasConFoto([{ id: 'A', categoria: 'Accesorios & más', fotos: ['https://f.test/a.jpg'] }]);
+  assert.equal(L.categoriaDeUrl('?' + c.href.split('?')[1]), c.valor);
+});

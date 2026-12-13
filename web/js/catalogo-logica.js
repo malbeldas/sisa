@@ -63,6 +63,28 @@
     return lista.sort(function (a, b) { return a.valor.localeCompare(b.valor, 'es'); });
   }
 
+  /**
+   * Categorías de la portada (#92): las de `categorias()` (orden alfabético,
+   * como el menú del header), cada una con la primera foto de su primera
+   * prenda en el orden de la planilla y el link al catálogo filtrado.
+   * `catalogo` solo trae prendas activas (SPEC §4), así que una categoría sin
+   * prendas activas no aparece. Una prenda sin foto se saltea.
+   * Devuelve [{ valor, texto, foto, href }].
+   */
+  function categoriasConFoto(prendas) {
+    var fotos = {};
+    (prendas || []).forEach(function (p) {
+      var clave = claveCategoria(p.categoria);
+      var foto = p.fotos && p.fotos[0];
+      if (clave && foto && !fotos[clave]) fotos[clave] = foto;
+    });
+    return categorias(prendas || [])
+      .filter(function (c) { return fotos[c.valor]; })
+      .map(function (c) {
+        return { valor: c.valor, texto: c.texto, foto: fotos[c.valor], href: enlaceCategoria(c.valor) };
+      });
+  }
+
   /** Talles con stock en algún color, sin repetir, en orden S, M, L. */
   function tallesConStock(prenda) {
     return (prenda.talles || [])
@@ -134,6 +156,7 @@
     ORDENES: ORDENES,
     claveCategoria: claveCategoria,
     categorias: categorias,
+    categoriasConFoto: categoriasConFoto,
     categoriaDeUrl: categoriaDeUrl,
     enlaceCategoria: enlaceCategoria,
     tallesConStock: tallesConStock,
