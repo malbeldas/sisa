@@ -34,6 +34,29 @@ test.describe('escenario 1: portada', () => {
     expect(await sinScrollHorizontal(page)).toBe(true);
   });
 
+  // #86: foto real en la portada, sin texto encima. En los tests no hay red, así
+  // que la foto no carga y se ve el fondo khaki que reserva su lugar.
+  test('la foto de la portada va al lado del texto en escritorio y debajo en celular', async ({ page }) => {
+    await prepararSitio(page, api);
+    await page.goto(`${ORIGEN}index.html`);
+    const foto = page.locator('.portada__foto img');
+    await expect(foto).toHaveAttribute('alt', /pared blanca/);
+    await expect(foto).toHaveAttribute('src', /^https:\/\/images\.unsplash\.com\/photo-1577392975613-e946709754f7\?/);
+    const cajaFoto = await foto.boundingBox();
+    const cajaBoton = await page.getByRole('link', { name: 'Ver prendas', exact: true }).boundingBox();
+    const ancho = page.viewportSize().width;
+    if (ancho < 768) {
+      expect(cajaFoto.y).toBeGreaterThan(cajaBoton.y + cajaBoton.height);
+      expect(Math.round(cajaFoto.width / cajaFoto.height * 10) / 10).toBe(1.5);
+    } else {
+      expect(cajaFoto.x).toBeGreaterThan(cajaBoton.x + cajaBoton.width);
+      expect(Math.round(cajaFoto.width / cajaFoto.height * 10) / 10).toBe(0.8);
+    }
+    expect(cajaFoto.height).toBeGreaterThan(100); // lugar reservado aunque la foto no cargue
+    expect(await sinScrollHorizontal(page)).toBe(true);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/portada-${ancho}.png`, fullPage: false });
+  });
+
   test('si el catálogo no carga, la portada sigue llevando al catálogo', async ({ page }) => {
     await prepararSitio(page, 'falla');
     await page.goto(`${ORIGEN}index.html`);

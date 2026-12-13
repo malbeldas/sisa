@@ -928,10 +928,18 @@ html:has(.panel[open]) { overflow: hidden; }
 }
 .franja a:focus-visible { outline-color: var(--lino); }
 
-/* Portada (#16) */
+/* Portada (#16); foto real desde #86 */
 .portada {
   padding: 32px 0 48px;
-  max-width: 720px;
+}
+.portada__contenido { max-width: 720px; }
+.portada__foto { display: block; margin-top: 32px; }
+.portada__foto img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--khaki); /* reserva el lugar mientras carga o si no carga */
 }
 .portada__titulo {
   font-family: var(--fuente-titulo);
@@ -954,6 +962,16 @@ html:has(.panel[open]) { overflow: hidden; }
 }
 @media (max-width: 767px) {
   .portada__accion { width: 100%; }
+}
+@media (min-width: 768px) {
+  .portada {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
+    gap: 48px;
+    align-items: center;
+  }
+  .portada__foto { margin-top: 0; }
+  .portada__foto img { aspect-ratio: 4 / 5; }
 }
 @media (min-width: 1024px) {
   .portada { padding: 64px 0 80px; }
