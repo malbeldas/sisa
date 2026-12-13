@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cómo comprar | SISA</title>
+  <meta name="description" content="Cómo comprar en SISA, paso a paso: elegís la prenda, calculás el envío, pagás con Mercado Pago y coordinamos la entrega.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/sisa.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+  <div class="franja">
+    <div class="franja__interior">
+      <a href="arrepentimiento.html">Botón de arrepentimiento</a>
+    </div>
+  </div>
+  <header class="header">
+    <div class="header__interior">
+      <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <div class="header__acciones">
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="prendas.html">Prendas</a></li>
+          </ul>
+        </nav>
+        <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
+          Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="pagina">
+    <article class="texto">
+      <h1 class="titulo">Cómo comprar</h1>
+      <p>Comprás sin crear una cuenta, en pocos pasos. Si en algún momento tenés una duda, escribinos por <a href="https://wa.me/5491164244895" rel="noopener">WhatsApp al 11 6424 4895</a>.</p>
+
+      <ol class="pasos">
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Elegí la prenda, el color y el talle</h2>
+          <p>En la ficha de cada prenda ves las fotos, el precio, las medidas y qué colores y talles hay. Tocá <strong>Agregar al carrito</strong>.</p>
+        </li>
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Revisá tu carrito</h2>
+          <p>Podés cambiar cantidades o quitar prendas. Los precios y el stock se vuelven a revisar al pagar.</p>
+        </li>
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Calculá el envío con tu código postal</h2>
+          <p>Ves las opciones para tu zona: retiro sin cargo en Villa del Parque, moto en CABA y Gran Buenos Aires (a convenir por WhatsApp, se paga aparte) o Correo Argentino con su precio. Antes de pagar ves el total. <a href="envios.html">Ver envíos</a></p>
+        </li>
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Completá tus datos</h2>
+          <p>Tocá <strong>Iniciar compra</strong> y completá nombre y apellido, email, teléfono y DNI. Si elegiste moto o correo a domicilio, también la dirección.</p>
+        </li>
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Pagá con Mercado Pago</h2>
+          <p>Con dinero en cuenta, transferencia, débito o crédito. Hasta que el pago se aprueba, la prenda no queda reservada.</p>
+        </li>
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Recibí la confirmación</h2>
+          <p>Al volver de Mercado Pago ves tu número de pedido, y te llega un mail de SISA con el detalle de la compra. El comprobante del pago te lo manda Mercado Pago.</p>
+        </li>
+        <li class="pasos__item">
+          <h2 class="pasos__titulo">Coordinamos la entrega</h2>
+          <p>Si retirás, tu pedido está listo en 24/48 h hábiles y te avisamos por WhatsApp. Si es en moto, te escribimos por WhatsApp para coordinar el día, el horario y el costo. Si es por Correo Argentino, te escribimos para coordinar la entrega.</p>
+        </li>
+      </ol>
+
+      <p>¿Necesitás algo más? Mirá las <a href="preguntas-frecuentes.html">preguntas frecuentes</a> o <a href="contacto.html">escribinos</a>.</p>
+      <p><a class="boton boton--primario" href="prendas.html">Ver prendas</a></p>
+    </article>
+  </main>
+
+  <footer id="pie" class="pie"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/analitica.js"></script>
+  <script src="js/ambiente.js"></script>
+  <script src="js/catalogo-logica.js"></script>
+  <script src="js/carrito-logica.js"></script>
+  <script src="js/envio-logica.js"></script>
+  <script src="js/espera.js"></script>
+  <script src="js/catalogo-cache.js"></script>
+  <script src="js/envio.js"></script>
+  <script src="js/carrito.js"></script>
+  <script src="js/contacto.js"></script>
+  <script src="js/pie.js"></script>
+</body>
+</html>

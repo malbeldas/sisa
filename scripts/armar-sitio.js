@@ -28,7 +28,8 @@ const AMBIENTES = ['pruebas', 'produccion'];
 const GA_ID = /^G-[A-Z0-9]{4,15}$/;
 const URL_SITIO = /^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._~-]+)*\/$/;
 // Páginas que se indexan: sin checkout ni resultado del pago.
-const PAGINAS_PUBLICAS = ['', 'prendas.html', 'envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html', 'privacidad.html'];
+const PAGINAS_PUBLICAS = ['', 'prendas.html', 'envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html', 'privacidad.html',
+  'como-comprar.html', 'preguntas-frecuentes.html', 'contacto.html'];
 
 /** Revisa ambientes.json. Devuelve la lista de errores (vacía si está bien). */
 function revisarAmbientes(datos) {
