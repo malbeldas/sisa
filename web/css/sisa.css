@@ -874,7 +874,7 @@ html:has(.panel[open]) { overflow: hidden; }
 .linea__precio { font-weight: 600; font-size: 18px; }
 .linea__nota,
 .linea__aviso { font-size: 14px; color: var(--cacao); }
-.linea__aviso { color: var(--espresso); font-weight: 500; }
+.linea__aviso { color: var(--error); font-weight: 500; } /* "Sin stock: quitala del carrito." (#99) */
 
 /* Cantidad: − número + */
 .cantidad {

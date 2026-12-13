@@ -103,3 +103,41 @@ test('escenario 4: el CP mal escrito en el carrito se ve en rojo', async ({ page
   await expect(dialogo.locator('#envio-cp-error')).toHaveCSS('color', ROJO);
   await expect(dialogo.getByLabel('Código postal')).toHaveCSS('border-top-color', ROJO);
 });
+
+test('escenario 4: el campo inválido pasa a borde de 2 px (no solo cambia el color)', async ({ page }) => {
+  await preparar(page, { cp: '1431', opcion: null });
+  await expect(page.getByLabel('Email')).toHaveCSS('border-top-width', '1px');
+  await page.getByLabel('Email').fill('ana@');
+  await page.getByLabel('Email').blur();
+  await expect(page.getByLabel('Email')).toHaveCSS('border-top-width', '2px');
+});
+
+test('escenario 4: el aviso de error de pago se ve en rojo', async ({ page }) => {
+  await prepararSitio(page, (url) => {
+    const accion = url.searchParams.get('action');
+    if (accion === 'envio') return { ok: true, cp: '1416', opciones: [RETIRO] };
+    if (accion === 'pedido') return { ok: false, error: 'sin_stock' };
+    return CATALOGO;
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('sisa-carrito', JSON.stringify([{ producto_id: 'P1', variante_id: 'P1-S', cantidad: 1 }]));
+    sessionStorage.setItem('sisa-envio', JSON.stringify({ cp: '1416', opcion: 'retiro' }));
+  });
+  await page.goto(`${ORIGEN}checkout.html`);
+  await completarDatos(page);
+  await pagar(page).click();
+  const aviso = page.locator('#pagar-error .aviso--error');
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toHaveCSS('border-left-color', ROJO);
+});
+
+test('escenario 4: "Sin stock: quitala del carrito." se ve en rojo', async ({ page }) => {
+  await prepararSitio(page, () => CATALOGO);
+  await page.addInitScript(() => {
+    localStorage.setItem('sisa-carrito', JSON.stringify([{ producto_id: 'P9', variante_id: 'P9-M', cantidad: 1 }, { producto_id: 'P1', variante_id: 'P1-S', cantidad: 1 }]));
+  });
+  await page.goto(`${ORIGEN}prendas.html#carrito`);
+  const aviso = page.getByRole('dialog', { name: 'Tu carrito' }).locator('.linea__aviso');
+  await expect(aviso).toHaveText('Sin stock: quitala del carrito.');
+  await expect(aviso).toHaveCSS('color', ROJO);
+});
