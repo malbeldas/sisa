@@ -64,7 +64,7 @@ for (const f of PAGINAS) {
   });
 }
 
-// #71: la 404 se sirve desde la raíz para cualquier dirección; su <base> elige la carpeta del ambiente.
+// #71: la 404 se sirve desde la raíz para cualquier dirección; su <base> apunta a la raíz del sitio (#85: sin /pruebas/).
 test('404.html: noindex, lang y <base> según la dirección', () => {
   const vm = require('node:vm');
   const html = leer('404.html');
@@ -79,9 +79,7 @@ test('404.html: noindex, lang y <base> según la dirección', () => {
   };
   assert.equal(base('malbeldas.github.io', '/sisa/blusas.html'), '/sisa/');
   assert.equal(base('malbeldas.github.io', '/sisa/a/b/c'), '/sisa/');
-  assert.equal(base('malbeldas.github.io', '/sisa/pruebas/blusas.html'), '/sisa/pruebas/');
-  assert.equal(base('malbeldas.github.io', '/sisa/pruebas'), '/sisa/pruebas/');
-  assert.equal(base('malbeldas.github.io', '/sisa/pruebasx.html'), '/sisa/');
+  assert.equal(base('malbeldas.github.io', '/sisa/pruebas/blusas.html'), '/sisa/');
   assert.equal(base('sisa.com.ar', '/blusas.html'), '/');
-  assert.equal(base('sisa.com.ar', '/pruebas/x/y'), '/pruebas/');
+  assert.equal(base('sisa.com.ar', '/pruebas/x/y'), '/');
 });

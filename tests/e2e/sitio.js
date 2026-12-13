@@ -11,18 +11,16 @@ const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascrip
 // PNG de 1×1, para las fotos de prueba.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
 
-// `ambiente`: 'produccion' por defecto; 'pruebas' muestra la franja y cambia las claves (#18).
+// `ambiente`: 'produccion' por defecto; 'pruebas' cambia las claves del carrito y el envío (#18).
+// Como en GitHub Pages (scripts/armar-sitio.js, #85), web/ se sirve una sola vez en la raíz.
 async function prepararSitio(page, respuestaApi, ambiente = 'produccion') {
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.href.startsWith(ORIGEN)) {
-      // Como en GitHub Pages (scripts/armar-sitio.js), /pruebas/ es una copia de web/ con su config.
-      const enPruebas = url.pathname.startsWith('/pruebas/');
-      let ruta = enPruebas ? url.pathname.slice('/pruebas'.length) : url.pathname;
+      let ruta = url.pathname;
       if (ruta.endsWith('/')) ruta += 'index.html';
       if (ruta === '/js/config.js') {
-        const amb = enPruebas ? 'pruebas' : ambiente;
-        return route.fulfill({ contentType: 'text/javascript', body: `window.SISA_CONFIG = { apiUrl: '${API}', ambiente: '${amb}' };` });
+        return route.fulfill({ contentType: 'text/javascript', body: `window.SISA_CONFIG = { apiUrl: '${API}', ambiente: '${ambiente}' };` });
       }
       const archivo = path.join(WEB, path.normalize(ruta));
       if (!archivo.startsWith(WEB) || !fs.existsSync(archivo) || fs.statSync(archivo).isDirectory()) {

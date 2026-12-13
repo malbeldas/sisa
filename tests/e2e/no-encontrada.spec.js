@@ -1,5 +1,5 @@
 // Issue #71: una dirección que no existe muestra la página 404 de SISA, también
-// en /pruebas/ y en subcarpetas, con links que llevan al ambiente correcto.
+// en subcarpetas, con links que llevan a la raíz. #85: /pruebas/ ya no existe.
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
@@ -42,19 +42,20 @@ test('en una subcarpeta inexistente los links y estilos siguen apuntando a la ra
   expect(await page.locator('main').getByRole('link', { name: 'Ir al inicio' }).evaluate((a) => a.href)).toBe(`${ORIGEN}index.html`);
 });
 
-test('en /pruebas/ la 404 queda en el ambiente de pruebas', async ({ page }) => {
-  await prepararSitio(page, CATALOGO);
-  await page.goto(`${ORIGEN}pruebas/blusas.html`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('No encontramos esta página');
-  await expect(page.getByText('Ambiente de pruebas: los pagos no son reales')).toBeVisible();
-  expect(await page.locator('main').getByRole('link', { name: 'Ver prendas' }).evaluate((a) => a.href)).toBe(`${ORIGEN}pruebas/prendas.html`);
-  await capturar(page, 'no-encontrada-pruebas');
+test('#85 /pruebas/ ya no existe: muestra la 404 con links a la raíz', async ({ page }) => {
+  await prepararSitio(page, CATALOGO, 'pruebas');
+  for (const ruta of ['pruebas/', 'pruebas/prendas.html']) {
+    const respuesta = await page.goto(`${ORIGEN}${ruta}`);
+    expect(respuesta.status()).toBe(404);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('No encontramos esta página');
+    expect(await page.locator('main').getByRole('link', { name: 'Ver prendas' }).evaluate((a) => a.href)).toBe(`${ORIGEN}prendas.html`);
+  }
 });
 
 // Issue #80: la demo de diseño se borró; sus direcciones muestran la 404 de SISA.
-test('la demo /newDesign/ ya no existe y muestra la 404, también en /pruebas/', async ({ page }) => {
+test('la demo /newDesign/ ya no existe y muestra la 404', async ({ page }) => {
   await prepararSitio(page, CATALOGO);
-  for (const ruta of ['newDesign/', 'newDesign/prendas.html', 'pruebas/newDesign/']) {
+  for (const ruta of ['newDesign/', 'newDesign/prendas.html']) {
     const respuesta = await page.goto(`${ORIGEN}${ruta}`);
     expect(respuesta.status()).toBe(404);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('No encontramos esta página');

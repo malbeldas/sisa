@@ -22,7 +22,7 @@ Corre los tests de Playwright de `tests/e2e/` a 375 y 1280 px. Sirven `web/` y r
 
 ## Ambiente de pruebas (15/12)
 
-Un ambiente = una planilla de Google + su Apps Script + su sitio (SPEC §3 y §6). Un solo sitio de GitHub Pages sirve los dos: producción en la raíz y pruebas en `/pruebas/`, cada uno con la URL de su Web App (`ambientes.json`). Pasos en orden; producción repite lo mismo con credenciales reales (ver más abajo).
+Un ambiente = una planilla de Google + su Apps Script + su sitio (SPEC §3 y §6). El sitio de GitHub Pages publica uno solo, en la raíz: el que dice `publicar` en `ambientes.json` (`pruebas` hasta la salida, `produccion` desde el 1/1, #85). No hay sección `/pruebas/`. Pasos en orden; producción repite lo mismo con credenciales reales (ver más abajo).
 
 ### 1. Planilla y Apps Script
 
@@ -46,7 +46,7 @@ En **Configuración del proyecto > Propiedades del script** (nunca en el repo ni
 |---|---|
 | `MP_ACCESS_TOKEN` | Access token **de prueba** de Mercado Pago (empieza con `TEST-`, o el de una cuenta de prueba). Con uno real, el pedido se corta. |
 | `AMBIENTE` | `pruebas` |
-| `SITIO_URL` | La dirección del sitio de pruebas, terminada en `/pruebas/` (paso 5), por ejemplo `https://malbeldas.github.io/sisa/pruebas/` |
+| `SITIO_URL` | La dirección del sitio, en la raíz y con `/` al final (paso 5): `https://malbeldas.github.io/sisa/`. Sin `/pruebas/` (#85). |
 | `WEBAPP_URL` | La URL `/exec` del paso 2 |
 
 Opcional, para cotizar el correo en línea (#19, SPEC §4). Sin estas propiedades, el correo se cobra con el precio fijo de `config`:
@@ -68,9 +68,9 @@ Opcional, para cotizar el correo en línea (#19, SPEC §4). Sin estas propiedade
 
 ### 5. Publicar el sitio (GitHub Pages)
 
-1. Copiar la URL `/exec` en `pruebas.apiUrl` de `ambientes.json` (no es un secreto) y mergear a `main`.
-2. En GitHub: **Settings > Pages > Build and deployment > Source: GitHub Actions** (una sola vez). El workflow `.github/workflows/pages.yml` corre `scripts/armar-sitio.js` y publica en cada push a `main` que toque `web/` o `ambientes.json`; también se puede correr a mano desde **Actions**. Si `ambientes.json` está mal (por ejemplo, la misma URL en los dos ambientes), el workflow falla y no publica.
-3. Probar `<sitio>/pruebas/prendas.html`: arriba de todo tiene que decir "Ambiente de pruebas: los pagos no son reales y los pedidos no se envían.". La API sola se prueba con `<URL /exec>?action=catalogo`: tiene que responder `{"ok":true,"prendas":[...]}`.
+1. Copiar la URL `/exec` en `pruebas.apiUrl` de `ambientes.json` (no es un secreto), dejar `"publicar": "pruebas"` y mergear a `main`.
+2. En GitHub: **Settings > Pages > Build and deployment > Source: GitHub Actions** (una sola vez). El workflow `.github/workflows/pages.yml` corre `scripts/armar-sitio.js` y publica en cada push a `main` que toque `web/` o `ambientes.json`; también se puede correr a mano desde **Actions**. Si `ambientes.json` está mal (por ejemplo, la misma URL en los dos ambientes, o `publicar` apunta a un ambiente sin `apiUrl`), el workflow falla y no publica.
+3. Probar `<sitio>/prendas.html`: tienen que salir las prendas de la planilla de pruebas. El sitio se ve como la tienda final (sin franja de aviso); los mails sí dicen "[PRUEBA]". La API sola se prueba con `<URL /exec>?action=catalogo`: tiene que responder `{"ok":true,"prendas":[...]}`.
 
 En local se puede abrir el sitio con `python3 -m http.server -d web` (usa `web/js/config.js`, en modo pruebas). Para ver lo que se publica: `node scripts/armar-sitio.js` y servir `_site/`.
 
@@ -105,8 +105,8 @@ Producción es **otra** planilla, **otro** Apps Script y **otra** implementació
 
 2. En `config`: `mail_avisos` = `sisa.tiendaweb@gmail.com`, los precios reales del correo y el WhatsApp. Cargar las prendas reales con su stock real.
 3. **SISA > Revisar planilla** y **SISA > Revisar ambiente** hasta que los dos digan que está todo en orden. Revisar ambiente tiene que decir "Ambiente: PRODUCCIÓN (pagos reales)".
-4. Copiar la URL `/exec` de producción en `produccion.apiUrl` de `ambientes.json` y mergear a `main`. El workflow publica la tienda en la raíz y deja pruebas en `/pruebas/`.
-5. **Dominio:** en GitHub, **Settings > Pages > Custom domain**, escribir el dominio y guardar; en el DNS, los registros que indica GitHub (para el dominio raíz, los `A` de GitHub Pages; para `www`, un `CNAME` a `malbeldas.github.io`). Cuando el certificado esté listo, tildar **Enforce HTTPS**. Con el dominio, el sitio de pruebas queda en `https://<dominio>/pruebas/`: actualizar `SITIO_URL` del script de pruebas.
+4. Copiar la URL `/exec` de producción en `produccion.apiUrl` de `ambientes.json`, cambiar `publicar` a `"produccion"` y mergear a `main`. El workflow publica la tienda real en la misma raíz; el ambiente de pruebas queda sin sitio público (se prueba en local).
+5. **Dominio:** en GitHub, **Settings > Pages > Custom domain**, escribir el dominio y guardar; en el DNS, los registros que indica GitHub (para el dominio raíz, los `A` de GitHub Pages; para `www`, un `CNAME` a `malbeldas.github.io`). Cuando el certificado esté listo, tildar **Enforce HTTPS**. Con el dominio, actualizar `SITIO_URL` del script de producción y `produccion.sitioUrl`.
 6. **Primer pago real controlado:** una de las dueñas compra una prenda barata con retiro, con una tarjeta propia (no la de la cuenta vendedora). Verificar: el pago aparece en su cuenta de Mercado Pago, el pedido pasa a `pagado` en la planilla de producción, baja el stock y llega el mail "Pedido … pagado" **sin** "[PRUEBA]". Después devolver el dinero desde Mercado Pago y reponer el stock a mano en `variantes`.
 7. Desde ahí, cada cambio de código se sube a los **dos** scripts (pruebas primero) actualizando la misma implementación de cada uno.
 
@@ -114,4 +114,4 @@ Producción es **otra** planilla, **otro** Apps Script y **otra** implementació
 
 - La planilla de pruebas nunca recibe el token real y la de producción nunca el de prueba: el pedido se corta si no coinciden (SPEC §7.3) y **Revisar ambiente** lo marca.
 - `ambientes.json` no deja publicar la misma URL en los dos ambientes.
-- El sitio de pruebas avisa arriba de todo que los pagos no son reales y guarda su carrito aparte.
+- Mientras se publica pruebas, el sitio guarda su carrito aparte y no se indexa; los mails dicen "[PRUEBA]". La tienda se ve como la final, así que no hay que compartir su dirección fuera de las dueñas.

@@ -41,6 +41,7 @@ La documentación está en `specs/`. Cada archivo es **autoritativo en su área*
 | ¿Cómo ejecuto una tarea paso a paso? | `specs/task-execution-prompt.md` | Workflow Learn → Plan → Write → Validate |
 | ¿Cómo audito un deliverable? | `specs/audit-prompt.md` | Reporte de deriva, deuda y convenciones |
 | ¿Qué tarea tengo que hacer? | GitHub Issues de `malbeldas/sisa` | Issue con criterios de aceptación y riesgo |
+| ¿Qué entró en cada versión publicada y qué falta? | `specs/versiones/<versión>.md` | Notas de versión: qué incluye, qué falta, link al guion de prueba y a la auditoría |
 | ¿Cómo se ve una pantalla? | Figma Make "SISA Foundations y Home" y las guías `overview`, `visual-system`, `patterns`, `anti-patterns`, `accessibility` (hoy fuera del repo, en los archivos del proyecto) | Tokens, componentes, convenciones de e-commerce y mínimos de accesibilidad |
 
 ### Precedencia ante conflicto

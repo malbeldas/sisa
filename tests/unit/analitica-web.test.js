@@ -45,12 +45,12 @@ test('#61 sin GA4 activo los eventos no hacen nada', () => {
 });
 
 test('#61 ambientes.json: gaId y sitioUrl de producción se validan; pruebas no mide', () => {
-  const base = { pruebas: { apiUrl: URL_P }, produccion: { apiUrl: URL_R } };
+  const base = { publicar: 'produccion', pruebas: { apiUrl: URL_P }, produccion: { apiUrl: URL_R } };
   assert.deepEqual(revisarAmbientes({ ...base, produccion: { apiUrl: URL_R, gaId: 'G-ABC1234', sitioUrl: 'https://malbeldas.github.io/sisa/' } }), []);
   assert.deepEqual(revisarAmbientes({ ...base, produccion: { apiUrl: URL_R, gaId: '', sitioUrl: '' } }), []);
   assert.equal(revisarAmbientes({ ...base, produccion: { apiUrl: URL_R, gaId: 'UA-1' } }).length, 1);
   assert.equal(revisarAmbientes({ ...base, produccion: { apiUrl: URL_R, sitioUrl: 'http://sisa.com.ar' } }).length, 1);
-  assert.equal(revisarAmbientes({ pruebas: { apiUrl: URL_P, gaId: 'G-ABC1234' }, produccion: { apiUrl: URL_R } }).length, 1);
+  assert.equal(revisarAmbientes({ ...base, pruebas: { apiUrl: URL_P, gaId: 'G-ABC1234' } }).length, 1);
   assert.ok(textoConfig('produccion', URL_R, 'G-ABC1234').includes('"gaId": "G-ABC1234"'));
   assert.ok(!textoConfig('pruebas', URL_P, 'G-ABC1234').includes('gaId'));
   assert.ok(!textoConfig('produccion', URL_R, '').includes('gaId'));
@@ -61,16 +61,16 @@ test('#61 sitemap.xml con las páginas públicas y robots.txt que lo nombra', ()
   assert.match(sitemap, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   for (const p of ['https://sisa.com.ar/</loc>', 'prendas.html', 'envios.html', 'cambios.html', 'arrepentimiento.html', 'nosotras.html']) assert.ok(sitemap.includes(p), p);
   for (const p of ['checkout.html', 'pedido.html', 'pruebas']) assert.ok(!sitemap.includes(p), p);
-  assert.equal(textoRobots('https://sisa.com.ar/'),
-    'User-agent: *\nDisallow: /pruebas/\nDisallow: /checkout.html\nDisallow: /pedido.html\nSitemap: https://sisa.com.ar/sitemap.xml\n');
+  assert.equal(textoRobots('produccion', 'https://sisa.com.ar/'),
+    'User-agent: *\nDisallow: /checkout.html\nDisallow: /pedido.html\nSitemap: https://sisa.com.ar/sitemap.xml\n');
 
   const salida = fs.mkdtempSync(path.join(os.tmpdir(), 'sisa-sitio-'));
   try {
-    armarSitio(salida, { pruebas: { apiUrl: URL_P }, produccion: { apiUrl: URL_R, gaId: 'G-ABC1234', sitioUrl: 'https://sisa.com.ar/' } }, WEB);
+    armarSitio(salida, { publicar: 'produccion', pruebas: { apiUrl: URL_P }, produccion: { apiUrl: URL_R, gaId: 'G-ABC1234', sitioUrl: 'https://sisa.com.ar/' } }, WEB);
     assert.equal(fs.readFileSync(path.join(salida, 'sitemap.xml'), 'utf8'), sitemap);
     assert.ok(fs.readFileSync(path.join(salida, 'robots.txt'), 'utf8').includes('Sitemap: https://sisa.com.ar/sitemap.xml'));
     assert.ok(fs.readFileSync(path.join(salida, 'js', 'config.js'), 'utf8').includes('G-ABC1234'));
-    assert.ok(!fs.readFileSync(path.join(salida, 'pruebas', 'js', 'config.js'), 'utf8').includes('G-ABC1234'));
+    assert.ok(!fs.existsSync(path.join(salida, 'pruebas')));
   } finally {
     fs.rmSync(salida, { recursive: true, force: true });
   }

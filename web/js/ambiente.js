@@ -3,18 +3,16 @@
  *
  * - Todo lo que no diga 'produccion' es de pruebas, así un config.js viejo o
  *   vacío nunca se presenta como la tienda real.
- * - Pruebas y producción comparten el origen (producción en la raíz, pruebas
- *   en /pruebas/), así que el carrito y el envío elegido se guardan con otra
- *   clave en pruebas: lo cargado en un ambiente no aparece en el otro.
- * - En pruebas se muestra una franja arriba de todo que avisa que los pagos
- *   no son reales.
+ * - El sitio publica un solo ambiente en la raíz (#85): pruebas (UAT
+ *   preproductiva) hasta la salida y después producción, en el mismo origen.
+ *   El carrito y el envío elegido se guardan con otra clave en pruebas, así
+ *   lo cargado durante las pruebas no aparece en la tienda real.
+ * - La UAT se ve como la versión final: no hay franja de aviso (#85).
  *
  * Va después de config.js y antes de carrito-logica.js y envio-logica.js.
  */
 (function (raiz) {
   'use strict';
-
-  var AVISO = 'Ambiente de pruebas: los pagos no son reales y los pedidos no se envían.';
 
   function nombreAmbiente(config) {
     return config && config.ambiente === 'produccion' ? 'produccion' : 'pruebas';
@@ -25,7 +23,7 @@
     return ambiente === 'produccion' ? base : base.replace(/^sisa-/, 'sisa-pruebas-');
   }
 
-  var api = { AVISO: AVISO, nombreAmbiente: nombreAmbiente, claveDe: claveDe };
+  var api = { nombreAmbiente: nombreAmbiente, claveDe: claveDe };
 
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
@@ -37,11 +35,4 @@
     ambiente: ambiente,
     clave: function (base) { return claveDe(base, ambiente); }
   };
-
-  if (ambiente === 'pruebas' && raiz.document && raiz.document.body) {
-    var franja = raiz.document.createElement('p');
-    franja.className = 'aviso-ambiente';
-    franja.textContent = AVISO;
-    raiz.document.body.insertBefore(franja, raiz.document.body.firstChild);
-  }
 })(this);
