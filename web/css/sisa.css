@@ -940,6 +940,7 @@ html:has(.panel[open]) { overflow: hidden; }
   aspect-ratio: 3 / 2;
   object-fit: cover;
   background: var(--khaki); /* reserva el lugar mientras carga o si no carga */
+  color: transparent; /* si no carga, queda el bloque khaki sin el texto alternativo encima */
 }
 .portada__titulo {
   font-family: var(--fuente-titulo);
