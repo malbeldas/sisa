@@ -1375,12 +1375,15 @@ html:has(.panel[open]) { overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--cacao);
+  /* Verde de WhatsApp [Maxi 13/12]: el original (#25D366) con el ícono blanco
+     da 2:1 y no llega al 3:1 de WCAG 1.4.11; este tono más oscuro da 3,5:1
+     con el blanco y 3,1:1 contra el fondo lino. */
+  background: #1A9E4F;
   color: var(--white);
   border: 2px solid var(--white);
   transition: background-color var(--mov-rapido) ease;
 }
-.whatsapp-flotante:hover { background: var(--espresso); }
+.whatsapp-flotante:hover { background: #178F45; }
 .whatsapp-flotante:focus-visible { outline: 3px solid var(--espresso); outline-offset: 2px; }
 .whatsapp-flotante__icono { width: 28px; height: 28px; }
 /* El pie deja lugar abajo para que el botón no tape la fila legal. */
