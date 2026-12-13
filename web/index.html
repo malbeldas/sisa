@@ -35,9 +35,23 @@
 
   <main id="contenido" class="pagina">
     <section class="portada" aria-labelledby="portada-titulo">
-      <h1 id="portada-titulo" class="portada__titulo">Prendas simples para todos tus días</h1>
-      <p class="portada__texto">Básicos simples, versátiles y atemporales, en lino y tonos tierra. Los elegimos pensando en cómo se usan y cómo quedan.</p>
-      <a class="boton boton--primario portada__accion" href="prendas.html">Ver prendas</a>
+      <div class="portada__contenido">
+        <h1 id="portada-titulo" class="portada__titulo">Prendas simples para todos tus días</h1>
+        <p class="portada__texto">Básicos simples, versátiles y atemporales, en lino y tonos tierra. Los elegimos pensando en cómo se usan y cómo quedan.</p>
+        <a class="boton boton--primario portada__accion" href="prendas.html">Ver prendas</a>
+      </div>
+      <!-- Foto de Unsplash (licencia de uso comercial libre, #86): vertical 4:5
+           en escritorio y apaisada 3:2 en celular, sin texto encima. -->
+      <picture class="portada__foto">
+        <source media="(min-width: 768px)" width="800" height="1000"
+          srcset="https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=480&amp;h=600 480w, https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=800&amp;h=1000 800w, https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=1200&amp;h=1500 1200w"
+          sizes="(min-width: 1200px) 480px, 40vw">
+        <img width="750" height="500" fetchpriority="high"
+          src="https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=750&amp;h=500"
+          srcset="https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=480&amp;h=320 480w, https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=750&amp;h=500 750w, https://images.unsplash.com/photo-1577392975613-e946709754f7?auto=format&amp;q=80&amp;fit=crop&amp;crop=focalpoint&amp;fp-y=0.5&amp;fp-x=0.38&amp;w=1125&amp;h=750 1125w"
+          sizes="100vw"
+          alt="Mujer con campera clara y pantalón negro caminando frente a una pared blanca">
+      </picture>
     </section>
 
     <!-- Las 4 tarjetas esqueleto reservan el alto de las destacadas mientras
