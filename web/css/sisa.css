@@ -17,7 +17,7 @@
   --radio: 2px;
   --ancho-max: 1200px;
 
-  /* Movimiento (#78, probado en la demo /newDesign/): duraciones y curvas. */
+  /* Movimiento (#78, probado en la demo /newDesign/, borrada en #80): duraciones y curvas. */
   --mov-rapido: 120ms;  /* hover y presionado */
   --mov-medio: 200ms;   /* fundidos: fotos, páginas, salida de paneles */
   --mov-lento: 280ms;   /* entrada de paneles */
