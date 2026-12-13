@@ -19,6 +19,10 @@
   var prendas = [];
   // #90: `prendas.html?categoria=…` (menú del header) entra ya filtrado.
   var categoriaPedida = L.categoriaDeUrl(location.search);
+  // #91: `prendas.html?q=…` (buscador del header) muestra solo lo que coincide.
+  var B = window.SisaBuscador;
+  var busqueda = B ? B.textoDeUrl(location.search) : '';
+  var buscando = Boolean(B && B.alcanza(busqueda));
 
   var el = {
     form: document.getElementById('filtros'),
@@ -30,7 +34,9 @@
     orden: document.getElementById('filtro-orden'),
     resultados: document.getElementById('resultados'),
     grilla: document.getElementById('grilla'),
-    estado: document.getElementById('estado')
+    estado: document.getElementById('estado'),
+    titulo: document.getElementById('titulo'),
+    busqueda: document.getElementById('busqueda')
   };
 
   function crear(tag, clase, texto) {
@@ -72,10 +78,11 @@
     return { categoria: el.categoria.value, talle: el.talle.value, orden: el.orden.value };
   }
 
-  function mostrarEstado(mensaje, accion) {
+  function mostrarEstado(mensaje, accion, extra) {
     el.estado.replaceChildren();
     el.estado.hidden = false;
     el.estado.appendChild(crear('p', 'estado__texto', mensaje));
+    if (extra) el.estado.appendChild(extra);
     if (accion) {
       var boton = crear('button', 'boton boton--secundario', accion.texto);
       boton.type = 'button';
@@ -90,7 +97,8 @@
   }
 
   /* La dirección sigue a la categoría elegida (#90), para que volver o
-     compartir el link mantenga el filtro. Solo cambia `categoria`. */
+     compartir el link mantenga el filtro. Solo cambia `categoria`; `q` (#91)
+     queda como vino. */
   function actualizarUrl(categoria) {
     if (!window.history || !history.replaceState) return;
     var params = new URLSearchParams(location.search);
@@ -101,16 +109,44 @@
     if (nueva !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', nueva);
   }
 
+  /* #91: sin resultados, las categorías como atajo y "Ver todas las prendas". */
+  function atajos() {
+    var nav = crear('nav', 'atajos');
+    nav.setAttribute('aria-label', 'Categorías');
+    var ul = crear('ul', 'atajos__lista');
+    L.categorias(prendas).forEach(function (c) {
+      var li = crear('li');
+      var a = crear('a', 'atajos__link', c.texto);
+      a.href = L.enlaceCategoria(c.valor);
+      li.appendChild(a);
+      ul.appendChild(li);
+    });
+    var li = crear('li');
+    var todas = crear('a', 'atajos__link', 'Ver todas las prendas');
+    todas.href = 'prendas.html';
+    li.appendChild(todas);
+    ul.appendChild(li);
+    nav.appendChild(ul);
+    return nav;
+  }
+
   function render() {
     var filtros = filtrosActuales();
-    actualizarUrl(filtros.categoria);
-    var lista = L.filtrarYOrdenar(prendas, filtros);
+    // Mientras la categoría del link espera al servidor, la dirección la conserva.
+    actualizarUrl(filtros.categoria || categoriaPedida);
+    var base = buscando ? B.buscar(prendas, busqueda) : prendas;
+    var lista = L.filtrarYOrdenar(base, filtros);
+    if (buscando) lista = B.sinStockAlFinal(lista);
+    mostrarFiltros(!buscando || base.length > 0);
     el.resultados.textContent = L.textoResultados(lista.length);
     el.activos.textContent = L.textoFiltrosActivos(filtros);
     el.grilla.replaceChildren.apply(el.grilla, lista.map(function (p) { return window.SisaTarjeta(p, 'h2'); }));
 
     if (lista.length > 0) {
       ocultarEstado();
+    } else if (buscando && base.length === 0) {
+      el.resultados.textContent = '';
+      mostrarEstado(B.textoSinResultados(busqueda) + '.', null, prendas.length ? atajos() : null);
     } else if (L.hayFiltros(filtros)) {
       mostrarEstado('No hay prendas con estos filtros.', { texto: 'Limpiar filtros', alHacer: limpiar });
     } else {
@@ -194,6 +230,13 @@
         habilitarFiltros(true);
         render();
       },
+      // El servidor trajo lo mismo que lo guardado: si la categoría del link
+      // seguía esperando, ya se sabe que no existe y sale de la dirección.
+      alConfirmado: function () {
+        if (!categoriaPedida) return;
+        llenarCategorias(true);
+        render();
+      },
       alError: errorDeCarga
     });
   }
@@ -209,13 +252,22 @@
     });
   }
 
+  if (buscando) {
+    el.titulo.textContent = 'Resultados para ‘' + busqueda + '’';
+    el.busqueda.hidden = false;
+  }
   llenarFiltrosFijos();
   el.alternar.addEventListener('click', function () {
     var abierto = el.caja.getAttribute('data-abierto') !== 'true';
     abrirFiltros(abierto);
     if (abierto && !el.categoria.disabled) el.categoria.focus();
   });
-  el.form.addEventListener('change', render);
+  // Si la clienta cambia un filtro mientras la categoría del link espera al
+  // servidor, manda lo que eligió: la pedida se olvida (revisión de #91).
+  el.form.addEventListener('change', function () {
+    categoriaPedida = '';
+    render();
+  });
   el.form.addEventListener('submit', function (e) { e.preventDefault(); });
   cargar();
 })();
