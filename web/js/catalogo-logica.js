@@ -32,6 +32,24 @@
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
+  /** `?categoria=` de la dirección (#90), como clave de `categorias()`; '' si no viene. */
+  function categoriaDeUrl(search) {
+    var m = /[?&]categoria=([^&#]*)/.exec(String(search || ''));
+    if (!m) return '';
+    var valor;
+    try {
+      valor = decodeURIComponent(m[1].replace(/\+/g, ' '));
+    } catch (e) {
+      return '';
+    }
+    return claveCategoria(valor);
+  }
+
+  /** Link del catálogo filtrado por una categoría (#90); sin clave, el catálogo entero. */
+  function enlaceCategoria(clave) {
+    return clave ? 'prendas.html?categoria=' + encodeURIComponent(clave) : 'prendas.html';
+  }
+
   /** Categorías presentes, sin repetir, en orden alfabético: [{ valor, texto }]. */
   function categorias(prendas) {
     var vistas = {};
@@ -116,6 +134,8 @@
     ORDENES: ORDENES,
     claveCategoria: claveCategoria,
     categorias: categorias,
+    categoriaDeUrl: categoriaDeUrl,
+    enlaceCategoria: enlaceCategoria,
     tallesConStock: tallesConStock,
     sinStock: sinStock,
     filtrarYOrdenar: filtrarYOrdenar,

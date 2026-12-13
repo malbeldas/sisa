@@ -1,0 +1,178 @@
+// Issue #90: franja de avisos, menú con categorías, menú del celular y header fijo.
+const { test, expect } = require('@playwright/test');
+const { ORIGEN, CATALOGO, prepararSitio } = require('./sitio');
+
+const CAPTURAS = process.env.CAPTURAS;
+const celular = (page) => page.viewportSize().width < 1024;
+const sinScrollHorizontal = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const PAGINAS = ['index.html', 'prendas.html', 'prenda.html?id=P1', 'nosotras.html', 'como-comprar.html', 'preguntas-frecuentes.html',
+  'contacto.html', 'envios.html', 'cambios.html', 'arrepentimiento.html', 'privacidad.html', 'no-existe.html'];
+
+test('franja: los avisos cambian con las flechas y el arrepentimiento se ve arriba', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}index.html`);
+  const aviso = page.locator('.anuncios__lista li:visible');
+  await expect(aviso).toHaveText('Retiro sin cargo en Villa del Parque');
+  await page.getByRole('button', { name: 'Aviso siguiente' }).click();
+  await expect(aviso).toHaveText('Envíos a todo el país');
+  await page.getByRole('button', { name: 'Aviso siguiente' }).click();
+  await expect(aviso).toHaveText('Cambios en 5 días');
+  await page.getByRole('button', { name: 'Aviso siguiente' }).click();
+  await expect(aviso).toHaveText('Retiro sin cargo en Villa del Parque');
+  await page.getByRole('button', { name: 'Aviso anterior' }).click();
+  await expect(aviso).toHaveText('Cambios en 5 días');
+  await expect(page.locator('.anuncios__lista li')).toHaveCount(3);
+  await expect(page.locator('.anuncios__lista li:visible')).toHaveCount(1);
+  const arrep = page.locator('.franja').getByRole('link', { name: 'Botón de arrepentimiento' });
+  await expect(arrep).toBeInViewport();
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/inicio-${page.viewportSize().width}.png` });
+});
+
+test('el header queda fijo al scrollear y el carrito se abre desde ahí', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}como-comprar.html`);
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  const header = page.locator('header.header');
+  expect((await header.boundingBox()).y).toBe(0);
+  await expect(page.locator('.franja')).not.toBeInViewport();
+  await page.locator('#abrir-carrito').click();
+  await expect(page.locator('dialog#carrito')).toBeVisible();
+  if (CAPTURAS) {
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog#carrito')).toBeHidden();
+    await page.screenshot({ path: `${CAPTURAS}/fijo-${page.viewportSize().width}.png` });
+  }
+});
+
+test('ficha en celular: el header fijo no tapa la barra de agregar ni el WhatsApp', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}prenda.html?id=P1`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  const header = await page.locator('header.header').boundingBox();
+  const whatsapp = await page.locator('.whatsapp-flotante').boundingBox();
+  expect(header.y).toBe(0);
+  expect(whatsapp.y).toBeGreaterThan(header.y + header.height);
+  if (celular(page) && page.viewportSize().width < 768) {
+    const barra = await page.locator('.ficha__accion').boundingBox();
+    expect(barra.y).toBeGreaterThan(header.y + header.height);
+    expect(whatsapp.y + whatsapp.height).toBeLessThanOrEqual(barra.y);
+  }
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/ficha-fija-${page.viewportSize().width}.png` });
+});
+
+test('escritorio: desplegable de categorías con teclado y aria-expanded', async ({ page }) => {
+  test.skip(celular(page), 'el desplegable es de escritorio');
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}nosotras.html`);
+  await expect(page.locator('#abrir-menu')).toBeHidden();
+  const nav = page.getByRole('navigation', { name: 'Principal' });
+  await expect(nav.getByRole('link', { name: 'Nosotras' })).toHaveAttribute('aria-current', 'page');
+  const desplegar = page.getByRole('button', { name: 'Tipos de prendas' });
+  await expect(desplegar).toHaveAttribute('aria-expanded', 'false');
+
+  await nav.getByRole('link', { name: 'Prendas', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(desplegar).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(desplegar).toHaveAttribute('aria-expanded', 'true');
+  const lista = page.locator('#nav-categorias');
+  // Sin catálogo guardado, las categorías se piden al abrir.
+  await expect(lista.getByRole('link')).toHaveText(['Todas las prendas', 'Camisas', 'Faldas', 'Pantalones', 'Remeras']);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/desplegable-${page.viewportSize().width}.png` });
+
+  await page.keyboard.press('Escape');
+  await expect(desplegar).toHaveAttribute('aria-expanded', 'false');
+  await expect(lista).toBeHidden();
+  await expect(desplegar).toBeFocused();
+
+  await page.keyboard.press('ArrowDown');
+  await expect(desplegar).toHaveAttribute('aria-expanded', 'true');
+  await expect(lista.getByRole('link', { name: 'Todas las prendas' })).toBeFocused();
+  // Salir con Tab del último link lo cierra.
+  await lista.getByRole('link', { name: 'Remeras' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(lista).toBeHidden();
+  await expect(nav.getByRole('link', { name: 'Nosotras' })).toBeFocused();
+
+  // Tocar afuera lo cierra.
+  await desplegar.click();
+  await expect(lista).toBeVisible();
+  await page.locator('main').click({ position: { x: 5, y: 5 } });
+  await expect(lista).toBeHidden();
+
+  await desplegar.click();
+  await lista.getByRole('link', { name: 'Remeras' }).click();
+  await expect(page).toHaveURL(/prendas\.html\?categoria=remeras$/);
+  await expect(page.locator('#filtro-categoria')).toHaveValue('remeras');
+  await expect(page.locator('#grilla .card')).toHaveCount(2);
+  // Ya hay catálogo en la visita: las categorías están sin abrir.
+  await expect(page.locator('#nav-categorias a[aria-current="page"]')).toHaveText('Remeras');
+});
+
+test('celular: el menú abre un panel con foco atrapado, Escape y foco devuelto', async ({ page }) => {
+  test.skip(!celular(page), 'el panel es del celular');
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}index.html`);
+  await expect(page.getByRole('navigation', { name: 'Principal' })).toBeHidden();
+  const boton = page.getByRole('button', { name: 'Menú' });
+  await boton.click();
+  const panel = page.getByRole('dialog', { name: 'Menú' });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'Menú' })).toBeFocused();
+  await expect(panel.getByRole('list', { name: 'Prendas' }).getByRole('link'))
+    .toHaveText(['Todas las prendas', 'Camisas', 'Faldas', 'Pantalones', 'Remeras']);
+  for (const t of ['Nosotras', 'Cómo comprar', 'Preguntas frecuentes', 'Contacto']) await expect(panel.getByRole('link', { name: t })).toBeVisible();
+  if (CAPTURAS) {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CAPTURAS}/menu-${page.viewportSize().width}.png` });
+  }
+
+  // El foco no sale del panel.
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement.closest('dialog#menu') !== null)).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(boton).toBeFocused();
+
+  await boton.click();
+  await panel.getByRole('button', { name: 'Cerrar' }).click();
+  await expect(panel).toBeHidden();
+  await expect(boton).toBeFocused();
+
+  await boton.click();
+  await panel.getByRole('link', { name: 'Pantalones' }).click();
+  await expect(page).toHaveURL(/prendas\.html\?categoria=pantalones$/);
+  await expect(page.locator('#filtro-categoria')).toHaveValue('pantalones');
+  await expect(page.locator('#filtros-activos')).toHaveText('(1)');
+});
+
+test('el catálogo respeta ?categoria= al entrar y la dirección sigue al filtro', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}prendas.html?categoria=Faldas`);
+  await expect(page.locator('#filtro-categoria')).toHaveValue('faldas');
+  await expect(page.locator('#grilla .card')).toHaveCount(1);
+  if (celular(page)) await page.getByRole('button', { name: /Filtrar y ordenar/ }).click();
+  await page.locator('#filtro-categoria').selectOption('');
+  await expect(page).toHaveURL(/prendas\.html$/);
+  await page.locator('#filtro-categoria').selectOption('camisas');
+  await expect(page).toHaveURL(/prendas\.html\?categoria=camisas$/);
+  // Una categoría que no existe muestra todo.
+  await page.goto(`${ORIGEN}prendas.html?categoria=zapatos`);
+  await expect(page.locator('#filtro-categoria')).toHaveValue('');
+  await expect(page).toHaveURL(/prendas\.html$/);
+});
+
+test('sin scroll horizontal y el header igual en todas las páginas', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  for (const p of PAGINAS) {
+    await page.goto(`${ORIGEN}${p}`);
+    await expect(page.locator('header.header .logo')).toBeVisible();
+    await expect(page.locator(celular(page) ? '#abrir-menu' : '.header__nav')).toBeVisible();
+    expect(await sinScrollHorizontal(page), p).toBe(true);
+  }
+});

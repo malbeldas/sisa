@@ -17,6 +17,8 @@
 
   var L = window.SisaCatalogo;
   var prendas = [];
+  // #90: `prendas.html?categoria=…` (menú del header) entra ya filtrado.
+  var categoriaPedida = L.categoriaDeUrl(location.search);
 
   var el = {
     form: document.getElementById('filtros'),
@@ -54,7 +56,8 @@
   // Se puede llamar otra vez con un catálogo refrescado (#50): no duplica y
   // conserva la categoría elegida si sigue estando.
   function llenarCategorias() {
-    var elegida = el.categoria.value;
+    var elegida = el.categoria.value || categoriaPedida;
+    categoriaPedida = '';
     Array.prototype.slice.call(el.categoria.options).forEach(function (o) {
       if (o.value !== '') o.remove();
     });
@@ -84,8 +87,21 @@
     el.estado.replaceChildren();
   }
 
+  /* La dirección sigue a la categoría elegida (#90), para que volver o
+     compartir el link mantenga el filtro. Solo cambia `categoria`. */
+  function actualizarUrl(categoria) {
+    if (!window.history || !history.replaceState) return;
+    var params = new URLSearchParams(location.search);
+    if (categoria) params.set('categoria', categoria);
+    else params.delete('categoria');
+    var q = params.toString();
+    var nueva = location.pathname + (q ? '?' + q : '') + location.hash;
+    if (nueva !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', nueva);
+  }
+
   function render() {
     var filtros = filtrosActuales();
+    actualizarUrl(filtros.categoria);
     var lista = L.filtrarYOrdenar(prendas, filtros);
     el.resultados.textContent = L.textoResultados(lista.length);
     el.activos.textContent = L.textoFiltrosActivos(filtros);
