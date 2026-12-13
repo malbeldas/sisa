@@ -915,7 +915,8 @@ html:has(.panel[open]) { overflow: hidden; }
     gap: 48px;
     align-items: start;
   }
-  .resumen-pedido { grid-column: 2; grid-row: 1; position: sticky; top: 24px; }
+  /* 89 px: debajo del header fijo (64 px y el borde, #90) con 24 px de aire. */
+  .resumen-pedido { grid-column: 2; grid-row: 1; position: sticky; top: 89px; }
   .checkout__pasos { grid-column: 1; grid-row: 1; }
 }
 .checkout__pasos { max-width: 560px; min-width: 0; }

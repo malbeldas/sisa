@@ -176,3 +176,16 @@ test('sin scroll horizontal y el header igual en todas las páginas', async ({ p
     expect(await sinScrollHorizontal(page), p).toBe(true);
   }
 });
+
+// Revisión de #90: si la categoría del link no está en el catálogo guardado (viejo, #50), espera al del servidor.
+test('?categoria= que solo trae el catálogo nuevo del servidor', async ({ page }) => {
+  const viejo = { ...CATALOGO, prendas: CATALOGO.prendas.filter((p) => p.categoria !== 'faldas') };
+  await prepararSitio(page, CATALOGO);
+  await page.addInitScript((texto) => {
+    sessionStorage.setItem('sisa-catalogo', texto);
+  }, JSON.stringify({ t: Date.now(), prendas: viejo.prendas }));
+  await page.goto(`${ORIGEN}prendas.html?categoria=faldas`);
+  await expect(page.locator('#filtro-categoria')).toHaveValue('faldas');
+  await expect(page.locator('#grilla .card')).toHaveCount(1);
+  await expect(page).toHaveURL(/prendas\.html\?categoria=faldas$/);
+});
