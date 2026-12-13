@@ -48,12 +48,15 @@ test('el sitio tiene las páginas de la SPEC §4', () => {
 });
 
 for (const f of PAGINAS) {
-  test(`${f}: botón de arrepentimiento antes del header, pie y sus scripts`, () => {
+  // #101 [Maxi 13/12]: el Botón de arrepentimiento salió de la franja; queda en el pie
+  // y en Cambios y devoluciones (link "Cambios" en el menú del header , salvo checkout y pedido).
+  test(`${f}: sin arrepentimiento arriba, Cambios y devoluciones en el menú, pie y sus scripts`, () => {
     const html = leer(f);
-    const franja = html.indexOf('<a href="arrepentimiento.html"');
-    assert.ok(franja > 0, 'falta el link');
-    assert.match(html.slice(franja, franja + 120), />Botón de arrepentimiento</);
-    assert.ok(franja < html.indexOf('<header'), 'el link va antes del header');
+    const header = html.indexOf('</header>');
+    assert.equal(html.slice(0, header).indexOf('>Botón de arrepentimiento<'), -1, 'el link ya no va arriba');
+    if (!['checkout.html', 'pedido.html'].includes(f)) {
+      assert.match(html.slice(0, header), /<a href="cambios\.html"( aria-current="page")?>Cambios<\/a>/);
+    }
     assert.match(html, /<footer id="pie" class="pie"><\/footer>/);
     assert.ok(html.indexOf('js/contacto.js') < html.indexOf('js/pie.js'));
   });

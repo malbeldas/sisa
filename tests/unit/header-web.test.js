@@ -18,10 +18,10 @@ test('el header y la franja son iguales en todas las páginas completas (salvo a
   for (const f of COMPLETAS) assert.equal(bloque(leer(f)), base, `${f} tiene otro header`);
 });
 
-test('menú: Prendas, Nosotras, Cómo comprar, Preguntas frecuentes y Contacto, a páginas que existen', () => {
+test('menú: Prendas, Nosotras, Cómo comprar, Cambios, Preguntas frecuentes y Contacto, a páginas que existen', () => {
   const nav = leer('index.html').match(/<nav class="header__nav"[\s\S]*?<\/nav>/)[0];
   const links = [...nav.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(links.map((l) => l[1]), ['Prendas', 'Todas las prendas', 'Nosotras', 'Cómo comprar', 'Preguntas frecuentes', 'Contacto']);
+  assert.deepEqual(links.map((l) => l[1]), ['Prendas', 'Todas las prendas', 'Nosotras', 'Cómo comprar', 'Cambios', 'Preguntas frecuentes', 'Contacto']);
   for (const [href] of links) assert.ok(fs.existsSync(path.join(WEB, href)), href);
   assert.match(nav, /id="desplegar-categorias"[^>]*aria-expanded="false"[^>]*aria-controls="nav-categorias"/);
   assert.match(leer('index.html'), /id="header-buscador"/, 'lugar del buscador (#91)');
@@ -34,7 +34,10 @@ test('franja: 3 avisos, uno visible, flechas y sin avance automático', () => {
   assert.deepEqual(avisos.map((m) => Boolean(m[1])), [false, true, true]);
   assert.match(html, /aria-label="Aviso anterior"/);
   assert.match(html, /aria-label="Aviso siguiente"/);
-  assert.doesNotMatch(leer('js/header.js'), /setInterval|setTimeout/, 'los avisos no avanzan solos (WCAG 2.2.2)');
+  // Los avisos no avanzan solos (WCAG 2.2.2): el único setTimeout es el del fundido (#101), después de tocar una flecha.
+  const js = leer('js/header.js');
+  assert.doesNotMatch(js, /setInterval/);
+  assert.equal((js.match(/setTimeout\(/g) || []).length, 1, 'un solo setTimeout: el del fundido');
 });
 
 test('header.js va en las páginas completas, después del catálogo guardado', () => {

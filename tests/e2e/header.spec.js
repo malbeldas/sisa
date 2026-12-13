@@ -8,7 +8,7 @@ const sinScrollHorizontal = (page) => page.evaluate(() => document.documentEleme
 const PAGINAS = ['index.html', 'prendas.html', 'prenda.html?id=P1', 'nosotras.html', 'como-comprar.html', 'preguntas-frecuentes.html',
   'contacto.html', 'envios.html', 'cambios.html', 'arrepentimiento.html', 'privacidad.html', 'no-existe.html'];
 
-test('franja: los avisos cambian con las flechas y el arrepentimiento se ve arriba', async ({ page }) => {
+test('franja: los avisos cambian con las flechas, en una sola fila', async ({ page }) => {
   await prepararSitio(page, CATALOGO);
   await page.goto(`${ORIGEN}index.html`);
   const aviso = page.locator('.anuncios__lista li:visible');
@@ -23,9 +23,51 @@ test('franja: los avisos cambian con las flechas y el arrepentimiento se ve arri
   await expect(aviso).toHaveText('Cambios en 5 días');
   await expect(page.locator('.anuncios__lista li')).toHaveCount(3);
   await expect(page.locator('.anuncios__lista li:visible')).toHaveCount(1);
-  const arrep = page.locator('.franja').getByRole('link', { name: 'Botón de arrepentimiento' });
-  await expect(arrep).toBeInViewport();
+  // #101: el arrepentimiento ya no va en la franja (está en el pie y en Cambios y devoluciones).
+  await expect(page.locator('.franja a')).toHaveCount(0);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/inicio-${page.viewportSize().width}.png` });
+});
+
+// #101: el cambio de aviso es un fundido suave; con "reducir movimiento", directo.
+test('franja: el cambio de aviso es un fundido suave y se puede apurar', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}index.html`);
+  const items = page.locator('.anuncios__lista li');
+  await page.getByRole('button', { name: 'Aviso siguiente' }).click();
+  // Primero se va el actual (sigue a la vista mientras se funde) y después entra el nuevo.
+  await expect(items.nth(0)).toHaveClass(/anuncio--saliendo/);
+  await expect(items.nth(1)).toHaveClass(/anuncio--entrando/);
+  await expect(items.nth(0)).toBeHidden();
+  await expect(items.nth(1)).not.toHaveClass(/anuncio--/);
+  // Toques seguidos a mitad del fundido: termina en el aviso correcto, sin dos a la vista.
+  await page.getByRole('button', { name: 'Aviso siguiente' }).click();
+  await page.getByRole('button', { name: 'Aviso siguiente' }).click();
+  await expect(page.locator('.anuncios__lista li:visible')).toHaveText('Retiro sin cargo en Villa del Parque');
+  await expect(page.locator('.anuncios__lista li:visible')).toHaveCount(1);
+});
+
+test('franja: con "reducir movimiento" el aviso cambia al instante', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}index.html`);
+  await page.getByRole('button', { name: 'Aviso anterior' }).click();
+  const visibles = await page.evaluate(() => [...document.querySelectorAll('.anuncios__lista li')]
+    .filter((li) => !li.hidden).map((li) => li.textContent + '|' + li.className));
+  expect(visibles).toEqual(['Cambios en 5 días|']);
+});
+
+test('menú: Cambios en el header, con el Botón de arrepentimiento en la página', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  await page.goto(`${ORIGEN}index.html`);
+  if (celular(page)) {
+    await page.locator('#abrir-menu').click();
+    await page.locator('#menu').getByRole('link', { name: 'Cambios', exact: true }).click();
+  } else {
+    await page.locator('.header__nav').getByRole('link', { name: 'Cambios', exact: true }).click();
+  }
+  await expect(page).toHaveURL(/cambios\.html$/);
+  await expect(page.locator('main').getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveAttribute('href', 'arrepentimiento.html');
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/cambios-${page.viewportSize().width}.png`, fullPage: true });
 });
 
 test('el header queda fijo al scrollear y el carrito se abre desde ahí', async ({ page }) => {
@@ -189,3 +231,21 @@ test('?categoria= que solo trae el catálogo nuevo del servidor', async ({ page 
   await expect(page.locator('#grilla .card')).toHaveCount(1);
   await expect(page).toHaveURL(/prendas\.html\?categoria=faldas$/);
 });
+
+// #101: con "Cambios" en el menú, a 1024 px (el corte de escritorio) nada desborda y
+// cada link va en un renglón, también con la fuente de respaldo (si Jost no carga, la
+// fila del menú pasa abajo en vez de desbordar).
+for (const conFuentes of [true, false]) {
+  test(`menú a 1024 px ${conFuentes ? 'con Jost' : 'con la fuente de respaldo'}: sin desborde y links en un renglón`, async ({ page }) => {
+    test.skip(celular(page), 'solo escritorio');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    if (!conFuentes) await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await prepararSitio(page, CATALOGO);
+    await page.goto(`${ORIGEN}index.html`);
+    await expect(page.locator('.header__nav')).toBeVisible();
+    expect(await sinScrollHorizontal(page)).toBe(true);
+    for (const a of await page.locator('.header__nav .nav > li > a').all()) {
+      expect((await a.boundingBox()).height).toBeLessThanOrEqual(44);
+    }
+  });
+}

@@ -23,7 +23,7 @@ test('una dirección que no existe muestra la página de SISA con links a Prenda
   const main = page.locator('main');
   await expect(main.getByRole('link', { name: 'Ver prendas' })).toBeVisible();
   await expect(main.getByRole('link', { name: 'Ir al inicio' })).toBeVisible();
-  await expect(page.locator('.franja a')).toHaveText('Botón de arrepentimiento');
+  await expect(page.locator('.anuncios__lista li:visible')).toHaveText('Retiro sin cargo en Villa del Parque');
   await expect(page.locator('#pie a').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await capturar(page, 'no-encontrada');

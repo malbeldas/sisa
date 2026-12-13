@@ -15,8 +15,9 @@
 </head>
 <body>
   <a class="saltar" href="#contenido">Ir al contenido</a>
-  <!-- Franja (#16, #90): avisos que cambian solo con las flechas (WCAG 2.2.2)
-       y el Botón de arrepentimiento, visible en la primera pantalla. -->
+  <!-- Franja (#90): avisos que cambian solo con las flechas (WCAG 2.2.2), con
+       un fundido suave (#101). El Botón de arrepentimiento salió de acá en #101
+       [Maxi 13/12]: va en el pie y en Cambios y devoluciones (link "Cambios"). -->
   <div class="franja">
     <div class="franja__interior">
       <div class="anuncios">
@@ -28,7 +29,6 @@
         </ul>
         <button class="anuncios__flecha" type="button" aria-label="Aviso siguiente" data-anuncio="1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
       </div>
-      <a href="arrepentimiento.html">Botón de arrepentimiento</a>
     </div>
   </div>
   <!-- Header (#90): queda fijo arriba al scrollear. Desde 1024 px, menú con
@@ -47,6 +47,7 @@
           </li>
           <li><a href="nosotras.html">Nosotras</a></li>
           <li><a href="como-comprar.html">Cómo comprar</a></li>
+          <li><a href="cambios.html" aria-current="page">Cambios</a></li>
           <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
           <li><a href="contacto.html">Contacto</a></li>
         </ul>
@@ -76,17 +77,25 @@
   <main id="contenido" class="pagina">
     <article class="texto">
       <h1 class="titulo">Cambios y devoluciones</h1>
-      <p>Podés solicitar el cambio de tu compra dentro de los 5 días de haber recibido la prenda. La prenda debe encontrarse sin uso, con su etiqueta y en su bolsa SISA. Contactanos por <a href="https://wa.me/5491164244895" rel="noopener">WhatsApp al 11 6424 4895</a> para coordinar el cambio.</p>
-      <p>Si sos del interior del país: el cambio se realiza por Correo Argentino. Generamos la etiqueta de envío y, una vez que recibimos y verificamos la prenda, despachamos el nuevo producto. Los costos de ambos envíos son a cargo del cliente.</p>
+      <!-- Estructura como la "Política de devolución" de Amelí [Maxi 13/12, #101],
+           con los textos y plazos de SISA (contenido/cambios.md, SPEC §8). -->
+      <p>Podés cambiar las prendas que compraste dentro de los 5 días de haberlas recibido:</p>
+      <ol>
+        <li>Escribinos por <a href="https://wa.me/5491164244895" rel="noopener">WhatsApp al 11 6424 4895</a> con tu número de pedido.</li>
+        <li>Coordinamos juntas cómo nos hacés llegar la prenda: sin uso, con su etiqueta y en su bolsa SISA.</li>
+        <li>Verificamos el estado de la prenda y te mandamos el cambio.</li>
+      </ol>
+      <p><strong>Atención:</strong> si sos del interior del país, el cambio se hace por Correo Argentino. Generamos la etiqueta de envío y, una vez que recibimos y verificamos la prenda, despachamos el nuevo producto. Los costos de ambos envíos son a cargo del cliente.</p>
+
+      <h2>Devoluciones: Botón de arrepentimiento</h2>
+      <p>Si te arrepentiste de la compra, podés devolverla dentro de los 10 días corridos desde que recibiste la prenda, sin dar explicaciones. La devolución corre por cuenta de SISA. Es un derecho distinto del cambio.</p>
+      <p><a class="boton boton--secundario" href="arrepentimiento.html">Botón de arrepentimiento</a></p>
 
       <h2>Condiciones, talles y cuidados de la prenda</h2>
       <p>Cada publicación incluye las medidas correspondientes para ayudarte a elegir el talle ideal. Si tenés dudas, escribinos por WhatsApp antes de realizar tu compra. Con gusto te asesoraremos para encontrar la opción que mejor se adapte a vos y evitar cambios y los costos que estos puedan generar.</p>
       <p>Para realizar un cambio, la prenda debe encontrarse en las mismas condiciones en las que fue entregada: sin uso, limpia, con su etiqueta y en su bolsa SISA.</p>
       <p>No se aceptarán cambios de prendas usadas, lavadas, sucias, con olores, rotas o dañadas por un mal uso o manipulación del cliente.</p>
       <p>Antes de aprobar cualquier cambio, verificaremos el estado de la prenda.</p>
-
-      <h2>Si te arrepentiste de la compra</h2>
-      <p>Arrepentirte de una compra a distancia es un derecho distinto del cambio. Mirá cómo hacerlo en el <a href="arrepentimiento.html">Botón de arrepentimiento</a>.</p>
     </article>
   </main>
 

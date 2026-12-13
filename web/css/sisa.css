@@ -132,7 +132,11 @@ html { scroll-padding-top: 80px; }
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 24px;
+  /* #101: cada link en un renglón (nowrap). Si con otra fuente (la de respaldo,
+     si no carga Jost) no entra, la fila pasa abajo en vez de desbordar. */
+  flex-wrap: wrap;
+  column-gap: 20px;
+  row-gap: 0;
 }
 .nav a {
   min-height: 44px;
@@ -140,6 +144,7 @@ html { scroll-padding-top: 80px; }
   align-items: center;
   color: var(--espresso);
   text-decoration: none;
+  white-space: nowrap; /* #101: nunca en dos renglones */
 }
 .nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
 .nav a[aria-current="page"] {
@@ -176,7 +181,7 @@ html { scroll-padding-top: 80px; }
 }
 @media (min-width: 1024px) {
   .menu-boton { display: none; }
-  .header__nav { display: block; flex: 1; }
+  .header__nav { display: block; flex: 1; min-width: 0; }
   .header__interior { gap: 40px; }
 }
 
@@ -340,7 +345,7 @@ html { scroll-padding-top: 80px; }
 }
 @media (min-width: 1280px) {
   .buscador-lupa { display: none; }
-  .buscador { display: flex; align-items: center; position: relative; width: 240px; }
+  .buscador { display: flex; align-items: center; position: relative; width: 220px; } /* 240 → 220 en #101, por Cambios en el menú */
   .buscador__cerrar { display: none; }
   .buscador__sugerencias { left: auto; width: 360px; margin-top: 4px; }
 }
@@ -1182,9 +1187,9 @@ html:has(.panel[open]) { overflow: hidden; }
   .resultado__acciones .boton { width: 100%; }
 }
 
-/* Franja de arriba (#16, Disposición 954/2025; avisos desde #90): los avisos
-   al centro y el Botón de arrepentimiento a la derecha; en celular, en dos
-   filas. */
+/* Franja de arriba (#90): los avisos al centro, una sola fila. El Botón de
+   arrepentimiento estuvo acá (#16) hasta #101: ahora va en el pie y en
+   Cambios y devoluciones ("Cambios" en el menú) [Maxi 13/12]. */
 .franja {
   background: var(--espresso);
   color: var(--lino);
@@ -1201,26 +1206,30 @@ html:has(.panel[open]) { overflow: hidden; }
 @media (min-width: 768px) {
   .franja__interior { grid-template-columns: 1fr auto 1fr; }
   .franja__interior .anuncios { grid-column: 2; }
-  .franja__interior > a { grid-column: 3; justify-self: end; }
 }
-.franja a {
-  color: var(--lino);
-  font-size: 14px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  text-underline-offset: 4px;
-}
-.franja a:focus-visible,
 .franja button:focus-visible { outline-color: var(--lino); outline-offset: -2px; }
-/* En la ficha en celular los avisos no se muestran: nombre y precio tienen
+/* En la ficha en celular la franja no se muestra: nombre y precio tienen
    que verse sin scroll arriba de la barra fija de agregar (#78). */
 @media (max-width: 767px) {
-  .con-barra .anuncios { display: none; }
+  .con-barra .franja { display: none; }
 }
 .anuncios { display: flex; align-items: center; gap: 4px; }
 .anuncios__lista { list-style: none; margin: 0; padding: 0; min-width: 0; text-align: center; }
 .anuncios__lista li { min-width: 15.5em; }
+/* Cambio de aviso suave (#101): el actual se funde y se corre 6 px hacia el
+   lado de la flecha; después entra el nuevo desde el otro lado. Solo opacidad
+   y desplazamiento corto; con "reducir movimiento", corte directo (header.js). */
+.anuncio--saliendo { animation: anuncio-salir var(--mov-medio) var(--curva-salir) forwards; }
+.anuncio--entrando { animation: anuncio-entrar var(--mov-lento) var(--curva-entrar); }
+.anuncio--saliendo[data-lado="anterior"] { animation-name: anuncio-salir-atras; }
+.anuncio--entrando[data-lado="anterior"] { animation-name: anuncio-entrar-atras; }
+@keyframes anuncio-salir { to { opacity: 0; transform: translateX(-6px); } }
+@keyframes anuncio-entrar { from { opacity: 0; transform: translateX(6px); } }
+@keyframes anuncio-salir-atras { to { opacity: 0; transform: translateX(6px); } }
+@keyframes anuncio-entrar-atras { from { opacity: 0; transform: translateX(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .anuncio--saliendo, .anuncio--entrando { animation: none; }
+}
 .anuncios__flecha {
   color: var(--lino);
   background: transparent;

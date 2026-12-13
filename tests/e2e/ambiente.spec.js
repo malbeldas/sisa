@@ -15,7 +15,7 @@ async function agregarRemera(page) {
 test('#85 pruebas: sin franja de aviso, igual que la tienda final, y carrito con clave propia', async ({ page }) => {
   await prepararSitio(page, CATALOGO, 'pruebas');
   await page.goto(`${ORIGEN}index.html`);
-  await expect(page.locator('.franja a')).toBeVisible();
+  await expect(page.locator('.franja .anuncios')).toBeVisible();
   await expect(page.getByText('Ambiente de pruebas')).toHaveCount(0);
   expect(await page.evaluate(() => document.body.firstElementChild.className)).not.toBe('aviso-ambiente');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -30,7 +30,7 @@ test('#85 pruebas: sin franja de aviso, igual que la tienda final, y carrito con
 test('producción: sin aviso y carrito con la clave de siempre', async ({ page }) => {
   await prepararSitio(page, CATALOGO, 'produccion');
   await page.goto(`${ORIGEN}index.html`);
-  await expect(page.locator('.franja a')).toBeVisible();
+  await expect(page.locator('.franja .anuncios')).toBeVisible();
   await expect(page.getByText('Ambiente de pruebas')).toHaveCount(0);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/produccion-${page.viewportSize().width}.png` });
   await agregarRemera(page);
