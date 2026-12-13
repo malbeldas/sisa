@@ -11,7 +11,7 @@ const leer = (f) => fs.readFileSync(path.join(WEB, f), 'utf8');
 test('columnas del pie: Comprá, Ayuda y SISA, con links a páginas que existen', () => {
   assert.deepEqual(C.PIE.map((c) => c.titulo), ['Comprá', 'Ayuda', 'SISA']);
   const ayuda = C.PIE[1].enlaces.map((e) => e.texto);
-  assert.deepEqual(ayuda, ['Envíos', 'Cambios y devoluciones', 'Botón de arrepentimiento', 'Privacidad']);
+  assert.deepEqual(ayuda, ['Cómo comprar', 'Preguntas frecuentes', 'Envíos', 'Cambios y devoluciones', 'Botón de arrepentimiento', 'Privacidad']);
   for (const e of C.PIE.flatMap((c) => c.enlaces)) {
     assert.ok(fs.existsSync(path.join(WEB, e.href)), `${e.href} no existe`);
   }

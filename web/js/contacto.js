@@ -1,5 +1,5 @@
 /**
- * Datos de contacto públicos de la tienda y contenido del pie (#16, #88).
+ * Datos de contacto públicos de la tienda y contenido del pie (#16, #88, #89).
  * Sin DOM, para poder testearlo con node:test.
  *
  * El WhatsApp es el de `config` > `whatsapp` (SPEC §3). Si cambia, se cambia
@@ -56,6 +56,8 @@
     {
       titulo: 'Ayuda',
       enlaces: [
+        { texto: 'Cómo comprar', href: 'como-comprar.html' },
+        { texto: 'Preguntas frecuentes', href: 'preguntas-frecuentes.html' },
         { texto: 'Envíos', href: 'envios.html' },
         { texto: 'Cambios y devoluciones', href: 'cambios.html' },
         { texto: 'Botón de arrepentimiento', href: 'arrepentimiento.html' },
@@ -65,7 +67,8 @@
     {
       titulo: 'SISA',
       enlaces: [
-        { texto: 'Nosotras', href: 'nosotras.html' }
+        { texto: 'Nosotras', href: 'nosotras.html' },
+        { texto: 'Contacto', href: 'contacto.html' }
       ]
     }
   ];

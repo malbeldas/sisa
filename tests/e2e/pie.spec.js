@@ -15,7 +15,7 @@ test('el pie tiene beneficios, columnas, logos con alt y fila legal', async ({ p
   await expect(pie.locator('.beneficio__titulo')).toHaveText(['Envíos', 'Pagás con Mercado Pago', 'Cambios en 5 días']);
   for (const t of ['Comprá', 'Ayuda', 'SISA', 'Contacto']) await expect(pie.getByRole('heading', { name: t, exact: true })).toBeVisible();
   await expect(pie.getByRole('navigation', { name: 'Ayuda' }).getByRole('link')).toHaveText(
-    ['Envíos', 'Cambios y devoluciones', 'Botón de arrepentimiento', 'Privacidad']);
+    ['Cómo comprar', 'Preguntas frecuentes', 'Envíos', 'Cambios y devoluciones', 'Botón de arrepentimiento', 'Privacidad']);
   await expect(pie).toContainText('Villa del Parque, CABA');
 
   const logos = pie.getByRole('list', { name: 'Aceptamos' }).getByRole('img');

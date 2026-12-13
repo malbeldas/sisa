@@ -991,6 +991,8 @@ html:has(.panel[open]) { overflow: hidden; }
 @media (min-width: 1024px) {
   .seccion__titulo { font-size: 28px; }
 }
+.seccion__texto { margin: 0; max-width: 680px; line-height: 1.6; }
+.seccion__texto + .seccion__mas { margin-top: 8px; }
 .seccion__mas { margin: 24px 0 0; }
 .seccion__mas a { display: inline-flex; align-items: center; min-height: 44px; }
 .seccion .card__nombre { font-size: 16px; }
@@ -998,23 +1000,6 @@ html:has(.panel[open]) { overflow: hidden; }
   .seccion .card__nombre { font-size: 18px; }
 }
 
-.datos {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 24px;
-}
-@media (min-width: 768px) {
-  .datos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-}
-.datos__titulo {
-  font-family: var(--fuente-texto);
-  font-weight: 500;
-  font-size: 18px;
-  margin: 0 0 8px;
-}
-.datos__item p { margin: 0; line-height: 1.5; }
 
 /* Páginas de texto: Nosotras, Envíos, Cambios, Arrepentimiento (#16) */
 .texto { max-width: 680px; }
@@ -1044,6 +1029,87 @@ html:has(.panel[open]) { overflow: hidden; }
   font-size: 24px;
   line-height: 1.35;
   margin: 32px 0;
+}
+
+/* Páginas de ayuda (#89): pasos de Cómo comprar, preguntas desplegables y contacto */
+.texto .pasos {
+  list-style: none;
+  counter-reset: paso;
+  margin: 24px 0 32px;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+}
+.pasos__item {
+  counter-increment: paso;
+  position: relative;
+  padding-left: 48px;
+}
+.pasos__item::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--espresso);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  line-height: 1;
+}
+.texto .pasos__titulo,
+.texto .contacto__titulo {
+  font-family: var(--fuente-texto);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.4;
+  margin: 4px 0 8px;
+}
+.texto .pasos__item p,
+.texto .contacto__item p { margin: 0; }
+
+.preguntas { margin-top: 32px; }
+.pregunta { border-bottom: 1px solid var(--khaki); }
+.pregunta:first-of-type { border-top: 1px solid var(--khaki); }
+.pregunta__titulo {
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  padding: 12px 40px 12px 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.pregunta__titulo::-webkit-details-marker { display: none; }
+.pregunta__titulo::after {
+  content: '+';
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+.pregunta[open] > .pregunta__titulo::after { content: '−'; }
+.pregunta__respuesta { padding: 0 0 8px; }
+
+.texto .contacto {
+  list-style: none;
+  margin: 24px 0 32px;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+}
+.contacto__item a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 /* Pie (#16, #88) */
