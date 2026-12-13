@@ -12,7 +12,9 @@
  * s.restaurar() recalcula el CP guardado al abrir el panel; s.cp() devuelve
  * el CP calculado. `alMostrarOpciones(grupo)` (opcional) se llama cuando las
  * opciones aparecen después de tocar Calcular (no al restaurar), para que el
- * carrito las deje a la vista (#73).
+ * carrito las deje a la vista (#73). s.marcarFalta(enfocar) marca lo que
+ * falta para elegir el envío (#99): el grupo de opciones si están a la vista,
+ * o el código postal si todavía no se calculó.
  *
  * Mientras calcula (#48), "Calcular" muestra el spinner y "Calculando…"; a
  * los 6 s avisa que sigue en curso y a los 30 s corta con un error que deja
@@ -103,7 +105,12 @@
     estado.setAttribute('aria-live', 'polite');
 
     var grupo = crear('fieldset', 'envio__opciones');
+    grupo.id = 'envio-opciones';
     grupo.hidden = true;
+    // Error del grupo (#99): va debajo de la leyenda, sobre las opciones.
+    var errorGrupo = crear('p', 'campo__error envio__error');
+    errorGrupo.id = 'envio-opciones-error';
+    errorGrupo.hidden = true;
 
     // En el checkout el paso ya tiene su título ("2 Envío").
     if (ajustes && ajustes.sinTitulo) seccion.removeAttribute('aria-labelledby');
@@ -126,7 +133,22 @@
       input.removeAttribute('aria-describedby');
     }
 
+    function marcarGrupo(texto) {
+      errorGrupo.textContent = texto;
+      errorGrupo.hidden = false;
+      grupo.classList.add('envio__opciones--error');
+      grupo.setAttribute('aria-describedby', errorGrupo.id);
+    }
+
+    function limpiarGrupo() {
+      errorGrupo.textContent = '';
+      errorGrupo.hidden = true;
+      grupo.classList.remove('envio__opciones--error');
+      grupo.removeAttribute('aria-describedby');
+    }
+
     function limpiarOpciones() {
+      limpiarGrupo();
       opciones = [];
       cpCalculado = null;
       grupo.replaceChildren();
@@ -139,7 +161,7 @@
 
     function dibujarOpciones() {
       var leyenda = crear('legend', 'envio__leyenda', 'Elegí cómo recibir tu pedido');
-      grupo.replaceChildren(leyenda);
+      grupo.replaceChildren(leyenda, errorGrupo);
       opciones.forEach(function (o) {
         var t = E.textos(o, formatearPrecio);
         var item = crear('label', 'opcion');
@@ -242,6 +264,7 @@
     grupo.addEventListener('change', function (e) {
       if (!e.target.matches('input[type="radio"]')) return;
       elegidaId = e.target.value;
+      limpiarGrupo();
       guardar({ cp: cpCalculado, opcion: elegidaId });
       alCambiar(elegida());
     });
@@ -263,7 +286,32 @@
       return cpCalculado;
     }
 
-    return { nodo: seccion, elegida: elegida, restaurar: restaurar, cp: cp };
+    /**
+     * Al querer pagar sin envío elegido (#99): si hay opciones a la vista,
+     * marca el grupo y, con `enfocar`, lleva el foco a la primera opción; si
+     * no, el error va al código postal.
+     */
+    function marcarFalta(enfocar) {
+      if (elegida()) return;
+      var f = E.faltaEnvio({
+        hayOpciones: opciones.length > 0 && !grupo.hidden,
+        cpEscrito: input.value,
+        calculando: Boolean(llamada),
+        conError: !error.hidden
+      });
+      if (f.donde === 'opciones') {
+        marcarGrupo(f.texto);
+        if (enfocar) {
+          var primera = grupo.querySelector('input[type="radio"]');
+          if (primera) primera.focus();
+        }
+        return;
+      }
+      if (f.texto) mostrarError(f.texto);
+      if (enfocar) input.focus();
+    }
+
+    return { nodo: seccion, elegida: elegida, restaurar: restaurar, cp: cp, marcarFalta: marcarFalta };
   }
 
   window.SisaEnvioSeccion = { crear: crearSeccion };

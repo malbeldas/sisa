@@ -191,6 +191,8 @@ test('escenario 3: sin envío elegido el botón lo pide y lleva al código posta
   await expect(pagar(page)).toHaveText('Completá envío');
   await pagar(page).click({ force: true });
   await expect(page.getByLabel('Código postal')).toBeFocused();
+  // #99: sin opciones calculadas, el error dice qué hacer.
+  await expect(page.locator('#envio-cp-error')).toHaveText('Escribí tu código postal y tocá Calcular.');
 });
 
 test('Enter en un campo no paga', async ({ page }) => {
