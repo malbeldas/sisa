@@ -21,6 +21,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@400;500;600&display=swap">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/sisa.css">
 </head>
 <body>
@@ -62,8 +65,20 @@
         </ul>
       </nav>
       <div class="header__acciones">
-        <!-- Lugar del buscador (#91). -->
-        <div id="header-buscador" class="header__buscador"></div>
+        <!-- Buscador (#91): caja en escritorio; en celular y tablet la lupa
+             abre la barra debajo del header. Le da vida buscador.js. -->
+        <div id="header-buscador" class="header__buscador">
+          <button id="abrir-buscador" class="buscador-lupa" type="button" aria-expanded="false" aria-controls="buscador" aria-label="Buscar prendas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15 15l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <form id="buscador" class="buscador" role="search" aria-label="Prendas" action="prendas.html" method="get">
+            <label class="visualmente-oculto" for="buscador-texto">Buscar prendas</label>
+            <div class="buscador__campo">
+              <svg class="buscador__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M15 15l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+              <input id="buscador-texto" class="buscador__entrada" type="search" name="q" placeholder="¿Qué estás buscando?" autocomplete="off" maxlength="60" enterkeyhint="search">
+            </div>
+            <button class="buscador__cerrar" type="button">Cerrar</button>
+            <div id="buscador-sugerencias" class="buscador__sugerencias" hidden></div>
+          </form>
+        </div>
         <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
           Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
         </button>
@@ -95,6 +110,8 @@
   <script src="js/envio.js"></script>
   <script src="js/carrito.js"></script>
   <script src="js/header.js"></script>
+  <script src="js/buscador-logica.js"></script>
+  <script src="js/buscador.js"></script>
   <script src="js/contacto.js"></script>
   <script src="js/pie.js"></script>
 </body>

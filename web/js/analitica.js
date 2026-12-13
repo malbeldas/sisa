@@ -71,6 +71,16 @@
     return u.origin + u.pathname + (id ? '?id=' + encodeURIComponent(id) : '');
   }
 
+  /** Referer que ve GA4 (#91): como urlParaGa; vacío o inválido = ''. Lógica pura. */
+  function refererParaGa(href) {
+    if (!href) return '';
+    try {
+      return urlParaGa(href);
+    } catch (e) {
+      return '';
+    }
+  }
+
   var gtag = null;
 
   function iniciar() {
@@ -82,6 +92,8 @@
     gtag('js', new Date());
     gtag('config', id, {
       page_location: urlParaGa(raiz.location.href),
+      // #91: la página anterior también sin parámetros (lo buscado en ?q= no va a Google).
+      page_referrer: refererParaGa(raiz.document.referrer),
       allow_google_signals: false,
       allow_ad_personalization_signals: false
     });
@@ -129,6 +141,7 @@
     itemsGa: itemsGa,
     parametrosGa: parametrosGa,
     urlParaGa: urlParaGa,
+    refererParaGa: refererParaGa,
     evento: evento,
     guardarCompra: guardarCompra,
     compraPagada: compraPagada

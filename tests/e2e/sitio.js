@@ -7,7 +7,7 @@ const ORIGEN = 'https://sisa.test/';
 const API = 'https://api.test/exec';
 const WEB = path.join(__dirname, '..', '..', 'web');
 
-const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
 // PNG de 1×1, para las fotos de prueba.
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
 

@@ -33,8 +33,9 @@ for (const f of AYUDA) {
     assert.match(html, /<meta name="description" content="[^"]{30,}">/);
     assert.equal((html.match(/<h1/g) || []).length, 1);
     assert.doesNotMatch(sinEtiquetas(html), /a confirmar/i);
-    // Sin formulario: no se guardan datos de clientas (SPEC §7.4).
-    assert.doesNotMatch(html, /<form|<input|<textarea/);
+    // Sin formulario: no se guardan datos de clientas (SPEC §7.4). El del
+    // header es el buscador (#91), que no guarda nada.
+    assert.doesNotMatch(html.slice(html.indexOf('</header>')), /<form|<input|<textarea/);
     // Sin datos que las dueñas no dieron.
     assert.doesNotMatch(html, /mailto:|CUIT|horario de atención/i);
   });

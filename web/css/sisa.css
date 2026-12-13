@@ -210,6 +210,137 @@ html { scroll-padding-top: 80px; }
 .nav__categorias a:hover { background: var(--lino); }
 .nav__categorias li:first-child a { font-weight: 500; }
 
+/* Buscador (#91): caja en el header desde 1280 px; antes, la lupa abre la
+   caja en una barra debajo del header fijo. La lista de sugerencias cuelga
+   de la caja. */
+.header__buscador { display: flex; align-items: center; }
+.buscador-lupa {
+  font: inherit;
+  color: var(--espresso);
+  background: transparent;
+  border: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.buscador-lupa svg { width: 24px; height: 24px; }
+.buscador { display: none; }
+.buscador__icono {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: 20px;
+  height: 20px;
+  color: var(--cacao);
+  pointer-events: none;
+}
+.buscador__campo { position: relative; flex: 1; min-width: 0; }
+.buscador__entrada {
+  font: inherit;
+  color: var(--espresso);
+  background: var(--white);
+  border: 1px solid var(--cacao);
+  border-radius: var(--radio);
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px 8px 40px;
+}
+.buscador__entrada::placeholder { color: var(--cacao); opacity: 1; }
+/* Sin la cruz azul del navegador: Escape borra el texto (buscador.js). */
+.buscador__entrada::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.buscador__cerrar {
+  font: inherit;
+  color: var(--cacao);
+  background: transparent;
+  border: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.buscador__sugerencias {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  background: var(--white);
+  border: 1px solid var(--khaki);
+}
+.buscador__sugerencias[hidden] { display: none; }
+.buscador__lista { list-style: none; margin: 0; padding: 0; }
+.buscador__lista:empty { display: none; }
+.buscador__opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 16px 8px 14px;
+  border-left: 2px solid transparent;
+  cursor: pointer;
+}
+.buscador__opcion:hover { background: var(--lino); }
+/* La elegida con las flechas: fondo y raya a la izquierda (no solo color). */
+.buscador__opcion[aria-selected="true"] { background: var(--lino); border-left-color: var(--espresso); }
+.buscador__foto {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  background: var(--lino);
+}
+.buscador__texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.buscador__nombre { overflow-wrap: anywhere; }
+.buscador__precio { font-size: 14px; font-weight: 500; }
+.buscador__sin-stock { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.buscador__opcion--todos {
+  min-height: 48px;
+  border-top: 1px solid var(--khaki);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.buscador__estado { margin: 0; padding: 16px; }
+.buscador__estado[hidden] { display: none; }
+@media (max-width: 1279px) {
+  .buscador[data-abierto="true"] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 8px max(var(--margen), calc((100% - var(--ancho-max)) / 2 + var(--margen)));
+    background: var(--white);
+    border-bottom: 1px solid var(--khaki);
+  }
+  .buscador__sugerencias { border-left: 0; border-right: 0; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .buscador__sugerencias { left: auto; width: 440px; border: 1px solid var(--khaki); }
+}
+@media (max-width: 1023px) {
+  .header__interior { gap: 8px; }
+  .header__interior .header__acciones { gap: 4px; }
+}
+@media (min-width: 1280px) {
+  .buscador-lupa { display: none; }
+  .buscador { display: flex; align-items: center; position: relative; width: 240px; }
+  .buscador__cerrar { display: none; }
+  .buscador__sugerencias { left: auto; width: 360px; margin-top: 4px; }
+}
+
 /* Panel del menú (celular y tablet): el del carrito, entrando desde la izquierda. */
 @keyframes menu-entrar { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes menu-salir { to { transform: translateX(-100%); } }
@@ -382,6 +513,22 @@ html { scroll-padding-top: 80px; }
   background: var(--white);
 }
 .estado[hidden] { display: none; }
+
+/* Resultados del buscador (#91): link para volver al catálogo entero y, sin
+   resultados, las categorías como atajo. */
+.busqueda { margin: -8px 0 16px; }
+.busqueda[hidden] { display: none; }
+.titulo#titulo { overflow-wrap: anywhere; }
+.atajos__lista {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+}
+.atajos__link { min-height: 44px; display: inline-flex; align-items: center; color: var(--espresso); }
 .estado__texto { margin: 0 0 16px; }
 .estado__texto:last-child { margin-bottom: 0; }
 
