@@ -126,7 +126,9 @@ for (const ruta of PAGINAS) {
     await expect(pie).toContainText('Mercado Pago');
     await expect(pie.getByRole('link', { name: 'Envíos' })).toHaveAttribute('href', 'envios.html');
     await expect(pie.getByRole('link', { name: 'Cambios y devoluciones' })).toHaveAttribute('href', 'cambios.html');
-    await expect(pie.getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveAttribute('href', 'arrepentimiento.html');
+    // #88: va en Ayuda y en la fila legal.
+    await expect(pie.getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveCount(2);
+    for (const a of await pie.getByRole('link', { name: 'Botón de arrepentimiento' }).all()) await expect(a).toHaveAttribute('href', 'arrepentimiento.html');
     await expect(pie.getByRole('link', { name: 'WhatsApp 11 6424 4895' })).toHaveAttribute('href', 'https://wa.me/5491164244895');
     await expect(pie.getByRole('link', { name: 'Instagram @sisa.tienda' })).toHaveAttribute('href', 'https://www.instagram.com/sisa.tienda/');
     expect(await sinScrollHorizontal(page)).toBe(true);
