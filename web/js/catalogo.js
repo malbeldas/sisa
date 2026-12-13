@@ -262,7 +262,12 @@
     abrirFiltros(abierto);
     if (abierto && !el.categoria.disabled) el.categoria.focus();
   });
-  el.form.addEventListener('change', render);
+  // Si la clienta cambia un filtro mientras la categoría del link espera al
+  // servidor, manda lo que eligió: la pedida se olvida (revisión de #91).
+  el.form.addEventListener('change', function () {
+    categoriaPedida = '';
+    render();
+  });
   el.form.addEventListener('submit', function (e) { e.preventDefault(); });
   cargar();
 })();
