@@ -9,6 +9,10 @@
   --camel: #B2967D; /* solo decorativo: nunca texto ni borde de un control */
   --cacao: #7D5A44;
   --espresso: #4A342A;
+  /* Error (#99, Maxi 13/12: rojo, que se lea como error). 6,5:1 sobre blanco,
+     5,8:1 sobre lino y 4,0:1 sobre khaki. El fondo es solo para avisos. */
+  --error: #B3261E;
+  --error-fondo: #FCEEEC;
 
   --fuente-titulo: 'Italiana', serif;
   --fuente-texto: 'Jost', system-ui, sans-serif;
@@ -712,7 +716,7 @@ a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 }
 .aviso[hidden] { display: none; }
 .aviso--ok { border-left-color: var(--espresso); }
-.aviso--error { border-left-color: var(--cacao); }
+.aviso--error { border-color: var(--error); background: var(--error-fondo); }
 
 .ficha__seccion { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--khaki); }
 .ficha__subtitulo {
@@ -870,7 +874,7 @@ html:has(.panel[open]) { overflow: hidden; }
 .linea__precio { font-weight: 600; font-size: 18px; }
 .linea__nota,
 .linea__aviso { font-size: 14px; color: var(--cacao); }
-.linea__aviso { color: var(--espresso); font-weight: 500; }
+.linea__aviso { color: var(--error); font-weight: 500; } /* "Sin stock: quitala del carrito." (#99) */
 
 /* Cantidad: − número + */
 .cantidad {
@@ -940,12 +944,13 @@ html:has(.panel[open]) { overflow: hidden; }
   width: 100%;
   min-width: 0;
 }
-.campo__entrada[aria-invalid="true"] { border: 2px solid var(--espresso); }
+.campo__entrada[aria-invalid="true"] { border: 2px solid var(--error); }
+.campo__entrada[aria-invalid="true"]:focus-visible { outline-color: var(--error); }
 .campo__error {
   margin: 4px 0 0;
   font-size: 14px;
   font-weight: 500;
-  color: var(--espresso);
+  color: var(--error);
 }
 .campo__error[hidden] { display: none; }
 .campo__sugerencia {
@@ -991,6 +996,11 @@ html:has(.panel[open]) { overflow: hidden; }
   accent-color: var(--espresso);
 }
 .opcion__radio:focus-visible { outline: 2px solid var(--cacao); outline-offset: 2px; }
+/* Pagar sin elegir envío (#99): opciones con borde rojo de 2 px y el texto
+   del error debajo de la leyenda. */
+.envio__error { margin: 0 0 8px; }
+.envio__opciones--error .opcion { border: 2px solid var(--error); padding: 11px; }
+.envio__opciones--error .opcion__radio:focus-visible { outline-color: var(--error); }
 .opcion__texto { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .opcion__fila { display: flex; justify-content: space-between; gap: 12px; }
 .opcion__nombre { font-weight: 500; }

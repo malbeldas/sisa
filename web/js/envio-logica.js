@@ -23,6 +23,23 @@
   var ERROR_CP = 'Escribí un código postal de 4 números, por ejemplo 1416.';
 
   /**
+   * Qué marcar cuando se quiere pagar sin opción de envío elegida (#99).
+   * `estado` = { hayOpciones, cpEscrito, calculando, conError }.
+   * Devuelve { donde: 'opciones' | 'cp', texto } o texto '' si no hay que
+   * cambiar el mensaje (calculando, o el campo ya muestra su error).
+   */
+  function faltaEnvio(estado) {
+    var e = estado || {};
+    if (e.hayOpciones) return { donde: 'opciones', texto: 'Elegí cómo querés recibir tu pedido.' };
+    if (e.calculando || e.conError) return { donde: 'cp', texto: '' };
+    var escrito = String(e.cpEscrito == null ? '' : e.cpEscrito).trim();
+    return {
+      donde: 'cp',
+      texto: escrito ? 'Tocá Calcular para ver las opciones de envío.' : 'Escribí tu código postal y tocá Calcular.'
+    };
+  }
+
+  /**
    * Igual que `normalizarCp` del Apps Script: 4 cifras (1416) o CPA (C1416ABC).
    * Devuelve las 4 cifras o null.
    */
@@ -121,6 +138,7 @@
   var api = {
     CLAVE: CLAVE,
     ERROR_CP: ERROR_CP,
+    faltaEnvio: faltaEnvio,
     normalizarCp: normalizarCp,
     opcionesValidas: opcionesValidas,
     aConvenir: aConvenir,

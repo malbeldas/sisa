@@ -420,8 +420,10 @@
     var r = actualizar();
     if (r.faltan.length) {
       var primero = K.camposPedidos(true).filter(function (c) { return r.errores[c]; })[0];
+      // Sin envío elegido se marca el grupo de opciones o el código postal (#99);
+      // el foco va al primer dato con error y, si no hay, al envío.
+      envio.marcarFalta(!primero);
       if (primero) entrada(primero).focus();
-      else document.getElementById('envio-cp').focus();
       return;
     }
     enviarPedido();

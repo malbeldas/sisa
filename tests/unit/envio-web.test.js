@@ -90,3 +90,25 @@ test('guarda solo el CP y la opción, y descarta lo roto', () => {
   assert.equal(E.leer('no es json'), null);
   assert.equal(E.leer('null'), null);
 });
+
+test('#99: con opciones a la vista y ninguna elegida, el error va al grupo', () => {
+  assert.deepEqual(E.faltaEnvio({ hayOpciones: true, cpEscrito: '1431' }),
+    { donde: 'opciones', texto: 'Elegí cómo querés recibir tu pedido.' });
+  // Aunque el campo tenga otro CP escrito sin calcular, las opciones que se ven mandan.
+  assert.equal(E.faltaEnvio({ hayOpciones: true, cpEscrito: '5000', conError: false }).donde, 'opciones');
+});
+
+test('#99: sin opciones, el error va al código postal y dice qué hacer', () => {
+  assert.deepEqual(E.faltaEnvio({ hayOpciones: false, cpEscrito: '' }),
+    { donde: 'cp', texto: 'Escribí tu código postal y tocá Calcular.' });
+  assert.deepEqual(E.faltaEnvio({ hayOpciones: false, cpEscrito: '  ' }),
+    { donde: 'cp', texto: 'Escribí tu código postal y tocá Calcular.' });
+  assert.deepEqual(E.faltaEnvio({ hayOpciones: false, cpEscrito: '1416' }),
+    { donde: 'cp', texto: 'Tocá Calcular para ver las opciones de envío.' });
+  assert.deepEqual(E.faltaEnvio(), { donde: 'cp', texto: 'Escribí tu código postal y tocá Calcular.' });
+});
+
+test('#99: calculando o con el error del CP a la vista, no se pisa el mensaje', () => {
+  assert.deepEqual(E.faltaEnvio({ hayOpciones: false, cpEscrito: '1416', calculando: true }), { donde: 'cp', texto: '' });
+  assert.deepEqual(E.faltaEnvio({ hayOpciones: false, cpEscrito: '14', conError: true }), { donde: 'cp', texto: '' });
+});
