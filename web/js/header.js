@@ -30,14 +30,42 @@
 
   /* ---------- Avisos de la franja ---------- */
 
+  // Cambio suave (#101): el aviso actual se funde hacia el lado de la flecha y
+  // recién después entra el nuevo (clases .anuncio--saliendo / .anuncio--entrando
+  // en sisa.css). Con "reducir movimiento" el cambio es directo. Si tocan otra
+  // flecha a mitad del fundido, se corta el anterior y se sigue desde ahí.
   var avisos = document.querySelectorAll('.anuncios__lista > li');
   var actual = 0;
-  function mostrarAviso(n) {
+  var espera = null;
+  var quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  var SALIDA_MS = 200; // --mov-medio
+  function limpiar(li) { li.classList.remove('anuncio--saliendo', 'anuncio--entrando'); li.removeAttribute('data-lado'); }
+  function mostrarAviso(n, lado) {
+    var anterior = avisos[actual];
     actual = (n + avisos.length) % avisos.length;
-    for (var i = 0; i < avisos.length; i++) avisos[i].hidden = i !== actual;
+    var nuevo = avisos[actual];
+    if (espera) { clearTimeout(espera); espera = null; }
+    function entrar() {
+      espera = null;
+      for (var i = 0; i < avisos.length; i++) { limpiar(avisos[i]); avisos[i].hidden = i !== actual; }
+      if (quieto && quieto.matches) return;
+      nuevo.setAttribute('data-lado', lado);
+      nuevo.classList.add('anuncio--entrando');
+    }
+    if (anterior.hidden || (quieto && quieto.matches)) { entrar(); return; }
+    limpiar(anterior);
+    anterior.setAttribute('data-lado', lado);
+    anterior.classList.add('anuncio--saliendo');
+    espera = setTimeout(entrar, SALIDA_MS);
   }
+  Array.prototype.forEach.call(avisos, function (li) {
+    li.addEventListener('animationend', function () { li.classList.remove('anuncio--entrando'); });
+  });
   Array.prototype.forEach.call(document.querySelectorAll('.anuncios__flecha'), function (b) {
-    b.addEventListener('click', function () { mostrarAviso(actual + Number(b.getAttribute('data-anuncio'))); });
+    b.addEventListener('click', function () {
+      var paso = Number(b.getAttribute('data-anuncio'));
+      mostrarAviso(actual + paso, paso > 0 ? 'siguiente' : 'anterior');
+    });
   });
 
   /* ---------- Categorías ---------- */

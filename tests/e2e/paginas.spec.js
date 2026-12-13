@@ -90,7 +90,10 @@ test.describe('escenario 2: políticas', () => {
   test('cambios: 5 días, con el texto del cliente', async ({ page }) => {
     await page.goto(`${ORIGEN}cambios.html`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cambios y devoluciones');
-    await expect(page.locator('main')).toContainText('dentro de los 5 días de haber recibido la prenda');
+    await expect(page.locator('main')).toContainText('dentro de los 5 días de haberlas recibido');
+    // #101: pasos como la política de Amelí y el Botón de arrepentimiento en la página.
+    await expect(page.locator('main ol li')).toHaveCount(3);
+    await expect(page.locator('main').getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveAttribute('href', 'arrepentimiento.html');
     await expect(page.locator('main').getByRole('link', { name: 'WhatsApp al 11 6424 4895' })).toHaveAttribute('href', 'https://wa.me/5491164244895');
   });
 
@@ -110,16 +113,11 @@ test.describe('escenario 2: políticas', () => {
 });
 
 for (const ruta of PAGINAS) {
-  test(`escenarios 3 y 4 en ${ruta}: arrepentimiento en la primera pantalla y pie completo`, async ({ page }) => {
+  test(`escenarios 3 y 4 en ${ruta}: arrepentimiento en el pie (no arriba, #101) y pie completo`, async ({ page }) => {
     await prepararSitio(page, api);
     await page.goto(`${ORIGEN}${ruta}`);
 
-    const boton = page.locator('.franja').getByRole('link', { name: 'Botón de arrepentimiento' });
-    await expect(boton).toBeVisible();
-    await expect(boton).toHaveAttribute('href', 'arrepentimiento.html');
-    const caja = await boton.boundingBox();
-    expect(caja.y + caja.height).toBeLessThanOrEqual(page.viewportSize().height);
-    expect(caja.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('body > .franja, header').getByRole('link', { name: 'Botón de arrepentimiento' })).toHaveCount(0);
 
     const pie = page.locator('footer#pie');
     await expect(pie.getByRole('heading', { name: 'Medios de pago' })).toBeVisible();
