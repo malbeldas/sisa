@@ -7,14 +7,14 @@
   <title>No encontramos esta página | SISA</title>
   <script>
     // #71: GitHub Pages sirve este archivo desde la raíz del sitio para cualquier
-    // dirección que no existe, también dentro de /pruebas/ o de subcarpetas. La
-    // <base> hace que los links, estilos y scripts relativos apunten a la carpeta
-    // del ambiente: la raíz del sitio (en github.io, la del repo) o su /pruebas/.
+    // dirección que no existe, también dentro de subcarpetas. La <base> hace que
+    // los links, estilos y scripts relativos apunten a la raíz del sitio (en
+    // github.io, la del repo). Desde #85 no hay sección /pruebas/ aparte.
     (function () {
       var ruta = location.pathname;
       var raiz = /\.github\.io$/.test(location.hostname) ? (ruta.match(/^\/[^/]+\//) || ['/'])[0] : '/';
       var base = document.createElement('base');
-      base.href = raiz + (/^pruebas(\/|$)/.test(ruta.slice(raiz.length)) ? 'pruebas/' : '');
+      base.href = raiz;
       document.head.appendChild(base);
     })();
   </script>

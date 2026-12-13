@@ -7,8 +7,9 @@
  * - AMBIENTE, SITIO_URL y WEBAPP_URL tienen el formato correcto.
  * - El access token de Mercado Pago es del ambiente (de prueba en pruebas,
  *   real en producción). Para saberlo puede consultar /users/me.
- * - SITIO_URL apunta al sitio del ambiente: producción en la raíz y pruebas
- *   en /pruebas/ (scripts/armar-sitio.js).
+ * - SITIO_URL no apunta a /pruebas/: desde #85 el sitio publica un solo
+ *   ambiente en la raíz (scripts/armar-sitio.js), así que una dirección con
+ *   /pruebas/ es de antes y los links de Mercado Pago y de los mails darían 404.
  * - La pestaña config tiene mail_avisos.
  * - Correo Argentino (#19): si la cotización con MiCorreo está activa o si se
  *   usa el precio fijo, y si faltan propiedades de MiCorreo a medio cargar.
@@ -39,12 +40,8 @@ function revisarAmbiente(propiedades, valoresConfig) {
       if (!(err instanceof ErrorPago)) throw err;
       errores.push(err.message);
     }
-    var enPruebas = /\/pruebas\/$/.test(config.sitioUrl);
-    if (config.ambiente === 'pruebas' && !enPruebas) {
-      errores.push('SITIO_URL tiene que ser la dirección del sitio de pruebas, terminada en /pruebas/.');
-    }
-    if (config.ambiente === 'produccion' && config.sitioUrl.indexOf('/pruebas/') !== -1) {
-      errores.push('SITIO_URL apunta al sitio de pruebas: en producción va la dirección de la tienda.');
+    if (config.sitioUrl.indexOf('/pruebas/') !== -1) {
+      errores.push('SITIO_URL apunta a /pruebas/, que ya no existe: va la dirección del sitio, en la raíz (por ejemplo https://malbeldas.github.io/sisa/).');
     }
   }
 

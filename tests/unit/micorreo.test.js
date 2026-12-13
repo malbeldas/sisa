@@ -335,7 +335,7 @@ test('Revisar planilla: el paquete vacío no es error; a medio cargar o fuera de
 
 test('Revisar ambiente: dice si el correo se cotiza en línea o con precio fijo, sin mostrar la clave', () => {
   const props = (v) => ({ getProperty: (k) => (k in v ? v[k] : null) });
-  const base = { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/pruebas/', WEBAPP_URL: 'https://script.google.com/macros/s/AK/exec' };
+  const base = { MP_ACCESS_TOKEN: 'TEST-1', AMBIENTE: 'pruebas', SITIO_URL: 'https://sisa.test/', WEBAPP_URL: 'https://script.google.com/macros/s/AK/exec' };
   const config = [...CONFIG, ['mail_avisos', 'avisos@ejemplo.test']];
 
   let r = gs.revisarAmbiente(props(base), config);

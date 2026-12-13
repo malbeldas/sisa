@@ -2,7 +2,7 @@
  * Configuración del sitio para probarlo en local (python3 -m http.server -d web).
  *
  * Al publicar, scripts/armar-sitio.js reescribe este archivo con los datos de
- * ambientes.json: producción en la raíz y pruebas en /pruebas/ (#18).
+ * ambientes.json: el ambiente de `publicar`, en la raíz (#85).
  *
  * - apiUrl: la URL /exec del Web App de Apps Script del ambiente. No es un
  *   secreto: el navegador la usa igual.

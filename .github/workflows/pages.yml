@@ -1,5 +1,5 @@
 # Publica el sitio estático en GitHub Pages (SPEC §6, #35 y #18):
-# producción en la raíz y pruebas en /pruebas/, con la apiUrl de ambientes.json.
+# un solo ambiente en la raíz (`publicar` de ambientes.json, #85), con su apiUrl.
 # Requiere Settings > Pages > Source: GitHub Actions.
 # Dos jobs (build y deploy), como el workflow de ejemplo de GitHub: así, volver
 # a correr solo el deploy no sube el artefacto dos veces.
