@@ -12,20 +12,45 @@
 </head>
 <body>
   <a class="saltar" href="#contenido">Ir al contenido</a>
+  <!-- Franja (#16, #90): avisos que cambian solo con las flechas (WCAG 2.2.2)
+       y el Botón de arrepentimiento, visible en la primera pantalla. -->
   <div class="franja">
     <div class="franja__interior">
+      <div class="anuncios">
+        <button class="anuncios__flecha" type="button" aria-label="Aviso anterior" data-anuncio="-1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        <ul class="anuncios__lista" aria-live="polite">
+          <li>Retiro sin cargo en Villa del Parque</li>
+          <li hidden>Envíos a todo el país</li>
+          <li hidden>Cambios en 5 días</li>
+        </ul>
+        <button class="anuncios__flecha" type="button" aria-label="Aviso siguiente" data-anuncio="1"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      </div>
       <a href="arrepentimiento.html">Botón de arrepentimiento</a>
     </div>
   </div>
+  <!-- Header (#90): queda fijo arriba al scrollear. Desde 1024 px, menú con
+       Prendas y sus categorías (las agrega header.js); antes, botón Menú. -->
   <header class="header">
     <div class="header__interior">
+      <button id="abrir-menu" class="menu-boton" type="button" aria-haspopup="dialog" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Menú</span></button>
       <a class="logo" href="index.html" aria-label="SISA, ir al inicio">SISA</a>
+      <nav class="header__nav" aria-label="Principal">
+        <ul class="nav">
+          <li class="nav__prendas">
+            <a href="prendas.html">Prendas</a><button id="desplegar-categorias" class="nav__desplegar" type="button" aria-expanded="false" aria-controls="nav-categorias" aria-label="Tipos de prendas"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+            <ul id="nav-categorias" class="nav__categorias" hidden>
+              <li><a href="prendas.html">Todas las prendas</a></li>
+            </ul>
+          </li>
+          <li><a href="nosotras.html">Nosotras</a></li>
+          <li><a href="como-comprar.html">Cómo comprar</a></li>
+          <li><a href="preguntas-frecuentes.html">Preguntas frecuentes</a></li>
+          <li><a href="contacto.html">Contacto</a></li>
+        </ul>
+      </nav>
       <div class="header__acciones">
-        <nav aria-label="Principal">
-          <ul class="nav">
-            <li><a href="prendas.html">Prendas</a></li>
-          </ul>
-        </nav>
+        <!-- Lugar del buscador (#91). -->
+        <div id="header-buscador" class="header__buscador"></div>
         <button id="abrir-carrito" class="carrito-boton" type="button" aria-haspopup="dialog" aria-controls="carrito">
           Carrito <span class="carrito-boton__cantidad" aria-hidden="true">0</span>
         </button>
@@ -57,7 +82,7 @@
     <!-- Las 4 tarjetas esqueleto reservan el alto de las destacadas mientras
          llega el catálogo, para que lo de abajo no se mueva (#49). -->
     <section id="destacadas" class="seccion" aria-labelledby="destacadas-titulo">
-      <h2 id="destacadas-titulo" class="seccion__titulo">Algunas prendas</h2>
+      <h2 id="destacadas-titulo" class="seccion__titulo">Prendas destacadas</h2>
       <ul id="destacadas-grilla" class="grilla" aria-busy="true">
         <li class="card card--esqueleto" aria-hidden="true"><span class="esqueleto esqueleto--foto"></span><p class="card__nombre"><span class="esqueleto esqueleto--texto" style="width: 75%"></span></p><p class="card__precio"><span class="esqueleto esqueleto--texto" style="width: 40%"></span></p><p class="card__talles"><span class="esqueleto esqueleto--texto" style="width: 55%"></span></p></li>
         <li class="card card--esqueleto" aria-hidden="true"><span class="esqueleto esqueleto--foto"></span><p class="card__nombre"><span class="esqueleto esqueleto--texto" style="width: 75%"></span></p><p class="card__precio"><span class="esqueleto esqueleto--texto" style="width: 40%"></span></p><p class="card__talles"><span class="esqueleto esqueleto--texto" style="width: 55%"></span></p></li>
@@ -90,6 +115,7 @@
   <script src="js/envio-logica.js"></script>
   <script src="js/envio.js"></script>
   <script src="js/carrito.js"></script>
+  <script src="js/header.js"></script>
   <script src="js/contacto.js"></script>
   <script src="js/pie.js"></script>
 </body>

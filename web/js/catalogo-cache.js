@@ -20,6 +20,7 @@
  * `obtener({ alDatos(prendas, { guardado }), alConfirmado(prendas), alError(e), alDemorar() })`.
  * `alConfirmado` (opcional): el servidor trajo lo mismo que se dibujó como
  * guardado; no hace falta redibujar, pero ya se pueden guardar ajustes.
+ * `guardado()`: lo guardado o ya traído en la página, o null; no pide nada (#90).
  * Va después de ambiente.js y espera.js. No escribe en la consola.
  */
 (function (raiz) {
@@ -116,7 +117,14 @@
       });
     }
 
-    return { obtener: obtener };
+    /** Lo guardado (o lo que la página ya trajo), sin pedir nada: para el menú (#90). */
+    function guardado() {
+      if (llamada && llamada.fin !== null) return llamada.prendas;
+      var g = leerGuardado();
+      return g ? g.prendas : null;
+    }
+
+    return { obtener: obtener, guardado: guardado };
   }
 
   var api = { VENCE_MS: VENCE_MS, FRESCO_MS: FRESCO_MS, CLAVE_BASE: CLAVE_BASE, leer: leer, serializar: serializar, iguales: iguales, crear: crear };
@@ -139,5 +147,5 @@
     pedir: raiz.SisaEspera.pedir,
     ahora: function () { return Date.now(); }
   });
-  raiz.SisaCatalogoCache = { obtener: instancia.obtener };
+  raiz.SisaCatalogoCache = { obtener: instancia.obtener, guardado: instancia.guardado };
 })(typeof window !== 'undefined' ? window : globalThis);
