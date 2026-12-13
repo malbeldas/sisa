@@ -231,3 +231,21 @@ test('?categoria= que solo trae el catálogo nuevo del servidor', async ({ page 
   await expect(page.locator('#grilla .card')).toHaveCount(1);
   await expect(page).toHaveURL(/prendas\.html\?categoria=faldas$/);
 });
+
+// #101: con "Cambios" en el menú, a 1024 px (el corte de escritorio) nada desborda y
+// cada link va en un renglón, también con la fuente de respaldo (si Jost no carga, la
+// fila del menú pasa abajo en vez de desbordar).
+for (const conFuentes of [true, false]) {
+  test(`menú a 1024 px ${conFuentes ? 'con Jost' : 'con la fuente de respaldo'}: sin desborde y links en un renglón`, async ({ page }) => {
+    test.skip(celular(page), 'solo escritorio');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    if (!conFuentes) await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await prepararSitio(page, CATALOGO);
+    await page.goto(`${ORIGEN}index.html`);
+    await expect(page.locator('.header__nav')).toBeVisible();
+    expect(await sinScrollHorizontal(page)).toBe(true);
+    for (const a of await page.locator('.header__nav .nav > li > a').all()) {
+      expect((await a.boundingBox()).height).toBeLessThanOrEqual(44);
+    }
+  });
+}

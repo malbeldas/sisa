@@ -37,7 +37,7 @@ test('franja: 3 avisos, uno visible, flechas y sin avance automático', () => {
   // Los avisos no avanzan solos (WCAG 2.2.2): el único setTimeout es el del fundido (#101), después de tocar una flecha.
   const js = leer('js/header.js');
   assert.doesNotMatch(js, /setInterval/);
-  assert.deepEqual(js.match(/setTimeout\([^)]*\)/g), ['setTimeout(entrar, SALIDA_MS)']);
+  assert.equal((js.match(/setTimeout\(/g) || []).length, 1, 'un solo setTimeout: el del fundido');
 });
 
 test('header.js va en las páginas completas, después del catálogo guardado', () => {

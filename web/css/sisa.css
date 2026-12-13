@@ -132,7 +132,11 @@ html { scroll-padding-top: 80px; }
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 20px; /* 24 → 20 en #101, para que entre Cambios a 1024 y 1280 px */
+  /* #101: cada link en un renglón (nowrap). Si con otra fuente (la de respaldo,
+     si no carga Jost) no entra, la fila pasa abajo en vez de desbordar. */
+  flex-wrap: wrap;
+  column-gap: 20px;
+  row-gap: 0;
 }
 .nav a {
   min-height: 44px;
@@ -177,7 +181,7 @@ html { scroll-padding-top: 80px; }
 }
 @media (min-width: 1024px) {
   .menu-boton { display: none; }
-  .header__nav { display: block; flex: 1; }
+  .header__nav { display: block; flex: 1; min-width: 0; }
   .header__interior { gap: 40px; }
 }
 
@@ -341,7 +345,7 @@ html { scroll-padding-top: 80px; }
 }
 @media (min-width: 1280px) {
   .buscador-lupa { display: none; }
-  .buscador { display: flex; align-items: center; position: relative; width: 240px; }
+  .buscador { display: flex; align-items: center; position: relative; width: 220px; } /* 240 → 220 en #101, por Cambios en el menú */
   .buscador__cerrar { display: none; }
   .buscador__sugerencias { left: auto; width: 360px; margin-top: 4px; }
 }
