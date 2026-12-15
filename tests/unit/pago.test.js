@@ -106,6 +106,27 @@ function entorno({ lockLibre = true, variantes = VARIANTES, config = CONFIG } = 
   cargar('pedidos', [CAB_PEDIDOS]);
   cargar('items_pedido', [CAB_ITEMS]);
 
+  libro.getId = () => 'libro-de-prueba';
+  libro.hojas.forEach((h, i) => { h.getSheetId = () => 100 + i; });
+  const lotes = [];
+  const sheets = {
+    Spreadsheets: {
+      batchUpdate({ requests }, id) {
+        assert.equal(id, libro.getId());
+        lotes.push(plano(requests));
+        // Como Sheets, validar todo antes de aplicar la primera celda.
+        const cambios = requests.map(({ updateCells: cambio }) => {
+          assert.equal(cambio.fields, 'userEnteredValue');
+          const { sheetId, rowIndex, columnIndex } = cambio.start;
+          const hoja = libro.hojas.find(h => h.getSheetId() === sheetId);
+          assert.ok(hoja && rowIndex > 0 && columnIndex >= 0);
+          const v = cambio.rows[0].values[0].userEnteredValue;
+          return () => hoja.escribir(rowIndex + 1, columnIndex + 1, v.stringValue ?? v.numberValue);
+        });
+        cambios.forEach(aplicar => aplicar());
+      },
+    },
+  };
   const pagos = {};
   const llamadas = [];
   const logs = [];
@@ -114,6 +135,7 @@ function entorno({ lockLibre = true, variantes = VARIANTES, config = CONFIG } = 
   const respuesta = (codigo, cuerpo) => ({ getResponseCode: () => codigo, getContentText: () => JSON.stringify(cuerpo) });
   const registrar = (...m) => logs.push(m.join(' '));
   const ctx = cargarAppsScript({
+    Sheets: sheets,
     SpreadsheetApp: spreadsheetAppFalso(libro),
     PropertiesService: {
       getScriptProperties: () => ({
@@ -167,7 +189,7 @@ function entorno({ lockLibre = true, variantes = VARIANTES, config = CONFIG } = 
   };
   const stock = () => Object.fromEntries(libro.getSheetByName('variantes').valores().slice(1).map((f) => [f[0], f[4]]));
   const consultas = () => llamadas.filter((l) => l.url.includes('/v1/payments/'));
-  return { ctx, libro, pagos, llamadas, logs, mails, lock, pedidos, crearPedido, avisar, pagar, stock, consultas };
+  return { ctx, libro, lotes, pagos, llamadas, logs, mails, lock, pedidos, crearPedido, avisar, pagar, stock, consultas };
 }
 
 test('escenario 1: pago aprobado según la API: el pedido queda pagado y baja el stock de cada prenda y talle', () => {
@@ -584,25 +606,84 @@ test('SPEC §7.2: un rechazo tardío de otra tarjeta no revierte la aprobación'
   assert.equal(aLaClienta(e).length, 1);
 });
 
-// Diagnóstico P0. No convierte el estado parcial en un resultado esperado.
-test('SPEC §7.2: un corte en la segunda variante no duplica el primer descuento al reintentar', (t) => {
+test('SPEC §7.2: si falla la segunda variante, se reintenta el lote completo una sola vez', () => {
   const e = entorno();
   const pedido = e.crearPedido([{ variante_id: 'P1-S', cantidad: 1 }, { variante_id: 'P2-L', cantidad: 1 }]);
   e.pagar('2300', pedido);
-  const hoja = e.libro.getSheetByName('variantes');
-  const original = hoja.getRange.bind(hoja);
-  let escrituras = 0;
-  hoja.getRange = (...args) => {
-    if (args[1] === 5 && ++escrituras === 2) throw new Error('Corte simulado');
-    return original(...args);
+  const api = e.ctx.Sheets.Spreadsheets;
+  const guardar = api.batchUpdate;
+  const inicial = e.stock();
+  api.batchUpdate = (lote, id) => {
+    // La segunda variante hace inválido el lote, después de validar las otras celdas.
+    lote.requests[3].updateCells.start.sheetId = -1;
+    guardar(lote, id);
   };
   assert.deepEqual(e.avisar('2300'), { ok: false, error: 'error_interno' });
-  hoja.getRange = original;
-  assert.equal(escrituras, 2);
-  assert.deepEqual(e.avisar('2300'), { ok: true });
-  assert.equal(e.stock()['P1-S'], 1);
+  assert.equal(e.lotes.length, 1);
+  assert.equal(e.lotes[0].length, 4);
+  assert.deepEqual(e.pedidos()[0], pedido);
+  assert.deepEqual(e.stock(), inicial);
+  assert.equal(e.mails.length, 0);
+  api.batchUpdate = guardar;
+  for (let i = 0; i < 2; i++) assert.deepEqual(e.avisar('2300'), { ok: true });
+  assert.equal(e.lotes.length, 2);
+  assert.equal(e.pedidos()[0].estado, 'pagado');
+  assert.equal(e.pedidos()[0].mp_payment_id, '2300');
+  assert.deepEqual(e.stock(), { 'P1-S': 1, 'P1-M': 4, 'P2-L': 2 });
+  assert.equal(avisos(e).length, 1);
+  assert.equal(aLaClienta(e).length, 1);
   assert.equal(e.lock.tomado, e.lock.liberado);
-  if (e.stock()['P2-L'] !== 2 || e.mails.length !== 2) {
-    t.diagnostic('P0 pendiente de conciliación: ' + JSON.stringify({ estado: e.pedidos()[0].estado, stock: e.stock(), avisos: e.mails.length }));
+});
+
+test('SPEC §7.2: respuesta perdida después del lote, confirma por lectura y avisa una sola vez', () => {
+  const e = entorno();
+  const pedido = e.crearPedido();
+  const id = '123456789012345';
+  e.pagar(id, pedido);
+  const api = e.ctx.Sheets.Spreadsheets;
+  const guardar = api.batchUpdate;
+  api.batchUpdate = (lote, libro) => {
+    guardar(lote, libro);
+    throw new Error('Respuesta perdida');
+  };
+  api.Values = {
+    batchGet(libro, opciones) {
+      assert.equal(libro, e.libro.getId());
+      assert.deepEqual(plano(opciones.ranges), ['pedidos!C2', 'pedidos!P2']);
+      assert.equal(e.lock.tomado, e.lock.liberado + 1);
+      const [p] = e.pedidos();
+      return { valueRanges: [{ values: [[p.estado]] }, { values: [[p.mp_payment_id]] }] };
+    },
+  };
+  assert.deepEqual(e.avisar(id), { ok: true });
+  assert.deepEqual(e.avisar(id), { ok: true });
+  assert.equal(e.lotes.length, 1);
+  assert.equal(e.pedidos()[0].mp_payment_id, id);
+  assert.deepEqual(e.stock(), { 'P1-S': 0, 'P1-M': 4, 'P2-L': 2 });
+  assert.equal(avisos(e).length, 1);
+  assert.equal(aLaClienta(e).length, 1);
+});
+
+test('SPEC §7.4: si no se confirma el pago exacto, no manda avisos ni filtra el error del proveedor', () => {
+  for (const lectura of [['pagado', '999'], ['pendiente_pago', '2301'], null]) {
+    const e = entorno();
+    const pedido = e.crearPedido();
+    e.pagar('2301', pedido);
+    const api = e.ctx.Sheets.Spreadsheets;
+    api.batchUpdate = () => { throw new Error(CLIENTA.email + TOKEN); };
+    api.Values = { batchGet: () => {
+      if (!lectura) throw new Error(CLIENTA.email + TOKEN);
+      return { valueRanges: lectura.map(v => ({ values: [[v]] })) };
+    } };
+    assert.deepEqual(e.avisar('2301'), { ok: false, error: 'error_interno' });
+    assert.deepEqual(e.pedidos()[0], pedido);
+    assert.equal(e.mails.length, 0);
+    assert.equal(e.lock.tomado, e.lock.liberado);
+    for (const dato of [TOKEN, CLIENTA.email]) assert.ok(!e.logs.join(' ').includes(dato));
   }
+});
+
+test('el manifiesto habilita Sheets v4 para guardar pagos', () => {
+  const servicios = require('../../apps-script/appsscript.json').dependencies.enabledAdvancedServices;
+  assert.ok(servicios.some(s => s.userSymbol === 'Sheets' && s.serviceId === 'sheets' && s.version === 'v4'));
 });
