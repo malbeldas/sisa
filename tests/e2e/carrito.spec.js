@@ -103,7 +103,11 @@ test('escenario 3: "Quitar" saca la prenda y el subtotal se actualiza', async ({
 
   await page.getByRole('button', { name: 'Quitar Remera de lino, Negro, talle S' }).click();
   await expect(lineas(page)).toHaveCount(1);
-  await expect(panel(page)).not.toContainText('Remera de lino');
+  // El anuncio accesible conserva el nombre quitado. Comprobarlo aparte de las líneas.
+  await expect(lineas(page)).not.toContainText('Remera de lino');
+  await expect(lineas(page)).toContainText('Pantalón recto');
+  await expect(panel(page).getByRole('status').filter({ hasText: 'Quitaste' }))
+    .toHaveText('Quitaste Remera de lino, Negro, talle S del carrito.');
   await expect(subtotal(page)).toHaveText('$ 41.000');
   await expect(page.getByRole('heading', { name: 'Tu carrito' })).toBeFocused();
   expect(await guardado(page)).toEqual([item('P2', 'P2-L', 1)]);
