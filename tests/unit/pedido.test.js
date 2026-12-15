@@ -553,3 +553,41 @@ test('#19 un pedido con moto o retiro en CABA no llama a MiCorreo', () => {
   assert.equal(e.post(cuerpo()).ok, true);
   assert.equal(e.orden.includes('micorreo'), false);
 });
+
+test('SPEC §7.1: cambio de precio y tarifa entre carrito y checkout coincide en planilla, ítems y preferencia', () => {
+  const e = entorno();
+  const solicitud = cuerpo({
+    items: [{ variante_id: 'P1-S', cantidad: 2, precio: 25000 }],
+    envio: { cp: '5000', opcion: 'correo_sucursal', precio: 7000 },
+    total: 57000,
+  });
+  e.libro.getSheetByName('productos').getRange(2, 5).setValue(26000);
+  e.libro.getSheetByName('config').getRange(3, 2).setValue(7800);
+  assert.equal(e.post(solicitud).ok, true);
+  const p = fila(CAB_PEDIDOS, e.hoja('pedidos')[1]);
+  const item = fila(CAB_ITEMS, e.hoja('items_pedido')[1]);
+  assert.equal(item.pedido_id, p.id);
+  assert.equal(item.precio_unitario_snapshot, 26000);
+  assert.equal(item.cantidad, 2);
+  assert.deepEqual([p.subtotal, p.precio_envio, p.total], [52000, 7800, 59800]);
+  const [pref] = e.llamadas.filter(l => l.url.endsWith('/checkout/preferences'));
+  assert.equal(pref.cuerpo.external_reference, p.id);
+  assert.equal(pref.cuerpo.items.reduce((s, i) => s + i.quantity * i.unit_price, 0), p.total);
+});
+
+test('SPEC §7.1: al agotarse una sola línea del carrito no queda un pedido parcial ni se inicia el pago', () => {
+  const e = entorno();
+  const carrito = cuerpo();
+  const stock = e.libro.getSheetByName('variantes').getRange(4, 5);
+  stock.setValue(0);
+  assert.deepEqual(e.post(carrito), { ok: false, error: 'sin_stock' });
+  assert.equal(e.hoja('pedidos').length, 1);
+  assert.equal(e.hoja('items_pedido').length, 1);
+  assert.equal(e.llamadas.length, 0);
+  stock.setValue(1);
+  assert.equal(e.post(carrito).ok, true);
+  assert.equal(e.hoja('pedidos').length, 2);
+  assert.equal(e.hoja('items_pedido').length, 3);
+  assert.equal(e.llamadas.length, 1);
+  assert.equal(e.hoja('variantes')[3][4], 1);
+});
