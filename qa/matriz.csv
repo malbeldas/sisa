@@ -1,0 +1,21 @@
+﻿Requisito;Uso;Objetivo;Caso;Automatización relacionada;Alcance;Estado automático;Manual;Evidencia
+SPEC §4 · #92;CU-001;Abrir una categoría;QA-001;tests/e2e/categorias.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4;CU-002;Filtrar y ordenar;QA-002;tests/e2e/catalogo.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #91;CU-003;Encontrar por nombre;QA-003;tests/e2e/buscador.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4;CU-004;Elegir una variante;QA-004;tests/e2e/colores.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §7.1;CU-005;Revisar cantidades;QA-005;tests/e2e/carrito.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4;CU-006;Cotizar correo;QA-006;tests/e2e/envio.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §3;CU-007;Retirar sin cargo;QA-007;tests/e2e/checkout.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #30;CU-008;Coordinar moto;QA-008;tests/e2e/checkout.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #99;CU-009;Localizar la entrega faltante;QA-009;tests/e2e/errores.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §7.4;CU-010;Corregir el correo;QA-010;tests/e2e/checkout.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §7.1;CU-011;Verificar el total registrado;QA-011;tests/unit/pedido.test.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #51;CU-012;Esperar confirmación;QA-012;tests/e2e/reconsulta.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §7.2;CU-013;Evitar doble descuento;QA-013;tests/unit/pago.test.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #59;CU-014;Verificar destinatarios;QA-014;tests/unit/pago.test.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #101;CU-015;Encontrar arrepentimiento;QA-015;tests/e2e/header.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4;CU-016;Recibir un código;QA-016;tests/e2e/arrepentimiento.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4;CU-017;Recuperar el listado;QA-017;tests/e2e/catalogo.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #91;CU-018;Buscar con teclado;QA-018;tests/e2e/buscador.spec.js;Parcial;Verificar por commit;Pendiente;Pendiente
+SPEC §4 · #91;CU-019;Conservar el acento al recortar;QA-019;tests/unit/buscador-web.test.js;Total;Propuesto en PR #103;Pendiente;Pendiente
+SPEC §4 · #91;CU-020;Generar enlace con emoji;QA-020;tests/unit/buscador-web.test.js;Total;Propuesto en PR #103;Pendiente;Pendiente
