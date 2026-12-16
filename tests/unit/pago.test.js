@@ -665,7 +665,8 @@ test('SPEC §7.2: respuesta perdida después del lote, confirma por lectura y av
 });
 
 test('SPEC §7.4: si no se confirma el pago exacto, no manda avisos ni filtra el error del proveedor', () => {
-  for (const lectura of [['pagado', '999'], ['pendiente_pago', '2301'], null]) {
+  // 'vacia': la API devuelve rangos sin `values` (celdas vacías).
+  for (const lectura of [['pagado', '999'], ['pendiente_pago', '2301'], null, 'vacia']) {
     const e = entorno();
     const pedido = e.crearPedido();
     e.pagar('2301', pedido);
@@ -673,6 +674,7 @@ test('SPEC §7.4: si no se confirma el pago exacto, no manda avisos ni filtra el
     api.batchUpdate = () => { throw new Error(CLIENTA.email + TOKEN); };
     api.Values = { batchGet: () => {
       if (!lectura) throw new Error(CLIENTA.email + TOKEN);
+      if (lectura === 'vacia') return { valueRanges: [{}, {}] };
       return { valueRanges: lectura.map(v => ({ values: [[v]] })) };
     } };
     assert.deepEqual(e.avisar('2301'), { ok: false, error: 'error_interno' });
