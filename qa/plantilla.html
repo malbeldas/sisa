@@ -75,6 +75,7 @@
     }
     label {
       display: inline-block;
+      max-width: 100%;
     }
     code {
       overflow-wrap: anywhere;
@@ -112,7 +113,7 @@
   <button id="save">Guardar copia JSON</button>
   <button id="report">Informe CSV</button>
   <button id="fresh">Nueva ejecución</button>
-  <p>Recuperar copia <input id="upload" type="file" accept=".json" /></p>
+  <p><label>Recuperar copia <input id="upload" type="file" accept=".json" /></label></p>
   <strong id="warning" role="alert"></strong>
   <p id="stats" aria-live="polite"></p>
   <input id="query" placeholder="Buscar caso o requisito" aria-label="Buscar" />
