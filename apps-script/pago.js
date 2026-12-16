@@ -1,3 +1,44 @@
+// Sheets aplica todas las celdas o ninguna. No reescribir filas completas:
+// contienen datos de la clienta y campos ajenos al pago.
+function celdaLotePago(hoja, fila, columna, valor) {
+  var dato = typeof valor === 'number' ? { numberValue: valor } : { stringValue: String(valor) };
+  return { updateCells: {
+    start: { sheetId: hoja.getSheetId(), rowIndex: fila - 1, columnIndex: columna - 1 },
+    rows: [{ values: [{ userEnteredValue: dato }] }],
+    fields: 'userEnteredValue'
+  } };
+}
+
+function guardarAprobacion(libro, pedidos, fila, idPago, variantes, cambios) {
+  var columnas = encabezados('pedidos');
+  var estado = columnas.indexOf('estado');
+  var pago = columnas.indexOf('mp_payment_id');
+  var colStock = encabezados('variantes').indexOf('stock') + 1;
+  var requests = [
+    celdaLotePago(pedidos, fila, estado + 1, 'pagado'),
+    celdaLotePago(pedidos, fila, pago + 1, idPago)
+  ];
+  cambios.forEach(function (c) {
+    requests.push(celdaLotePago(variantes, c.fila, colStock, c.stock));
+  });
+  try {
+    Sheets.Spreadsheets.batchUpdate({ requests: requests }, libro.getId());
+  } catch (err) {
+    // Si se perdió la respuesta después del commit, confirmar bajo el mismo
+    // lock antes de emitir avisos. Leer solo las dos columnas de control.
+    try {
+      var rango = function (col) { return 'pedidos!' + String.fromCharCode(65 + col) + fila; };
+      var lectura = Sheets.Spreadsheets.Values.batchGet(libro.getId(), {
+        ranges: [rango(estado), rango(pago)], valueRenderOption: 'UNFORMATTED_VALUE'
+      }).valueRanges;
+      if (lectura[0].values[0][0] === 'pagado' && String(lectura[1].values[0][0]) === idPago) return;
+    } catch (ignorado) {
+      // Nunca registrar mensajes del proveedor (SPEC §7.4).
+    }
+    throw new Error('No se pudo confirmar el lote de pago.');
+  }
+}
+
 /**
  * Acción `webhook_mp` (SPEC §4, issue #13).
  *
@@ -200,23 +241,19 @@ function registrarPagoMp(parametros, cuerpo) {
     var items = itemsDeUnPedido(valoresItems, idPedido);
     var stock = descontarStock(hojaVariantes.getDataRange().getValues(), items);
 
-    // Primero el estado: si algo falla después, un aviso repetido no vuelve
-    // a descontar (SPEC §7.2, issue #13 escenario 4).
-    escribir('estado', 'pagado');
-    escribir('mp_payment_id', celdaTexto(idPago));
-    var colStock = encabezados('variantes').indexOf('stock') + 1;
-    stock.cambios.forEach(function (c) { hojaVariantes.getRange(c.fila, colStock).setValue(c.stock); });
+    SpreadsheetApp.flush();
+    guardarAprobacion(libro, hojaPedidos, fila, idPago, hojaVariantes, stock.cambios);
     if (stock.faltantes.length) {
       console.warn('Pedido ' + idPedido + ' pagado sin stock suficiente de ' + stock.faltantes.join(', ') +
         ': hay que devolver el dinero de lo que falta.');
     }
-    // Apps Script junta las escrituras y las aplica al terminar: sin flush, otro
-    // aviso que tome el lock leería el estado y el stock viejos (SPEC §7.2).
-    SpreadsheetApp.flush();
     // El pedido ya quedó pagado: si leer los datos del mail falla, no se
     // responde error (Mercado Pago reintentaría y el mail igual no saldría).
     try {
       aviso = { datos: datosAvisoPedido(hojaPedidos, fila, valoresItems, idPedido), faltantes: stock.faltantes };
+      // SpreadsheetApp puede conservar en caché la fila previa al lote.
+      aviso.datos.pedido.estado = 'pagado';
+      aviso.datos.pedido.mp_payment_id = idPago;
     } catch (err) {
       console.error('Pedido ' + idPedido + ' pagado sin mail de aviso: no se pudieron leer sus datos (' + (err && err.name) + ').');
     }
