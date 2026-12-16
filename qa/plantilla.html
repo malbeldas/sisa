@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>SISA · Pruebas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1080px;
+      padding: 4%;
+      color: #4a342a;
+      background: #f5f1ea;
+      font: 16px/1.55 system-ui;
+    }
+    h1,
+    h2,
+    summary {
+      font-family: Italiana, Georgia, serif;
+      font-weight: 400;
+    }
+    h1 {
+      font-size: 42px;
+      letter-spacing: 3px;
+      margin: 0;
+    }
+    section,
+    details {
+      padding: 18px;
+      background: white;
+      margin: 12px 0;
+      border-radius: 2px;
+    }
+    summary {
+      font-size: 21px;
+      cursor: pointer;
+    }
+    small {
+      font: 14px system-ui;
+      color: #7d5a44;
+      display: block;
+      margin: 6px 0;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      max-width: 100%;
+      border: 1px solid #7d5a44;
+      padding: 9px;
+      background: white;
+      color: inherit;
+      margin: 4px 0;
+      border-radius: 2px;
+    }
+    button {
+      background: #4a342a;
+      color: white;
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+    }
+    #stats {
+      padding: 16px;
+      background: #4a342a;
+      color: white;
+    }
+    li {
+      margin: 12px 0;
+    }
+    label {
+      display: inline-block;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    strong {
+      color: #b3261e;
+    }
+  </style>
+  <h1>SISA</h1>
+  CONTROL DE CALIDAD · BASE 4ebfd12
+  <h2>Revisión de la tienda</h2>
+  <p>
+    Usá solo datos ficticios. No compres, pagues ni envíes correos. Si faltan
+    las condiciones de prueba, elegí Bloqueado. Guardá una copia antes de
+    cambiar de equipo o archivo.
+  </p>
+  <section id="meta"></section>
+  <button id="save">Guardar copia JSON</button>
+  <button id="report">Informe CSV</button>
+  <button id="fresh">Nueva ejecución</button>
+  <p>Recuperar copia <input id="upload" type="file" accept=".json" /></p>
+  <strong id="warning" role="alert"></strong>
+  <p id="stats" aria-live="polite"></p>
+  <input id="query" placeholder="Buscar caso o requisito" aria-label="Buscar" />
+  <span id="filters"></span>
+  <div id="list"></div>
+  <script>
+    const cases = '__CASOS__';
+    const $ = (id) => document.getElementById(id),
+      states = ['Pendiente', 'Aprobado', 'Fallido', 'Bloqueado'],
+      key = 'sisa.qa.v1',
+      fields = ['Versión', 'Ambiente', 'Commit'],
+      notes = ['Resultado obtenido', 'Observaciones', 'Evidencia'],
+      esc = (x) =>
+        String(x ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('"', '&quot;');
+    let db = {};
+    try {
+      db = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      $('warning').textContent =
+        'Guardado local no disponible. Exportá una copia.';
+    }
+    function persist() {
+      try {
+        localStorage.setItem(key, JSON.stringify(db));
+      } catch {
+        $('warning').textContent =
+          'Exportá una copia. Falló el guardado local.';
+      }
+    }
+    const options = (a) => a.map((s) => '<option>' + s + '</option>').join('');
+    for (const [k, t, v] of [
+      ['mod', 'Módulo', cases.map((c) => c.mod)],
+      ['p', 'Prioridad', cases.map((c) => c.p)],
+      ['status', 'Estado', states],
+    ]) {
+      $('filters').insertAdjacentHTML(
+        'beforeend',
+        ' <select id="' +
+          k +
+          '" aria-label="' +
+          t +
+          '"><option value="">' +
+          t +
+          '</option>' +
+          options([...new Set(v)]) +
+          '</select>',
+      );
+      $(k).onchange = render;
+    }
+
+    function meta() {
+      $('meta').innerHTML = fields
+        .map(
+          (k) =>
+            '<label>' + k + '<br><input value="' + esc(db[k]) + '"></label>',
+        )
+        .join(' ');
+      $('meta')
+        .querySelectorAll('input')
+        .forEach(
+          (el, i) =>
+            (el.oninput = () => {
+              db[fields[i]] = el.value;
+              persist();
+            }),
+        );
+    }
+    function status(c) {
+      return db[c.id]?.estado || states[0];
+    }
+    function render() {
+      $('stats').innerHTML =
+        'Manual · ' +
+        states
+          .map((s) => s + ' ' + cases.filter((c) => status(c) === s).length)
+          .join(' / ') +
+        '<br>Automatización relacionada · ' +
+        cases.filter((c) => c.auto === 'Total').length +
+        ' totales · ' +
+        cases.filter((c) => c.auto === 'Parcial').length +
+        ' parciales · ver alcance por caso';
+      $('list').replaceChildren();
+      for (const c of cases) {
+        const r = db[c.id] || {};
+        if (
+          ['mod', 'p', 'status'].some(
+            (k) =>
+              $(k).value && $(k).value !== (k === 'status' ? status(c) : c[k]),
+          ) ||
+          !JSON.stringify(c)
+            .toLowerCase()
+            .includes($('query').value.toLowerCase())
+        )
+          continue;
+        const d = document.createElement('details');
+        d.innerHTML =
+          '<summary><small>' +
+          c.id +
+          ' · ' +
+          c.mod +
+          ' · ' +
+          c.p +
+          ' · ' +
+          status(c) +
+          '</small>' +
+          c.title +
+          '</summary><p>' +
+          c.cu +
+          ' · ' +
+          c.actor +
+          ' · ' +
+          c.ref +
+          '</p><b>Antes de empezar</b> · ' +
+          c.data +
+          '<ol>' +
+          c.steps
+            .map(
+              ([a, b]) => '<li>' + a + '<br><b>Esperá ver</b> · ' + b + '</li>',
+            )
+            .join('') +
+          '</ol>Al terminar · ' +
+          c.steps.at(-1)[1] +
+          '<p>Alternativa · ' +
+          c.alt +
+          '<br>Excepción · ' +
+          c.exc +
+          '</p><small>' +
+          c.auto +
+          ' · ' +
+          c.result +
+          '</small><code>' +
+          c.test +
+          '</code><p>Sin datos personales. Indicá una referencia de evidencia para aprobar.</p>' +
+          notes
+            .map(
+              (k) =>
+                '<label style="display:block">' +
+                k +
+                '<textarea>' +
+                esc(r[k]) +
+                '</textarea></label>',
+            )
+            .join('') +
+          'Estado <select aria-label="Estado de ' +
+          c.id +
+          '">' +
+          options(states) +
+          '</select>';
+        const sel = d.querySelector('select');
+        sel.value = status(c);
+        d.querySelectorAll('textarea').forEach(
+          (el, i) =>
+            (el.oninput = () => {
+              r[notes[i]] = el.value;
+              db[c.id] = r;
+              if (r.estado === states[1] && !r.Evidencia?.trim()) {
+                r.estado = states[0];
+                persist();
+                render();
+              } else persist();
+            }),
+        );
+        sel.onchange = () => {
+          if (sel.value === states[1] && !r.Evidencia?.trim()) {
+            alert('Falta evidencia');
+            sel.value = status(c);
+            return;
+          }
+          r.estado = sel.value;
+          db[c.id] = r;
+          persist();
+          render();
+        };
+        $('list').append(d);
+      }
+      if (!$('list').children.length)
+        $('list').textContent = 'Sin coincidencias';
+    }
+    $('query').oninput = render;
+    function download(name, s) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([s]));
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    $('save').onclick = () =>
+      download('SISA.json', JSON.stringify({ schema: 1, db }));
+    $('report').onclick = () =>
+      download(
+        'SISA.csv',
+        '\ufeff' +
+          [
+            [
+              ...fields,
+              'Caso',
+              'Objetivo',
+              'Estado',
+              ...notes,
+              'Automático',
+              'Referencia',
+            ],
+            ...cases.map((c) => [
+              ...fields.map((k) => db[k]),
+              c.id,
+              c.title,
+              status(c),
+              ...notes.map((k) => db[c.id]?.[k]),
+              c.result,
+              c.test,
+            ]),
+          ]
+            .map((row) =>
+              row
+                .map(
+                  (x) =>
+                    '"' +
+                    String(x ?? '')
+                      .replace(/^([\s]*[=+@-])/, "'$1")
+                      .replaceAll('"', '""') +
+                    '"',
+                )
+                .join(';'),
+            )
+            .join('\r\n'),
+      );
+    function reset(x) {
+      db = x;
+      persist();
+      meta();
+      render();
+    }
+    $('fresh').onclick = () => {
+      if (confirm('¿Reemplazar la ejecución actual por una vacía?')) reset({});
+    };
+    $('upload').onchange = async (e) => {
+      try {
+        const { schema, db: x } = JSON.parse(await e.target.files[0].text());
+        if (schema !== 1 || !x || Array.isArray(x) || typeof x !== 'object')
+          throw Error();
+        for (const [k, r] of Object.entries(x)) {
+          if (fields.includes(k) && typeof r === 'string') continue;
+          if (
+            !cases.some((c) => c.id === k) ||
+            !r ||
+            typeof r !== 'object' ||
+            Array.isArray(r) ||
+            Object.values(r).some((v) => typeof v !== 'string') ||
+            !states.includes(r.estado ?? states[0]) ||
+            (r.estado === states[1] && !r.Evidencia?.trim())
+          )
+            throw Error();
+        }
+        if (confirm('¿Reemplazar los resultados actuales con la copia?'))
+          reset(x);
+      } catch {
+        alert('Copia inválida');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    meta();
+    render();
+  </script>
+</html>

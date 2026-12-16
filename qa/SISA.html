@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>SISA · Pruebas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1080px;
+      padding: 4%;
+      color: #4a342a;
+      background: #f5f1ea;
+      font: 16px/1.55 system-ui;
+    }
+    h1,
+    h2,
+    summary {
+      font-family: Italiana, Georgia, serif;
+      font-weight: 400;
+    }
+    h1 {
+      font-size: 42px;
+      letter-spacing: 3px;
+      margin: 0;
+    }
+    section,
+    details {
+      padding: 18px;
+      background: white;
+      margin: 12px 0;
+      border-radius: 2px;
+    }
+    summary {
+      font-size: 21px;
+      cursor: pointer;
+    }
+    small {
+      font: 14px system-ui;
+      color: #7d5a44;
+      display: block;
+      margin: 6px 0;
+    }
+    button,
+    select,
+    input,
+    textarea {
+      font: inherit;
+      max-width: 100%;
+      border: 1px solid #7d5a44;
+      padding: 9px;
+      background: white;
+      color: inherit;
+      margin: 4px 0;
+      border-radius: 2px;
+    }
+    button {
+      background: #4a342a;
+      color: white;
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+    }
+    #stats {
+      padding: 16px;
+      background: #4a342a;
+      color: white;
+    }
+    li {
+      margin: 12px 0;
+    }
+    label {
+      display: inline-block;
+    }
+    code {
+      overflow-wrap: anywhere;
+    }
+    strong {
+      color: #b3261e;
+    }
+  </style>
+  <h1>SISA</h1>
+  CONTROL DE CALIDAD · BASE 4ebfd12
+  <h2>Revisión de la tienda</h2>
+  <p>
+    Usá solo datos ficticios. No compres, pagues ni envíes correos. Si faltan
+    las condiciones de prueba, elegí Bloqueado. Guardá una copia antes de
+    cambiar de equipo o archivo.
+  </p>
+  <section id="meta"></section>
+  <button id="save">Guardar copia JSON</button>
+  <button id="report">Informe CSV</button>
+  <button id="fresh">Nueva ejecución</button>
+  <p>Recuperar copia <input id="upload" type="file" accept=".json" /></p>
+  <strong id="warning" role="alert"></strong>
+  <p id="stats" aria-live="polite"></p>
+  <input id="query" placeholder="Buscar caso o requisito" aria-label="Buscar" />
+  <span id="filters"></span>
+  <div id="list"></div>
+  <script>
+    const cases = [{"id":"QA-001","cu":"CU-001","mod":"Catálogo","p":"P1","title":"Abrir una categoría","ref":"SPEC §4 · #92","test":"tests/e2e/categorias.spec.js","data":"Dos categorías activas","steps":[["Abrí Inicio","Las categorías aparecen en orden alfabético"],["Tocá la segunda","Ves solo prendas de esa categoría"]],"alt":"Deslizá la fila si hay más categorías","exc":"Sin prendas activas de esa categoría se omite el acceso","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-002","cu":"CU-002","mod":"Catálogo","p":"P1","title":"Filtrar y ordenar","ref":"SPEC §4","test":"tests/e2e/catalogo.spec.js","data":"Dos prendas con M disponible y otra sin M","steps":[["En Prendas elegí M","Solo quedan prendas con M disponible"],["Ordená por menor precio","Los precios no disminuyen al avanzar"]],"alt":"Cambiá de talle para actualizar la lista","exc":"Si no hay coincidencias no deben quedar prendas del filtro anterior","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-003","cu":"CU-003","mod":"Buscador","p":"P1","title":"Encontrar por nombre","ref":"SPEC §4 · #91","test":"tests/e2e/buscador.spec.js","data":"Pantalón activo","steps":[["En la lupa o caja escribí pa","Aparecen hasta cinco sugerencias"],["Escribí pantalon y pulsá Enter","Aparece Pantalón aunque falte la tilde"]],"alt":"Tocá una sugerencia para abrir la ficha","exc":"Con zzzz sin coincidencias se ofrecen categorías","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-004","cu":"CU-004","mod":"Ficha","p":"P0","title":"Elegir una variante","ref":"SPEC §4","test":"tests/e2e/colores.spec.js","data":"Prenda negra M disponible y S agotada","steps":[["Abrí la prenda y elegí negro","Podés distinguir M de S agotado"],["Elegí M y agregá al carrito","Figura negro M"]],"alt":"Probá otro color y revisá sus talles","exc":"No debe poder agregarse S negro","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-005","cu":"CU-005","mod":"Carrito","p":"P0","title":"Revisar cantidades","ref":"SPEC §7.1","test":"tests/e2e/carrito.spec.js","data":"Una unidad de $1000 con stock 3","steps":[["Abrí el carrito","Subtotal de $1000"],["Subí a dos y recargá","Quedan dos y $2000"]],"alt":"Quitá la prenda para vaciarlo","exc":"Al superar el stock no debe permitir comprar el exceso","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-006","cu":"CU-006","mod":"Entrega","p":"P0","title":"Cotizar correo","ref":"SPEC §4","test":"tests/e2e/envio.spec.js","data":"Carrito con $2000 y CP de prueba con tarifa $500","steps":[["Ingresá el CP y calculá","Correo muestra $500"],["Elegí correo","El total es $2500"]],"alt":"Elegí retiro para quitar el costo","exc":"Un CP inválido posterior borra la elección","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-007","cu":"CU-007","mod":"Entrega","p":"P0","title":"Retirar sin cargo","ref":"SPEC §3","test":"tests/e2e/checkout.spec.js","data":"Carrito de $2000 y retiro disponible","steps":[["Elegí retiro","El total sigue en $2000"],["Abrí el checkout","El retiro no exige domicilio"]],"alt":"Pasá a correo a domicilio para ver la dirección","exc":"Sin entrega elegida no se puede continuar","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-008","cu":"CU-008","mod":"Entrega","p":"P0","title":"Coordinar moto","ref":"SPEC §4 · #30","test":"tests/e2e/checkout.spec.js","data":"CP con moto disponible y carrito de $2000","steps":[["Elegí moto","Se indica que se acuerda por WhatsApp y se paga aparte"],["Abrí el checkout","El total sigue en $2000 y pide dirección"]],"alt":"Con sucursal no se exige domicilio","exc":"Sin dirección completa no avanza con moto","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-009","cu":"CU-009","mod":"Checkout","p":"P0","title":"Localizar la entrega faltante","ref":"SPEC §4 · #99","test":"tests/e2e/errores.spec.js","data":"Datos ficticios válidos y CP calculado sin opción marcada","steps":[["Pulsá Completá envío","El foco va a las opciones y se ve el error rojo"],["Elegí retiro","Se resuelve la falta de opción"]],"alt":"Recorré las opciones con teclado","exc":"Si el CP era válido no debe marcarse como error","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-010","cu":"CU-010","mod":"Checkout","p":"P0","title":"Corregir el correo","ref":"SPEC §7.4","test":"tests/e2e/checkout.spec.js","data":"Retiro y formulario ficticio","steps":[["Escribí abc como correo e intentá continuar","Se indica el error sin avanzar"],["Reemplazalo por prueba@example.test y salí del campo","El formato es válido. Detenete antes de pagar"]],"alt":"Probá borrar el correo","exc":"Un correo vacío impide continuar","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-011","cu":"CU-011","mod":"Pedido","p":"P0","title":"Verificar el total registrado","ref":"SPEC §7.1","test":"tests/unit/pedido.test.js","data":"Simulación guardada con precio vigente $1000 y precio enviado $800, retiro","steps":[["Compará ambos precios en el ejemplo","La planilla de prueba indica $1000"],["Revisá el pedido generado por el simulador","Se usaron $1000"]],"alt":"Con correo se suma la tarifa vigente","exc":"Sin stock no se crea un pedido válido","actor":"Sistema · revisión de las dueñas","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-012","cu":"CU-012","mod":"Pago","p":"P0","title":"Esperar confirmación","ref":"SPEC §4 · #51","test":"tests/e2e/reconsulta.spec.js","data":"Simulador con pago en proceso que se aprueba a los 10 segundos","steps":[["Abrí el resultado","Indica que está en proceso"],["Esperá diez segundos sin recargar","Cambia a aprobado"]],"alt":"Con rechazo no vuelve a consultar","exc":"Si sigue pendiente se detiene tras tres reconsultas","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-013","cu":"CU-013","mod":"Stock","p":"P0","title":"Evitar doble descuento","ref":"SPEC §7.2","test":"tests/unit/pago.test.js","data":"Simulación con tres M y una compra de una M","steps":[["Revisá el registro tras la primera aprobación","Quedan dos M y figura pagado"],["Compará el registro tras repetir el aviso","Siguen dos M"]],"alt":"Con un segundo pago del mismo pedido no vuelve a descontar","exc":"Un aviso sin aprobación de Mercado Pago no descuenta","actor":"Sistema · revisión de las dueñas","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-014","cu":"CU-014","mod":"Avisos","p":"P0","title":"Verificar destinatarios","ref":"SPEC §4 · #59","test":"tests/unit/pago.test.js","data":"Bandejas simuladas vacías y pedido aprobado ficticio","steps":[["Revisá las dos bandejas de prueba","Hay un aviso para las dueñas y uno para la clienta"],["Revisá el mismo aviso repetido","No hay copias nuevas"]],"alt":"Con pago pendiente no sale aviso de pago","exc":"Si falla el correo el pedido sigue pagado","actor":"Sistema · revisión de las dueñas","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-015","cu":"CU-015","mod":"Ayuda","p":"P1","title":"Encontrar arrepentimiento","ref":"SPEC §4 · #101","test":"tests/e2e/header.spec.js","data":"Inicio cargado","steps":[["Revisá la franja superior","El botón ya no está allí"],["Abrí Cambios","Encontrás el acceso a arrepentimiento"]],"alt":"Usá el enlace del pie","exc":"Si el menú está plegado abrilo primero","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-016","cu":"CU-016","mod":"Ayuda","p":"P0","title":"Recibir un código","ref":"SPEC §4","test":"tests/e2e/arrepentimiento.spec.js","data":"Formulario conectado exclusivamente a un simulador sin correo, pedido ficticio válido","steps":[["Abrí arrepentimiento","Podés ingresar sin cuenta"],["Completá los datos ficticios y enviá solo al simulador","Aparece el código de solicitud"]],"alt":"Verificá el código en el registro simulado","exc":"Si no se garantiza aislamiento bloqueá el caso","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-017","cu":"CU-017","mod":"Catálogo","p":"P1","title":"Recuperar el listado","ref":"SPEC §4","test":"tests/e2e/catalogo.spec.js","data":"Simulador con primera carga fallida y segunda correcta, sin caché","steps":[["Abrí Prendas","Ves la opción de reintento"],["Reintentá","Se muestran las prendas"]],"alt":"Con catálogo vacío se informa que no hay prendas","exc":"Si sigue sin conexión no debe aparentar una compra","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-018","cu":"CU-018","mod":"Accesibilidad","p":"P1","title":"Buscar con teclado","ref":"SPEC §4 · #91","test":"tests/e2e/buscador.spec.js","data":"Teclado y prenda Remera en pantallas de 375 y 1280 px","steps":[["Llegá con Tab al buscador y abrilo si es lupa","El foco es visible"],["Escribí re y usá flecha abajo y Enter","Se abre la ficha elegida"]],"alt":"Escape cierra sugerencias","exc":"Si no podés alcanzar el control registrá el ancho y la tecla","actor":"Clienta","auto":"Parcial","result":"Verificar por commit","evidence":"Pendiente"},{"id":"QA-019","cu":"CU-019","mod":"Buscador","p":"P2","title":"Conservar el acento al recortar","ref":"SPEC §4 · #91","test":"tests/unit/buscador-web.test.js","data":"Ejemplo QA-019 con 58 letras a, cuatro espacios y éextra","steps":[["Revisá la consulta normalizada","Queda un espacio entre las letras"],["Leé el texto recuperado del enlace","Termina en é y ocupa 60 posiciones"]],"alt":"Usá un espacio simple","exc":"Si desaparece la tilde guardá la salida","actor":"Sistema · revisión de las dueñas","auto":"Total","result":"Propuesto en PR #103","evidence":"Pendiente"},{"id":"QA-020","cu":"CU-020","mod":"Buscador","p":"P2","title":"Generar enlace con emoji","ref":"SPEC §4 · #91","test":"tests/unit/buscador-web.test.js","data":"Ejemplo QA-020 con 59 letras a y 👗","steps":[["Revisá la entrada del ejemplo","El emoji cruza el límite de 60 posiciones"],["Revisá la salida del generador","Como criterio propuesto debería generar enlace sin excepción"]],"alt":"Compará con 58 letras y el emoji","exc":"URI malformed reproduce D01","actor":"Sistema · revisión de las dueñas","auto":"Total","result":"Propuesto en PR #103","evidence":"Pendiente"}];
+    const $ = (id) => document.getElementById(id),
+      states = ['Pendiente', 'Aprobado', 'Fallido', 'Bloqueado'],
+      key = 'sisa.qa.v1',
+      fields = ['Versión', 'Ambiente', 'Commit'],
+      notes = ['Resultado obtenido', 'Observaciones', 'Evidencia'],
+      esc = (x) =>
+        String(x ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('"', '&quot;');
+    let db = {};
+    try {
+      db = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      $('warning').textContent =
+        'Guardado local no disponible. Exportá una copia.';
+    }
+    function persist() {
+      try {
+        localStorage.setItem(key, JSON.stringify(db));
+      } catch {
+        $('warning').textContent =
+          'Exportá una copia. Falló el guardado local.';
+      }
+    }
+    const options = (a) => a.map((s) => '<option>' + s + '</option>').join('');
+    for (const [k, t, v] of [
+      ['mod', 'Módulo', cases.map((c) => c.mod)],
+      ['p', 'Prioridad', cases.map((c) => c.p)],
+      ['status', 'Estado', states],
+    ]) {
+      $('filters').insertAdjacentHTML(
+        'beforeend',
+        ' <select id="' +
+          k +
+          '" aria-label="' +
+          t +
+          '"><option value="">' +
+          t +
+          '</option>' +
+          options([...new Set(v)]) +
+          '</select>',
+      );
+      $(k).onchange = render;
+    }
+
+    function meta() {
+      $('meta').innerHTML = fields
+        .map(
+          (k) =>
+            '<label>' + k + '<br><input value="' + esc(db[k]) + '"></label>',
+        )
+        .join(' ');
+      $('meta')
+        .querySelectorAll('input')
+        .forEach(
+          (el, i) =>
+            (el.oninput = () => {
+              db[fields[i]] = el.value;
+              persist();
+            }),
+        );
+    }
+    function status(c) {
+      return db[c.id]?.estado || states[0];
+    }
+    function render() {
+      $('stats').innerHTML =
+        'Manual · ' +
+        states
+          .map((s) => s + ' ' + cases.filter((c) => status(c) === s).length)
+          .join(' / ') +
+        '<br>Automatización relacionada · ' +
+        cases.filter((c) => c.auto === 'Total').length +
+        ' totales · ' +
+        cases.filter((c) => c.auto === 'Parcial').length +
+        ' parciales · ver alcance por caso';
+      $('list').replaceChildren();
+      for (const c of cases) {
+        const r = db[c.id] || {};
+        if (
+          ['mod', 'p', 'status'].some(
+            (k) =>
+              $(k).value && $(k).value !== (k === 'status' ? status(c) : c[k]),
+          ) ||
+          !JSON.stringify(c)
+            .toLowerCase()
+            .includes($('query').value.toLowerCase())
+        )
+          continue;
+        const d = document.createElement('details');
+        d.innerHTML =
+          '<summary><small>' +
+          c.id +
+          ' · ' +
+          c.mod +
+          ' · ' +
+          c.p +
+          ' · ' +
+          status(c) +
+          '</small>' +
+          c.title +
+          '</summary><p>' +
+          c.cu +
+          ' · ' +
+          c.actor +
+          ' · ' +
+          c.ref +
+          '</p><b>Antes de empezar</b> · ' +
+          c.data +
+          '<ol>' +
+          c.steps
+            .map(
+              ([a, b]) => '<li>' + a + '<br><b>Esperá ver</b> · ' + b + '</li>',
+            )
+            .join('') +
+          '</ol>Al terminar · ' +
+          c.steps.at(-1)[1] +
+          '<p>Alternativa · ' +
+          c.alt +
+          '<br>Excepción · ' +
+          c.exc +
+          '</p><small>' +
+          c.auto +
+          ' · ' +
+          c.result +
+          '</small><code>' +
+          c.test +
+          '</code><p>Sin datos personales. Indicá una referencia de evidencia para aprobar.</p>' +
+          notes
+            .map(
+              (k) =>
+                '<label style="display:block">' +
+                k +
+                '<textarea>' +
+                esc(r[k]) +
+                '</textarea></label>',
+            )
+            .join('') +
+          'Estado <select aria-label="Estado de ' +
+          c.id +
+          '">' +
+          options(states) +
+          '</select>';
+        const sel = d.querySelector('select');
+        sel.value = status(c);
+        d.querySelectorAll('textarea').forEach(
+          (el, i) =>
+            (el.oninput = () => {
+              r[notes[i]] = el.value;
+              db[c.id] = r;
+              if (r.estado === states[1] && !r.Evidencia?.trim()) {
+                r.estado = states[0];
+                persist();
+                render();
+              } else persist();
+            }),
+        );
+        sel.onchange = () => {
+          if (sel.value === states[1] && !r.Evidencia?.trim()) {
+            alert('Falta evidencia');
+            sel.value = status(c);
+            return;
+          }
+          r.estado = sel.value;
+          db[c.id] = r;
+          persist();
+          render();
+        };
+        $('list').append(d);
+      }
+      if (!$('list').children.length)
+        $('list').textContent = 'Sin coincidencias';
+    }
+    $('query').oninput = render;
+    function download(name, s) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([s]));
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    $('save').onclick = () =>
+      download('SISA.json', JSON.stringify({ schema: 1, db }));
+    $('report').onclick = () =>
+      download(
+        'SISA.csv',
+        '\ufeff' +
+          [
+            [
+              ...fields,
+              'Caso',
+              'Objetivo',
+              'Estado',
+              ...notes,
+              'Automático',
+              'Referencia',
+            ],
+            ...cases.map((c) => [
+              ...fields.map((k) => db[k]),
+              c.id,
+              c.title,
+              status(c),
+              ...notes.map((k) => db[c.id]?.[k]),
+              c.result,
+              c.test,
+            ]),
+          ]
+            .map((row) =>
+              row
+                .map(
+                  (x) =>
+                    '"' +
+                    String(x ?? '')
+                      .replace(/^([\s]*[=+@-])/, "'$1")
+                      .replaceAll('"', '""') +
+                    '"',
+                )
+                .join(';'),
+            )
+            .join('\r\n'),
+      );
+    function reset(x) {
+      db = x;
+      persist();
+      meta();
+      render();
+    }
+    $('fresh').onclick = () => {
+      if (confirm('¿Reemplazar la ejecución actual por una vacía?')) reset({});
+    };
+    $('upload').onchange = async (e) => {
+      try {
+        const { schema, db: x } = JSON.parse(await e.target.files[0].text());
+        if (schema !== 1 || !x || Array.isArray(x) || typeof x !== 'object')
+          throw Error();
+        for (const [k, r] of Object.entries(x)) {
+          if (fields.includes(k) && typeof r === 'string') continue;
+          if (
+            !cases.some((c) => c.id === k) ||
+            !r ||
+            typeof r !== 'object' ||
+            Array.isArray(r) ||
+            Object.values(r).some((v) => typeof v !== 'string') ||
+            !states.includes(r.estado ?? states[0]) ||
+            (r.estado === states[1] && !r.Evidencia?.trim())
+          )
+            throw Error();
+        }
+        if (confirm('¿Reemplazar los resultados actuales con la copia?'))
+          reset(x);
+      } catch {
+        alert('Copia inválida');
+      } finally {
+        e.target.value = '';
+      }
+    };
+    meta();
+    render();
+  </script>
+</html>
