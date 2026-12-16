@@ -208,3 +208,14 @@ test('pasa axe con la lista abierta y en los resultados', async ({ page }) => {
   expect(await axe(page)).toEqual([]);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/resultados-${page.viewportSize().width}.png`, fullPage: true });
 });
+
+test('QA-020: se puede reenviar una búsqueda larga recibida por enlace', async ({ page }) => {
+  await prepararSitio(page, CATALOGO);
+  const prefijo = 'a'.repeat(59);
+  const url = ORIGEN + 'prendas.html?q=' + prefijo;
+  await page.goto(url + encodeURIComponent('👗'));
+  const caja = await abrirBuscador(page);
+  await expect(caja).toHaveValue(prefijo);
+  await caja.press('Enter');
+  await expect(page).toHaveURL(url);
+});

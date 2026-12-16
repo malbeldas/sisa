@@ -142,3 +142,16 @@ test('ícono de pestaña con la S de SISA en todas las páginas', () => {
     assert.match(h, /<link rel="apple-touch-icon" href="img\/apple-touch-icon\.png">/, f);
   }
 });
+test('QA-019: compacta espacios antes del corte y conserva el acento al volver de la URL', () => {
+  const texto = 'a'.repeat(58) + '    éextra';
+  const url = B.enlaceBusqueda(texto);
+  assert.equal(B.textoDeUrl(url.slice(url.indexOf('?'))), 'a'.repeat(58) + ' é');
+});
+
+test('QA-020: conserva un emoji completo y omite el que cruza el límite', () => {
+  const justo = 'a'.repeat(58) + '👗';
+  const largo = 'a'.repeat(59) + '👗';
+  assert.equal(B.textoDeUrl('?q=' + encodeURIComponent(justo)), justo);
+  assert.equal(B.enlaceBusqueda(largo), 'prendas.html?q=' + 'a'.repeat(59));
+  assert.equal(B.textoDeUrl('?q=' + encodeURIComponent(largo)), 'a'.repeat(59));
+});

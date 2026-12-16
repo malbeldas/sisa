@@ -21,6 +21,7 @@
 
   /** Minúsculas, sin acentos y sin signos: "Pantalón  RECTO!" → "pantalon recto". */
   function normalizar(texto) {
+    // Evitar que el corte deje medio par UTF-16 y falle encodeURIComponent.
     return String(texto == null ? '' : texto)
       .toLowerCase()
       .normalize('NFD')
@@ -31,7 +32,9 @@
 
   /** El texto como lo escribió la clienta, sin espacios de más y hasta 60 letras. */
   function limpiar(texto) {
-    return String(texto == null ? '' : texto).replace(/\s+/g, ' ').trim().slice(0, MAX_LETRAS);
+    // Evitar que el corte deje medio par UTF-16 y falle encodeURIComponent.
+    return String(texto == null ? '' : texto).replace(/\s+/g, ' ').trim().slice(0, MAX_LETRAS)
+      .replace(/[\uD800-\uDBFF]$/, '');
   }
 
   /** Palabras a buscar, sin repetir. */
