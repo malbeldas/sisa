@@ -156,6 +156,6 @@
   flotante.rel = 'noopener';
   flotante.setAttribute('aria-label', C.WHATSAPP_FLOTANTE.nombre);
   flotante.appendChild(icono('whatsapp', 'whatsapp-flotante__icono'));
-  document.body.appendChild(flotante);
+  pie.appendChild(flotante);
   document.body.classList.add('con-whatsapp');
 })();
