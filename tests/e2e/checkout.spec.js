@@ -407,3 +407,23 @@ test('escritorio: al bajar, el header fijo no tapa el resumen', async ({ page })
   expect(header.y).toBe(0);
   expect(titulo.y).toBeGreaterThanOrEqual(header.y + header.height);
 });
+
+test('reintentar tras un error conserva carrito y envío a sucursal sin duplicar solicitudes', async ({ page }) => {
+  const pedido = { ok: false, error: 'error_interno' };
+  const enviados = await preparar(page, { pedido, envio: { cp: '5000', opcion: 'correo_sucursal' } });
+  await abrir(page);
+  await completarDatos(page);
+  await expect(pagar(page)).toHaveText('Pagar $ 73.000');
+  await pagar(page).click();
+  await expect(page.getByRole('alert')).toContainText('No pudimos abrir Mercado Pago');
+  expect(enviados).toHaveLength(1);
+  Object.assign(pedido, { ok: true, error: undefined, url_pago: PAGO });
+  await expect(pagar(page)).toHaveText('Pagar $ 73.000');
+  await pagar(page).click();
+  await expect(page).toHaveURL(PAGO);
+  expect(enviados).toHaveLength(2);
+  const segundo = JSON.parse(enviados[1].cuerpo);
+  expect(segundo).toEqual(JSON.parse(enviados[0].cuerpo));
+  expect(segundo.envio).toEqual({ cp: '5000', opcion: 'correo_sucursal' });
+  expect(segundo.items).toHaveLength(2);
+});
