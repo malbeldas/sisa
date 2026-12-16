@@ -26,6 +26,10 @@ Un ambiente = una planilla de Google + su Apps Script + su sitio (SPEC §3 y §6
 
 ### 1. Planilla y Apps Script
 
+**Antes de actualizar el webhook en cada ambiente**, aplicar también el manifiesto incluido. Verificar en Servicios que esté Google Sheets API v4 con identificador `Sheets`. Si se usa un proyecto estándar de Google Cloud, habilitar allí Google Sheets API y revisar la autorización de la cuenta que ejecuta el script. Sin ese servicio no se podrán registrar aprobaciones. [Guía de servicios avanzados](https://developers.google.com/apps-script/guides/services/advanced).
+
+Validar primero en una copia de pruebas aislada con datos ficticios y correo interceptado. Verificar que un lote rechazado deje intactos pedido y stock, y que al reintentar se descuenten todas las variantes una sola vez. No habilitar el cambio en producción sin esta comprobación. Ante un error de confirmación, comparar estado, identificador de pago y stock con los registros previos. No descontar a mano a ciegas ni forzar otro cobro.
+
 1. Crear una planilla de Google nueva en la cuenta del proyecto, por ejemplo "SISA pruebas".
 2. Abrir **Extensiones > Apps Script** y copiar **todos** los archivos de `apps-script/`, uno por archivo con el mismo nombre: `ambiente.js`, `arrepentimiento.js`, `aviso.js`, `catalogo.js`, `clienta.js`, `envio.js`, `esquema.js`, `mercadopago.js`, `pago.js`, `pedido.js`, `planilla.js`, `validacion.js` y `web-app.js`. Comparten el ámbito global, así que no importa el orden. En **Configuración del proyecto** activar "Mostrar el archivo de manifiesto" y pegar `appsscript.json`. Con `clasp push` se sube todo junto (pide confirmación por guarda).
 3. Recargar la planilla: aparece el menú **SISA**.
