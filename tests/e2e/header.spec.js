@@ -249,3 +249,32 @@ for (const conFuentes of [true, false]) {
     }
   });
 }
+
+test('a 320 px se puede recorrer la franja y llegar a una categoría con teclado', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular', 'ancho fijo de celular');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await prepararSitio(page, CATALOGO);
+  await page.goto(ORIGEN + 'index.html');
+  const siguiente = page.getByRole('button', { name: 'Aviso siguiente' });
+  await siguiente.focus();
+  for (const texto of ['Envíos a todo el país', 'Cambios en 5 días', 'Retiro sin cargo en Villa del Parque']) {
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.anuncios__lista li:visible')).toHaveText(texto);
+    expect(await sinScrollHorizontal(page)).toBe(true);
+    await expect(siguiente).toBeInViewport({ ratio: 1 });
+    await expect(siguiente).toBeFocused();
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Menú' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  const destino = page.getByRole('dialog', { name: 'Menú' }).getByRole('link', { name: 'Remeras' });
+  await expect(destino).toBeVisible();
+  for (let i = 0; i < 12 && !(await destino.evaluate(el => el === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(destino).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(ORIGEN + 'prendas.html?categoria=remeras');
+  expect(await sinScrollHorizontal(page)).toBe(true);
+});

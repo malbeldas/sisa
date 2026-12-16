@@ -9,10 +9,8 @@ const AXE = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 async function axe(page) {
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
-    // `region` desactivada como en ayuda.spec.js (#89): franja y WhatsApp fuera de landmark.
     const r = await window.axe.run(document, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
-      rules: { region: { enabled: false } },
     });
     return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   });

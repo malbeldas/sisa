@@ -12,11 +12,8 @@ const sinScrollHorizontal = (page) => page.evaluate(() => document.documentEleme
 async function axe(page) {
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
-    // `region` (buena práctica, no WCAG) marca la franja del arrepentimiento y el
-    // WhatsApp flotante, que están en todas las páginas fuera de un landmark: queda anotado en el PR de #89.
     const r = await window.axe.run(document, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
-      rules: { region: { enabled: false } },
     });
     return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   });

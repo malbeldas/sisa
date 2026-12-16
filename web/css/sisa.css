@@ -1216,6 +1216,12 @@ html:has(.panel[open]) { overflow: hidden; }
 .anuncios { display: flex; align-items: center; gap: 4px; }
 .anuncios__lista { list-style: none; margin: 0; padding: 0; min-width: 0; text-align: center; }
 .anuncios__lista li { min-width: 15.5em; }
+/* En 320 px, reservar 44 px por flecha y permitir que el texto se ajuste. */
+@media (max-width: 359px) {
+  .franja__interior { padding-inline: 0; grid-template-columns: minmax(0, 1fr); }
+  .anuncios { width: 100%; justify-content: center; }
+  .anuncios__lista li { min-width: min(15.5em, calc(100vw - 96px)); }
+}
 /* Cambio de aviso suave (#101): el actual se funde y se corre 6 px hacia el
    lado de la flecha; después entra el nuevo desde el otro lado. Solo opacidad
    y desplazamiento corto; con "reducir movimiento", corte directo (header.js). */

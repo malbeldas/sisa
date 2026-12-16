@@ -53,7 +53,7 @@ test('el pie tiene beneficios, columnas, logos con alt y fila legal', async ({ p
 test('WhatsApp flotante: nombre, 44 px, foco visible y link con mensaje', async ({ page }) => {
   await prepararSitio(page, api);
   await page.goto(`${ORIGEN}prendas.html`);
-  const wa = page.getByRole('link', { name: 'Escribinos por WhatsApp' });
+  const wa = page.getByRole('contentinfo').getByRole('link', { name: 'Escribinos por WhatsApp' });
   await expect(wa).toBeVisible();
   await expect(wa).toHaveAttribute('href', 'https://wa.me/5491164244895?text=Hola%2C%20tengo%20una%20consulta.');
   const caja = await wa.boundingBox();
