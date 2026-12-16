@@ -21,10 +21,8 @@ async function capturar(page, nombre) {
 async function axe(page) {
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
-    // `region`: ver ayuda.spec.js (#89), la franja y el WhatsApp flotante están fuera de un landmark en todo el sitio.
     const r = await window.axe.run(document, {
       runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'],
-      rules: { region: { enabled: false } },
     });
     return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   });
