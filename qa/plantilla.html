@@ -84,13 +84,30 @@
     }
   </style>
   <h1>SISA</h1>
-  CONTROL DE CALIDAD · BASE 4ebfd12
+  CONTROL DE CALIDAD · BASE 3a7de9e · PR #103 A #109 Y #111
   <h2>Revisión de la tienda</h2>
   <p>
-    Usá solo datos ficticios. No compres, pagues ni envíes correos. Si faltan
-    las condiciones de prueba, elegí Bloqueado. Guardá una copia antes de
-    cambiar de equipo o archivo.
+    Usá solo datos ficticios. No hagas compras ni pagos reales y no envíes
+    correos a clientas. Si faltan las condiciones de prueba, elegí Bloqueado.
+    Guardá una copia antes de cambiar de equipo o archivo.
   </p>
+  <section id="aviso">
+    <b>Simulación y validación real</b>
+    <p>
+      <b>Simulación con dobles</b>: la CI reemplaza Google, el correo y
+      Mercado Pago. Prueba la lógica, no el despliegue.
+      <b>Sitio de pruebas</b>: se revisa en la tienda de prueba con datos
+      ficticios o con el simulador indicado.
+      <b>Validación real pendiente</b>: requiere el Apps Script de pruebas
+      actualizado y pagos de prueba de Mercado Pago, solo dentro del guion UAT.
+    </p>
+    <p>
+      Pago atómico (SPEC §7.2, PR #111): verificado solo en simulación. Hasta
+      confirmar que en el Apps Script de pruebas se pegaron Codigo.gs y
+      appsscript.json, se autorizó Sheets y se desplegó una versión nueva,
+      QA-030 queda Bloqueado.
+    </p>
+  </section>
   <section id="meta"></section>
   <button id="save">Guardar copia JSON</button>
   <button id="report">Informe CSV</button>
@@ -132,6 +149,7 @@
     for (const [k, t, v] of [
       ['mod', 'Módulo', cases.map((c) => c.mod)],
       ['p', 'Prioridad', cases.map((c) => c.p)],
+      ['validation', 'Validación', cases.map((c) => c.validation)],
       ['status', 'Estado', states],
     ]) {
       $('filters').insertAdjacentHTML(
@@ -179,12 +197,20 @@
         cases.filter((c) => c.auto === 'Total').length +
         ' totales · ' +
         cases.filter((c) => c.auto === 'Parcial').length +
-        ' parciales · ver alcance por caso';
+        ' parciales · ver alcance por caso<br>' +
+        Object.entries(
+          cases.reduce(
+            (a, c) => ((a[c.validation] = (a[c.validation] || 0) + 1), a),
+            {},
+          ),
+        )
+          .map(([k, v]) => k + ' ' + v)
+          .join(' / ');
       $('list').replaceChildren();
       for (const c of cases) {
         const r = db[c.id] || {};
         if (
-          ['mod', 'p', 'status'].some(
+          ['mod', 'p', 'validation', 'status'].some(
             (k) =>
               $(k).value && $(k).value !== (k === 'status' ? status(c) : c[k]),
           ) ||
@@ -211,6 +237,10 @@
           c.actor +
           ' · ' +
           c.ref +
+          '<br>' +
+          c.validation +
+          ' · Guion UAT: ' +
+          c.uat +
           '</p><b>Antes de empezar</b> · ' +
           c.data +
           '<ol>' +
@@ -231,6 +261,8 @@
           c.result +
           '</small><code>' +
           c.test +
+          ' › ' +
+          c.testName +
           '</code><p>Sin datos personales. Indicá una referencia de evidencia para aprobar.</p>' +
           notes
             .map(
@@ -300,6 +332,8 @@
               ...notes,
               'Automático',
               'Referencia',
+              'Validación',
+              'Guion UAT',
             ],
             ...cases.map((c) => [
               ...fields.map((k) => db[k]),
@@ -309,6 +343,8 @@
               ...notes.map((k) => db[c.id]?.[k]),
               c.result,
               c.test,
+              c.validation,
+              c.uat,
             ]),
           ]
             .map((row) =>
